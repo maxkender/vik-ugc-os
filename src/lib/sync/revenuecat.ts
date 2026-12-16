@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { HISTORY_START, daysAgo, getJson, isoDay, upsertChunks } from "@/lib/sync/admin";
 
 /**
- * RevenueCat → rc_daily et rc_country_weekly. LECTURE SEULE (GET sur l'API v2 Charts).
+ * RevenueCat → rc_daily (les apps sans clé REVENUECAT_KEY_<APP> sont ignorées). LECTURE SEULE (GET sur l'API v2 Charts).
  * Une clé secrète en lecture par projet : REVENUECAT_KEY_<APP> (ex. REVENUECAT_KEY_SOPHIA).
  */
 type Chart = {
@@ -71,11 +71,6 @@ for (let a = 65; a <= 90; a++) {
     } catch {}
   }
 }
-/** Lundi de la semaine d'une date AAAA-MM-JJ (en UTC, comme les jours de RevenueCat). */
-function mondayOf(iso: string): string {
-  const d = new Date(iso + "T00:00:00Z");
-  return isoDay(new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 864e5));
-}
 export const countryCode = (name: string) => (/^[A-Z]{2}$/.test(name) ? name : (BY_NAME.get(flat(name)) ?? name));
 
 /** Mesure → valeur, par date (et par segment si le graphique est segmenté). */
@@ -100,7 +95,6 @@ export async function syncRevenueCat(db: SupabaseClient): Promise<number> {
   if (error) throw new Error(error.message);
   const ready = (apps ?? []).filter((a) => a.rc_project_id && rcKey(a.key));
   if (!ready.length) throw new Error("Aucune clé RevenueCat (REVENUECAT_KEY_<APP>)");
-  const missing = (apps ?? []).filter((a) => a.rc_project_id && !rcKey(a.key)).map((a) => a.key);
 
   const today = isoDay(new Date());
   // Les apps en parallèle (une clé par projet), les graphiques d'une app à la suite.
@@ -143,39 +137,13 @@ export async function syncRevenueCat(db: SupabaseClient): Promise<number> {
       const dailyRows = [...daily.values()].map((r) => ({ ...r, updated_at: new Date().toISOString() }));
       await upsertChunks(db, "rc_daily", dailyRows, "date,app");
 
-      // Par pays : on demande les chiffres PAR JOUR et on les regroupe nous-mêmes en semaines du lundi
-      // au dimanche. (RevenueCat découpe les semaines selon le réglage de chaque projet, parfois le dimanche.)
-      const from = mondayOf(APP_START[app.key] ?? HISTORY_START);
-      const seg = { start_date: from, end_date: today, resolution: "0", segment: "country", limit_num_segments: "250" };
-      const weekly = new Map<string, { week: string; app: string; country: string; country_name: string; revenue: number; proceeds: number | null; new_users: number; trials: number }>();
-      const put = (r: ReturnType<typeof readChart>[number], col: "revenue" | "proceeds" | "new_users" | "trials") => {
-        if (!r.segment || r.isTotal) return;
-        const code = countryCode(r.segment);
-        const week = mondayOf(r.date);
-        const k = `${week}|${code}`;
-        const row = weekly.get(k) ?? { week, app: app.key, country: code, country_name: r.segment, revenue: 0, proceeds: null, new_users: 0, trials: 0 };
-        row[col] = (row[col] ?? 0) + r.value;
-        weekly.set(k, row);
-      };
-      readChart(await chart(app, key, "revenue", seg)).filter((r) => r.measure === "Revenue").forEach((r) => put(r, "revenue"));
-      (await proceeds(seg)).forEach((r) => put(r, "proceeds"));
-      readChart(await chart(app, key, "customers_new", seg)).filter((r) => r.measure === "New Customers").forEach((r) => put(r, "new_users"));
-      readChart(await chart(app, key, "trials_new", seg)).filter((r) => r.measure === "New Trials").forEach((r) => put(r, "trials"));
-      const weeklyRows = [...weekly.values()].map((r) => ({ ...r, revenue: Math.round(r.revenue * 100) / 100, proceeds: r.proceeds === null ? null : Math.round(r.proceeds * 100) / 100, new_users: Math.round(r.new_users), trials: Math.round(r.trials), updated_at: new Date().toISOString() }));
-      // On remplace tout l'historique par pays de l'app : pas de vieille ligne qui traîne.
-      if (weeklyRows.length) {
-        const { error: delError } = await db.from("rc_country_weekly").delete().eq("app", app.key);
-        if (delError) throw new Error(`rc_country_weekly : ${delError.message}`);
-        await upsertChunks(db, "rc_country_weekly", weeklyRows, "week,app,country");
-      }
-      return dailyRows.length + weeklyRows.length;
+      return dailyRows.length;
     }),
   );
   // Une app en échec (clé refusée…) ne fait pas perdre les autres.
   const rows = settled.reduce((a, r) => a + (r.status === "fulfilled" ? r.value : 0), 0);
   const problems = [
     ...settled.flatMap((r, i) => (r.status === "rejected" ? [`${ready[i].key} : ${(r.reason as Error).message.replace(/\s+/g, " ").slice(0, 160)}`] : [])),
-    ...(missing.length ? [`clé manquante pour ${missing.join(", ")}`] : []),
   ];
   if (problems.length) throw new PartialSync(rows, problems.join(" · "));
   return rows;
