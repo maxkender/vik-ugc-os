@@ -4,7 +4,9 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 
 ## État
 
-- **Étape en cours : 0 (base)**, passée sur `main` le 16/12. Domaine : vik-os-ads.vercel.app (vik-ugc-os.vercel.app reste branché).
+- **Étape 0 terminée** (16/12) et vérifiée en ligne : /pubs renvoie vers /connexion, la carte Maximilien demande le mot de passe
+  de première connexion (comptes créés tout seuls). Prochaine : étape 1 (schéma Pubs).
+- Sur `main` depuis le 16/12. Domaine : vik-os-ads.vercel.app (vik-ugc-os.vercel.app reste branché).
 - Fait : squelette Next 16 repris du QG (design, logo, composants shadcn, connexion, coque rail + barre mobile),
   sections vides (Pubs, Concurrents, Bibliothèques, Créateurs, Gigs), migration de base (profils, liste blanche,
   mot de passe), garde-fou contre les bases interdites (`src/lib/supabase/refs.ts`).
