@@ -5,7 +5,13 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 ## État
 
 - **Étape 0 terminée** (16/12) et vérifiée en ligne : /pubs renvoie vers /connexion, la carte Maximilien demande le mot de passe
-  de première connexion (comptes créés tout seuls). Prochaine : étape 1 (schéma Pubs).
+  de première connexion (comptes créés tout seuls).
+- **Étape 1 terminée** (16/12) : migration `20261216000002_pubs.sql` appliquée (19 tables `ads_*`/`gen_*` + `apps`,
+  `competitors`, `dev_app_settings`, reprises du schéma réel du QG ; RLS « membres : tout » partout, realtime,
+  bucket privé `creas` + 4 policies). Prochaine : étape 2 (copie des données du QG).
+- Étape 2 : ~2 400 lignes (~1,5 Mo) + 5,9 Go de fichiers. Toutes les clés Supabase sont « sensibles » dans Vercel,
+  l'API Management renvoie 403 : il faut la clé secrète du QG (lecture) et celle de l'OS (écriture) via le
+  formulaire sécurisé (proxy, en-tête `apikey`). `ads_jobs` ne sera pas copiée (jetons éphémères).
 - Sur `main` depuis le 16/12. Domaine : vik-os-ads.vercel.app (vik-ugc-os.vercel.app reste branché).
 - Fait : squelette Next 16 repris du QG (design, logo, composants shadcn, connexion, coque rail + barre mobile),
   sections vides (Pubs, Concurrents, Bibliothèques, Créateurs, Gigs), migration de base (profils, liste blanche,
@@ -63,6 +69,7 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 
 - [ ] Supprimer les 14 Edge Functions de l'ancien projet (Supabase → Edge Functions) et vider les anciens buckets.
 - [ ] Plan Supabase Pro pour copier les 5,9 Go du QG (étape 2).
+- [ ] Clés secrètes Supabase du QG et de l'OS dans le formulaire sécurisé (étape 2).
 - [ ] Clés dans Vercel (projet vik-ugc-os), au fil des étapes : `NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOWED_EMAILS`, `GEMINI_API_KEY`, `META_ADLIB_TOKEN`,
   `META_ACCESS_TOKEN`, `APIFY_TOKEN`, `FAL_KEY`, `ELEVENLABS_API_KEY`, `GITHUB_TOKEN`, `OS_SUPABASE_URL`,
