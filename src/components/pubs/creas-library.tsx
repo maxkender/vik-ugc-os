@@ -50,9 +50,13 @@ const STATUTS: Record<string, [string, string]> = {
   PAUSED: ["En pause", "bg-muted text-muted-foreground"], CAMPAIGN_PAUSED: ["En pause", "bg-muted text-muted-foreground"], ADSET_PAUSED: ["En pause", "bg-muted text-muted-foreground"],
   DISAPPROVED: ["Refusée", "bg-bad-soft text-bad"], WITH_ISSUES: ["Problème", "bg-warn-soft text-warn"], PENDING_REVIEW: ["En vérification", "bg-info-soft text-info"],
   ARCHIVED: ["Archivée", "bg-muted text-faint"], DELETED: ["Supprimée", "bg-muted text-faint"], PAS_LANCEE: ["Pas lancée", "bg-now-soft text-now"],
+  A_VALIDER: ["À valider", "bg-info-soft text-info"], EN_RENDU: ["En rendu", "bg-muted text-muted-foreground"], JETEE: ["Jetée", "bg-muted text-faint"], ERREUR_RENDU: ["Rendu raté", "bg-bad-soft text-bad"],
 };
-const groupe = (statut: string) => (statut === "ACTIVE" ? "active" : statut === "PAS_LANCEE" ? "pas_lancee" : /PAUSED/.test(statut) ? "pause" : /DISAPPROVED|WITH_ISSUES/.test(statut) ? "probleme" : "autre");
-const GROUPES = [["", "Toutes"], ["active", "Actives"], ["pause", "En pause"], ["probleme", "Refusées"], ["pas_lancee", "Pas lancées"]] as const;
+const groupe = (statut: string) => (statut === "ACTIVE" ? "active" : statut === "PAS_LANCEE" ? "pas_lancee" : statut === "A_VALIDER" || statut === "EN_RENDU" ? "a_valider"
+  : statut === "JETEE" || statut === "ERREUR_RENDU" ? "jetee" : /ARCHIVED|DELETED/.test(statut) ? "archivee" : /PAUSED/.test(statut) ? "pause" : /DISAPPROVED|WITH_ISSUES/.test(statut) ? "probleme" : "autre");
+const GROUPES = [["", "Toutes"], ["active", "Actives"], ["pause", "En pause"], ["probleme", "Refusées"], ["archivee", "Archivées"], ["pas_lancee", "Pas lancées"], ["a_valider", "À valider"], ["jetee", "Jetées"]] as const;
+/** Statut d'une créa du générateur qui n'est pas (encore) chez Meta. */
+const GEN_STATUT: Record<string, string> = { gardee: "PAS_LANCEE", rendu: "A_VALIDER", en_attente: "EN_RENDU", jetee: "JETEE", erreur: "ERREUR_RENDU" };
 const VERDICTS: Record<string, string> = { Doubler: "bg-good-soft text-good", Garder: "bg-info-soft text-info", "À surveiller": "bg-warn-soft text-warn", Couper: "bg-bad-soft text-bad", "Trop tôt": "bg-muted text-muted-foreground", "–": "bg-muted text-faint" };
 
 function verdict(s: Sum, cible: number, lancee: boolean): string {
@@ -67,6 +71,8 @@ const fromName = (nom: string) => {
   const langue = p.find((x, i) => i >= 2 && /^[a-z]{2}$/.test(x)) ?? null;
   return { format: p.length >= 3 ? p[1].toLowerCase() : null, langue };
 };
+/** Début du suivi Meta (même date que HISTORY_START côté serveur). */
+const DEBUT_SUIVI = "2026-09-01";
 const chip = (on: boolean) => cn("h-7 shrink-0 rounded-md border px-2 text-[12px] font-medium transition-colors duration-100", on ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground");
 
 /** Une image qui laisse place à un cadre vide si le lien a expiré (miniatures Meta). */
@@ -109,18 +115,27 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
   const [depense, setDepense] = useState(false);
   const [tri, setTri] = useState<{ k: string; desc: boolean }>({ k: "spend", desc: true });
   const [nb, setNb] = useState(60);
+  const fin = useRef<HTMLDivElement>(null);
 
-  // « En direct » : une synchro Meta (lecture seule) à l'ouverture si la dernière a plus de 30 min.
+  // « En direct » : une synchro Meta (lecture seule) à l'ouverture si la dernière a plus de 30 min,
+  // et dès qu'on demande une période plus ancienne que les chiffres déjà là (on va les chercher chez Meta).
   const [syncing, setSyncing] = useState(false);
-  const lance = useRef(false);
-  useEffect(() => {
-    if (lance.current || !runs.length) return;
-    const age = Date.now() - new Date(last.finished_at ?? last.started_at).getTime();
-    if (age < 30 * 6e4) return;
-    lance.current = true;
-    void Promise.resolve().then(() => { setSyncing(true); return fetch("/api/sync?source=meta", { method: "POST" }); }).then((r) => r.json()).catch(() => null)
+  const demandes = useRef(new Set<string>());
+  const chercher = useRef((since?: string) => {
+    const k = since ?? "recent";
+    if (demandes.current.has(k)) return;
+    demandes.current.add(k);
+    void Promise.resolve().then(() => { setSyncing(true); return fetch(`/api/sync?source=meta${since ? `&since=${since}` : ""}`, { method: "POST" }); }).then((r) => r.json()).catch(() => null)
       .then(() => Promise.all([adsDailyStore.load(), adsAdsStore.load(), syncRunsStore.load()])).finally(() => setSyncing(false));
-  }, [runs.length, last]);
+  });
+  const debut = new Date(now - (days - 1) * 864e5).toISOString().slice(0, 10);
+  const plusAncien = useMemo(() => daily.reduce((m, r) => (r.app_slug === slug && r.date < m ? r.date : m), "9999"), [daily, slug]);
+  useEffect(() => {
+    if (!runs.length) return;
+    if (daily.length && debut < plusAncien && plusAncien > DEBUT_SUIVI) { chercher.current(debut < DEBUT_SUIVI ? DEBUT_SUIVI : debut); return; }
+    const age = Date.now() - new Date(last.finished_at ?? last.started_at).getTime();
+    if (age >= 30 * 6e4) chercher.current();
+  }, [runs.length, last, debut, plusAncien, daily.length]);
 
   const items = useMemo(() => {
     const start = new Date(now - (days - 1) * 864e5).toISOString().slice(0, 10);
@@ -148,8 +163,8 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
       out.push({ key: ad.id, nom: ad.nom, ad, gen, s: x.s, jours: x.jours, statut, campagne: ad.campagne, format: gen?.format_id ?? n.format, langue: gen?.langue ?? n.langue, verdict: verdict(x.s, cible, true) });
     }
     for (const g of mesGens) {
-      if (g.statut !== "gardee" || lancees.has(g.nom)) continue;
-      out.push({ key: `gen:${g.id}`, nom: g.nom, ad: null, gen: g, s: zero(), jours: Array(days).fill(0), statut: "PAS_LANCEE", campagne: null, format: g.format_id, langue: g.langue, verdict: "–" });
+      if (lancees.has(g.nom)) continue;
+      out.push({ key: `gen:${g.id}`, nom: g.nom, ad: null, gen: g, s: zero(), jours: Array(days).fill(0), statut: GEN_STATUT[g.statut] ?? "A_VALIDER", campagne: null, format: g.format_id, langue: g.langue, verdict: "–" });
     }
     return out;
   }, [ads, daily, gens, slug, days, cible, now]);
@@ -174,12 +189,23 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
     });
   }, [items, q, grp, verd, camp, fmt, lang, depense, tri]);
 
+  const filtres = [grp, verd, camp, fmt, lang, q.trim(), depense ? "d" : ""].filter(Boolean).length;
+  // Un filtre ou une recherche qui ne trouve rien : on va chercher chez Meta tout depuis le début du suivi.
+  const vide = shown.length === 0 && filtres > 0;
+  useEffect(() => { if (vide) chercher.current(DEBUT_SUIVI); }, [vide]);
+  // Les suivantes se chargent toutes seules en arrivant en bas.
+  useEffect(() => {
+    const el = fin.current;
+    if (!el) return;
+    const io = new IntersectionObserver((e) => { if (e[0].isIntersecting) setNb((n) => n + 60); }, { rootMargin: "800px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [nb, shown.length, vue]);
   const tot = useMemo(() => shown.reduce((t, i) => { for (const k of Object.keys(t) as (keyof Sum)[]) t[k] += i.s[k]; return t; }, zero()), [shown]);
   const visible = shown.slice(0, nb);
   const urls = useSigned(visible.map((i) => i.gen?.apercu ?? null).concat(visible.map((i) => i.gen?.fichier ?? null)));
   // Notre copie d'abord (elle n'expire pas), la miniature Meta sinon.
   const posterOf = (i: Item) => (i.gen?.apercu ? urls[i.gen.apercu] : undefined) ?? i.ad?.miniature ?? undefined;
-  const filtres = [grp, verd, camp, fmt, lang, q.trim(), depense ? "d" : ""].filter(Boolean).length;
   const trier = (k: string) => setTri((t) => (t.k === k ? { k, desc: !t.desc } : { k, desc: true }));
 
   if (mode === "importees") {
@@ -242,7 +268,7 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
 
       <p className="text-[12px] text-muted-foreground">
         <span className="num">{shown.length}</span> créas · <span className="num">{eur(tot.spend)}</span> dépensés · CTR <span className="num">{pctTxt(per(tot.clicks, tot.impressions))}</span> · <span className="num">{int(tot.installs)}</span> installs · ROAS <span className="num">{roasTxt(per(tot.revenus, tot.spend))}</span>
-        <span className="text-faint"> · {syncing ? "Mise à jour Meta…" : last ? `Meta ${since(last.finished_at ?? last.started_at)}` : "Meta jamais synchronisé"}</span>
+        <span className="text-faint"> · {syncing ? "Je cherche chez Meta…" : last ? `Meta ${since(last.finished_at ?? last.started_at)}` : "Meta jamais synchronisé"}</span>
       </p>
 
       {!shown.length && <p className="text-[13px] text-muted-foreground">Aucune créa.</p>}
@@ -273,7 +299,7 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
                       </dl>
                       <Spark data={i.jours} />
                     </>
-                  ) : <p className="text-[11.5px] text-muted-foreground">Gardée dans le générateur, pas encore chez Meta.</p>}
+                  ) : <p className="text-[11.5px] text-muted-foreground">{i.statut === "PAS_LANCEE" ? "Gardée dans le générateur, pas encore chez Meta." : "Dans le générateur, pas chez Meta."}</p>}
                 </div>
               </article>
             );
@@ -320,7 +346,7 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
           </table>
         </div>
       )}
-      {shown.length > nb && <button type="button" onClick={() => setNb((n) => n + 60)} className="mx-auto h-9 rounded-lg border border-line px-3 text-[13px] font-medium hover:border-line-strong">Voir plus · {shown.length - nb} restantes</button>}
+      {shown.length > nb && <div ref={fin} className="h-10" aria-hidden />}
     </>
   );
 }

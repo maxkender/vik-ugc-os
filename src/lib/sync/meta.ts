@@ -26,6 +26,8 @@ const PURCHASE = ["app_custom_event.fb_mobile_purchase", "omni_purchase", "purch
 const pick = (list: Action[] | undefined, types: string[] | ((t: string) => boolean)) =>
   Math.max(0, ...(list ?? []).filter((a) => (typeof types === "function" ? types(a.action_type) : types.includes(a.action_type))).map((a) => Number(a.value) || 0));
 const trial = (t: string) => /start_trial/.test(t);
+// Toutes les pubs, même archivées ou supprimées : par défaut Meta ne renvoie que les pubs vivantes.
+const TOUS_STATUTS = ["ACTIVE", "PAUSED", "DELETED", "PENDING_REVIEW", "DISAPPROVED", "PREAPPROVED", "PENDING_BILLING_INFO", "CAMPAIGN_PAUSED", "ARCHIVED", "ADSET_PAUSED", "IN_PROCESS", "WITH_ISSUES"];
 
 async function pages<T>(url: string): Promise<T[]> {
   const out: T[] = [];
@@ -38,14 +40,15 @@ async function pages<T>(url: string): Promise<T[]> {
   return out;
 }
 
-export async function syncMeta(db: SupabaseClient): Promise<number> {
+/** `since` (AAAA-MM-JJ) : remonter plus loin que d'habitude, quand l'écran demande une période pas encore chargée. */
+export async function syncMeta(db: SupabaseClient, opts: { since?: string } = {}): Promise<number> {
   if (!metaReady()) throw new Error("META_ACCESS_TOKEN manquante");
   const [{ data: apps }, { data: accounts }, { count }] = await Promise.all([
     db.from("apps").select("key:slug, name"),
     db.from("ads_accounts").select("app_slug, account_id, actif"),
     db.from("ads_daily").select("date", { count: "exact", head: true }),
   ]);
-  const since = count ? daysAgo(10) : HISTORY_START;
+  const since = opts.since ?? (count ? daysAgo(10) : HISTORY_START);
   const until = isoDay(new Date());
   const appOf = (name: string) => (apps ?? []).find((a) => name.toLowerCase().includes(a.key) || name.toLowerCase().includes(a.name.toLowerCase()))?.key ?? null;
   const act = (id: string) => (id.startsWith("act_") ? id : `act_${id}`);
@@ -87,7 +90,7 @@ export async function syncMeta(db: SupabaseClient): Promise<number> {
     spend.push(...byCampaign.values());
     if (!app) continue;
     // Les pubs elles-mêmes : nom, statut, campagne, miniature de la créa.
-    const list = await pages<Ad>(`${GRAPH}/${account}/ads?${new URLSearchParams({ limit: "50", fields: "id,name,effective_status,adset{id,name},campaign{id,name},creative{id,thumbnail_url,image_url,title,body}" })}`);
+    const list = await pages<Ad>(`${GRAPH}/${account}/ads?${new URLSearchParams({ limit: "200", effective_status: JSON.stringify(TOUS_STATUTS), fields: "id,name,effective_status,adset{id,name},campaign{id,name},creative{id,thumbnail_url,image_url,title,body}" })}`);
     for (const a of list) {
       ads.push({
         id: a.id, app_slug: app, account_id: account, nom: a.name, campagne_id: a.campaign?.id ?? null, campagne: a.campaign?.name ?? null, adset_id: a.adset?.id ?? null, adset: a.adset?.name ?? null,

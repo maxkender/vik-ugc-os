@@ -21,7 +21,7 @@ export function syncStatus() {
 export type RunResult = { source: Source; ok: boolean; rows: number; error: string | null; skipped?: boolean };
 
 /** Lance la synchro d'une source et en garde la trace dans sync_runs. */
-export async function runSync(source: Source, trigger: "cron" | "manuel"): Promise<RunResult> {
+export async function runSync(source: Source, trigger: "cron" | "manuel", opts: { since?: string } = {}): Promise<RunResult> {
   const status = syncStatus();
   if (!status.base) return { source, ok: false, rows: 0, error: "SUPABASE_SECRET_KEY manquante dans Vercel" };
   // Une source pas encore branchée n'est pas une panne : on ne crée pas de ligne d'erreur.
@@ -31,7 +31,7 @@ export async function runSync(source: Source, trigger: "cron" | "manuel"): Promi
   const { data: run } = await db.from("sync_runs").insert({ source, trigger }).select("id").single();
   let ok = true, rows = 0, error: string | null = null;
   try {
-    rows = await RUNNERS[source](db);
+    rows = source === "meta" ? await syncMeta(db, opts) : await RUNNERS[source](db);
   } catch (e) {
     if (e instanceof PartialSync) rows = e.rows;
     ok = false;
