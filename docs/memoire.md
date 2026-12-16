@@ -48,6 +48,11 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   Arrêtée, Jetée. Traduction : bouton « Toutes les langues » et bouton Traduire sur chaque créa de la bibliothèque.
 - **Bibliothèque** : toutes les pubs Meta (archivées comprises), périodes jusqu'à 365 j ; une période plus ancienne que
   les chiffres en base, ou un filtre sans résultat, relance une synchro Meta (`/api/sync?source=meta&since=`).
+- **Plus d'écran de connexion (16/12, demande de Max)** : après un premier clic sur « Maximilien » ou « Adrien », un cookie
+  d'appareil signé (HMAC avec `AUTO_LOGIN_SECRET`, 400 jours, httpOnly) reconnecte tout seul via `/auth/auto`. Un cookie
+  falsifié est refusé (testé). « Se déconnecter » oublie l'appareil (`/auth/oublier`). Garde-fou anti-boucle dans le SessionProvider.
+- **Concurrents (16/12)** : toute page dont une pub a été gardée devient concurrent (GenK ajouté pour Artura) ; coller un lien
+  Facebook Ads Library (`view_all_page_id=` ou recherche `?q=`) dans « + Concurrent » lance l'ajout.
 - **Étape 7** : propositions écrites dans `docs/propositions.md`, rien de construit.
 - Test local : le proxy injecte la clé secrète aussi dans `Authorization`, ce qui écrase la session dans le navigateur.
   Pour les captures, on simule `/auth/v1/user` dans Playwright ; en production ce problème n'existe pas.

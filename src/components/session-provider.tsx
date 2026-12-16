@@ -51,6 +51,13 @@ export function SessionProvider({ children, fallback }: { children: ReactNode; f
       const { data: auth } = await supabase.auth.getUser();
       if (!alive) return;
       if (!auth.user) {
+        // Le navigateur ne voit pas de session alors que le serveur en voit une : on vide la session locale
+        // (l'appareil reconnu reconnecte une fois) ; au-delà de 2 essais en une minute, on s'arrête sur la connexion.
+        const k = "os-reessais", now = Date.now();
+        const essais = (JSON.parse(sessionStorage.getItem(k) ?? "[]") as number[]).filter((t) => now - t < 60_000);
+        sessionStorage.setItem(k, JSON.stringify([...essais, now]));
+        await supabase.auth.signOut({ scope: "local" });
+        if (essais.length >= 2) await fetch("/auth/oublier", { method: "POST" }).catch(() => null);
         window.location.replace("/connexion");
         return;
       }
