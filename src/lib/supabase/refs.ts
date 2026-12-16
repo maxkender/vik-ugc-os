@@ -1,12 +1,12 @@
 /**
  * Projets Supabase qui ne sont PAS la base de l'OS des pubs.
  * - L'OS sophia (créateurs) se lit et s'écrit seulement par son client dédié (src/lib/os).
- * - Le QG et l'ancien vik-ugc-os ne servent que de sources à copier, en lecture.
+ * - Le QG ne sert que de source à copier, en lecture.
+ * La base de l'OS est le projet vik-ugc-os (lnytuhsgzkqrkehemasu), vidé et réutilisé le 16/12/2026.
  */
 export const FORBIDDEN_REFS: Record<string, string> = {
   mbikecieskoobeizixig: "l'OS sophia",
   jvptwclrlxiyzahmqbbx: "le QG",
-  lnytuhsgzkqrkehemasu: "l'ancien vik-ugc-os (données gardées intactes)",
 };
 
 /** Lève une erreur si l'adresse pointe vers une base interdite. */

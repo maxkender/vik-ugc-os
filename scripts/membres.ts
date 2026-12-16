@@ -1,4 +1,5 @@
 /**
+ * (La connexion le fait déjà toute seule : src/lib/membres-sync.ts.)
  * Remplit la liste blanche (allowed_emails) depuis ALLOWED_EMAILS et crée les 2 comptes.
  * À lancer une fois après la création du projet Supabase, avec les variables dans l'environnement :
  *   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SECRET_KEY, ALLOWED_EMAILS
@@ -9,7 +10,7 @@ import { MEMBERS, parseAllowedEmails, type Who } from "../src/lib/members";
 import { assertOwnProject } from "../src/lib/supabase/refs";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.SUPABASE_SECRET_KEY;
+const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SECRET_KEY_2;
 if (!url || !key) throw new Error("NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SECRET_KEY sont requis.");
 assertOwnProject(url);
 

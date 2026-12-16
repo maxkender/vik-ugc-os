@@ -15,7 +15,7 @@ et piloter les créateurs UGC. Il remplace l'ancien vik-ugc-os (Vite) et reprend
 
 - Next.js 16 (App Router, `src/proxy.ts` à la place du middleware), React 19, TypeScript strict.
 - Tailwind v4 (pas de fichier de config, tout dans `src/app/globals.css`), shadcn (style radix-nova), Lucide.
-- Supabase : un projet dédié à l'OS (nouveau, voir mémoire). pnpm. Hébergement Vercel (vik-ugc-os.vercel.app).
+- Supabase : projet `vik-ugc-os` (`lnytuhsgzkqrkehemasu`), vidé et réutilisé pour l'OS. pnpm. Vercel : vik-os-ads.vercel.app.
 - Moteur de montage Remotion dans `renderer/`, worker séparé sur Railway (étape 4).
 
 ## Sources (lecture seule, jamais modifiées)
@@ -24,8 +24,7 @@ et piloter les créateurs UGC. Il remplace l'ancien vik-ugc-os (Vite) et reprend
   `src/lib/gen`, `src/app/api/pubs`, `renderer/`. On clone, on ne supprime rien.
 - OS sophia : `maxkender/sophia-os` (Supabase `mbikecieskoobeizixig`). Les créateurs y restent (`/createur/gigs`) ;
   l'Ads OS fait l'admin des gigs en écrivant dans cette base, comme le QG.
-- Ancien vik-ugc-os : Supabase `lnytuhsgzkqrkehemasu`. Données gardées intactes, on n'y touche pas.
-- `src/lib/supabase/refs.ts` refuse ces 3 projets comme base de l'OS.
+- `src/lib/supabase/refs.ts` refuse ces 2 projets comme base de l'OS.
 
 ## Règles
 
@@ -35,7 +34,7 @@ et piloter les créateurs UGC. Il remplace l'ancien vik-ugc-os (Vite) et reprend
   (policy « membres : tout » avec `private.is_member()`), le serveur passe par `adminDb()`.
 - Rien n'est publié, payé ou envoyé chez Meta, TikTok, Sideshift ou ailleurs sans le oui explicite de Max.
   Le bouton « Lancer ce lot » (pubs créées en pause) n'est construit qu'après son accord.
-- Jamais de suppression de données du QG, de l'OS sophia ni de l'ancien vik-ugc-os. Ne pas modifier les dépôts des apps
+- Jamais de suppression de données du QG ni de l'OS sophia. Ne pas modifier les dépôts des apps
   (artura, Bovary, sophia…). Ne supprimer aucune table ni donnée sans demander.
 - Git : travail sur branche, passage sur `main` seulement avec l'accord de Max.
 

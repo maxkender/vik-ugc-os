@@ -4,13 +4,27 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 
 ## État
 
-- **Étape en cours : 0 (base)**, sur la branche `claude/beautiful-einstein-14rmzs`. Pas encore sur `main`.
+- **Étape en cours : 0 (base)**, passée sur `main` le 16/12. Domaine : vik-os-ads.vercel.app (vik-ugc-os.vercel.app reste branché).
 - Fait : squelette Next 16 repris du QG (design, logo, composants shadcn, connexion, coque rail + barre mobile),
   sections vides (Pubs, Concurrents, Bibliothèques, Créateurs, Gigs), migration de base (profils, liste blanche,
   mot de passe), garde-fou contre les bases interdites (`src/lib/supabase/refs.ts`).
-- Bloqué par : création du nouveau projet Supabase (feu vert de Max), liste des pages publiques à valider avant `main`.
+- Base de l'OS = projet Supabase `vik-ugc-os` (`lnytuhsgzkqrkehemasu`), vidé puis migration `base` appliquée.
+- Les 2 comptes se créent tout seuls à la première connexion (`src/lib/membres-sync.ts`, depuis ALLOWED_EMAILS).
 
 ## Décisions
+
+### 16 décembre 2026 (suite)
+
+- Max : « on s'en fout des données » de l'ancien vik-ugc-os → **projet réutilisé** au lieu d'en créer un neuf.
+  Fait : 13 tâches pg_cron arrêtées, schéma `public` supprimé puis recréé (49 tables, 52 fonctions), 2 comptes supprimés.
+  Reste : 14 fonctions serveur (Edge Functions) à supprimer dans le tableau de bord (l'API refuse ce droit à Claude) ;
+  7 anciens buckets (≈ 600 Mo) pas encore vidés.
+- Vercel (équipe kenders-projects) : clés en variables partagées d'équipe liées au projet. `SUPABASE_SECRET_KEY_2` =
+  clé secrète de la base de l'OS (une variable sensible ne se renomme pas : le code lit `SUPABASE_SECRET_KEY` puis `_2`).
+  `OS_SUPABASE_SECRET_KEY` = clé de l'OS sophia (gigs). `ALLOWED_EMAILS` recopiée de qg-vik.
+- join.vikstudios.com est sur le projet Vercel `join-test`, pas sur vik-ugc-os : rien ne casse en passant sur main.
+- Connexion Max/Adrien gardée (Max ne voulait pas de comptes ; gardée pour ne pas exposer les clés payantes et les gigs).
+- CRON_SECRET : pas utile tant qu'il n'y a pas de synchro automatique.
 
 ### 16 décembre 2026
 
@@ -45,8 +59,8 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 
 ## À faire par Max
 
-- [ ] Feu vert pour créer le projet Supabase `vik-ads-os` (eu-west-3), puis plan Pro pour les 5,9 Go.
-- [ ] Vérifier si les pages publiques de l'ancienne app servent encore (voir liste dans la conversation du 16/12).
+- [ ] Supprimer les 14 Edge Functions de l'ancien projet (Supabase → Edge Functions) et vider les anciens buckets.
+- [ ] Plan Supabase Pro pour copier les 5,9 Go du QG (étape 2).
 - [ ] Clés dans Vercel (projet vik-ugc-os), au fil des étapes : `NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOWED_EMAILS`, `GEMINI_API_KEY`, `META_ADLIB_TOKEN`,
   `META_ACCESS_TOKEN`, `APIFY_TOKEN`, `FAL_KEY`, `ELEVENLABS_API_KEY`, `GITHUB_TOKEN`, `OS_SUPABASE_URL`,

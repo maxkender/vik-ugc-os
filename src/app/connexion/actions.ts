@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { allowedEmails } from "@/lib/allowed";
+import { syncMembres } from "@/lib/membres-sync";
 import { isWho, MEMBERS, type Who } from "@/lib/members";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -19,6 +20,7 @@ async function siteOrigin(): Promise<string> {
 
 /** Envoie un lien magique à l'email de la personne choisie. L'email ne quitte jamais le serveur. */
 export async function sendMagicLink(who: Who): Promise<LoginResult> {
+  await syncMembres();
   if (!isWho(who)) return { ok: false, message: "Choix inconnu." };
 
   const email = allowedEmails()[who];
@@ -51,6 +53,7 @@ export type AccountState = "nouveau" | "pret" | "inconnu";
 
 /** Ce compte a-t-il déjà son mot de passe ? (pour savoir quoi demander) */
 export async function accountState(who: Who): Promise<AccountState> {
+  await syncMembres();
   if (!isWho(who)) return "inconnu";
   const email = allowedEmails()[who];
   if (!email) return "inconnu";
@@ -64,6 +67,7 @@ export async function accountState(who: Who): Promise<AccountState> {
  * QG_AUTO_LOGIN_SECRET est défini côté serveur. Retirer la variable la désactive.
  */
 export async function enter(who: Who): Promise<LoginResult | { ok: false; askPassword: AccountState }> {
+  await syncMembres();
   if (!isWho(who)) return { ok: false, message: "Choix inconnu." };
   const secret = process.env.QG_AUTO_LOGIN_SECRET;
   if (!secret) return { ok: false, askPassword: await accountState(who) };
@@ -82,6 +86,7 @@ const NOT_READY = "Ce compte n'est pas encore prêt côté serveur (variable ALL
  * choisit son mot de passe ; il est haché dans la base, jamais stocké en clair.
  */
 export async function signInWithPassword(who: Who, password: string): Promise<LoginResult> {
+  await syncMembres();
   if (!isWho(who)) return { ok: false, message: "Choix inconnu." };
   const email = allowedEmails()[who];
   if (!email) return { ok: false, message: NOT_READY };

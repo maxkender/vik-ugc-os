@@ -2,10 +2,15 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { assertOwnProject } from "@/lib/supabase/refs";
 
+/** Clé secrète de la base de l'OS. Dans Vercel elle s'appelle SUPABASE_SECRET_KEY_2 (une variable sensible ne se renomme pas). */
+export function secretKey(): string | undefined {
+  return process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SECRET_KEY_2;
+}
+
 /** Client serveur de la base de l'OS des pubs (clé secrète, variables Vercel). Contourne la RLS : côté serveur uniquement. */
 export function adminDb(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
+  const key = secretKey();
   if (!url || !key) throw new Error("SUPABASE_SECRET_KEY manquante");
   assertOwnProject(url);
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
