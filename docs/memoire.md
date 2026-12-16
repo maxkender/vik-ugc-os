@@ -11,7 +11,7 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   bucket privé `creas` + 4 policies). Prochaine : étape 2 (copie des données du QG).
 - **Étape 2** (16/12) : lignes copiées depuis le QG (lecture seule) : apps 10, dev_app_settings 8, competitors 8, ads_veille 124,
   ads_ads 328, ads_daily 1 493, ads_assets 240, gen_creas 80, formats 17, hooks 20, etc. + rc_daily 658 et sync_runs Meta 10.
-  `ads_jobs` non copiée (jetons éphémères). Fichiers du bucket `creas` (1 279, 6,2 Go) : copie par script, reprenable.
+  `ads_jobs` non copiée (jetons éphémères). Fichiers du bucket `creas` : 1 279 fichiers, 6,2 Go copiés, vérifié (même nombre et même taille que le QG).
   Les 2 clés secrètes Supabase (QG en lecture, OS en écriture) sont des secrets réseau de l'environnement cloud « Default »
   (en-tête `apikey`, injectées par le proxy). Le projet est déjà en plan Pro (organisation « Sophia »).
 - **Étape 3** (16/12) : code Pubs du QG copié tel quel (components/pubs, components/competitors, lib/pubs, lib/gen, API pubs,
