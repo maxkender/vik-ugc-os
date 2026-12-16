@@ -36,6 +36,8 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   CTR, CPM, installs, coût/install, essais, coût/essai, achats, revenus, ROAS), mini-courbe par jour. Synchro Meta relancée
   à l'ouverture si > 30 min, puis realtime. Les créas importées à la main restent derrière « Créas importées ».
 - **Synchro chaque matin à 6 h** (Meta + RevenueCat), `vercel.json` + `/api/cron/sync`, `CRON_SECRET` créé dans Vercel (aléatoire, sensible).
+- **Synchros vérifiées en production (16/12)** : Meta ok (679 lignes), RevenueCat Artura ok. Les tables du QG
+  `meta_spend_daily` et `rc_country_weekly` ne sont plus écrites (rien ne les lit dans l'OS) ; les apps sans clé RevenueCat sont ignorées.
 - **Étape 7** : propositions écrites dans `docs/propositions.md`, rien de construit.
 - Test local : le proxy injecte la clé secrète aussi dans `Authorization`, ce qui écrase la session dans le navigateur.
   Pour les captures, on simule `/auth/v1/user` dans Playwright ; en production ce problème n'existe pas.
@@ -97,7 +99,8 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - [ ] Supprimer les 14 Edge Functions de l'ancien projet (Supabase → Edge Functions) et vider les anciens buckets.
 - [x] Plan Supabase Pro (déjà actif).
 - [x] Clés secrètes Supabase du QG et de l'OS dans le formulaire sécurisé (étape 2).
-- [ ] Vercel (vik-ugc-os) : `REVENUECAT_KEY_<APP>` pour les revenus par app (comme dans le QG), `APPLLAMA_*` si besoin.
+- [x] `REVENUECAT_KEY_ARTURA` (16/12). [ ] Les autres apps si besoin : `REVENUECAT_KEY_<APP>` pour les revenus par app (comme dans le QG), `APPLLAMA_*` si besoin.
+- [ ] Vercel : renouveler `META_ADLIB_TOKEN` (expiré, la recherche Facebook renvoie une erreur ; les visuels Apify marchent).
 - [ ] Vercel : `TIKTOK_ACCESS_TOKEN` pour lire les comptes TikTok Ads.
 - [ ] GitHub : `GITHUB_TOKEN` doit pouvoir lancer les workflows du dépôt vik-ugc-os (enregistrement Artura, rendu GitHub).
 - [ ] Clés dans Vercel (projet vik-ugc-os), au fil des étapes : `NEXT_PUBLIC_SUPABASE_URL`,
@@ -105,5 +108,5 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   `META_ACCESS_TOKEN`, `APIFY_TOKEN`, `FAL_KEY`, `ELEVENLABS_API_KEY`, `GITHUB_TOKEN`, `OS_SUPABASE_URL`,
   `OS_SUPABASE_SECRET_KEY`, `RENDER_WORKER_SECRET`.
 - [ ] Railway (étape 4) : service depuis ce dépôt, Dockerfile `renderer/Dockerfile` construit depuis la racine,
-  variables `QG_URL=https://vik-ugc-os.vercel.app`, `RENDER_WORKER_SECRET`, `RENDER_CONCURRENCY=3`.
+  variables `QG_URL=https://vik-os-ads.vercel.app`, `RENDER_WORKER_SECRET`, `RENDER_CONCURRENCY=3`.
 - [ ] Sideshift : quel plan ?
