@@ -50,7 +50,7 @@ export async function searchTiktok(q: { terms?: string; pays?: string; periode?:
     const id = s(it.adId) ?? s(it.id) ?? (typeof it.adId === "number" ? String(it.adId) : null);
     if (!id) continue;
     ads.push({
-      id, annonceur: s(it.brandName) ?? s(it.advertiserName) ?? "?", titre: s(it.adTitle) ?? s(it.title) ?? "",
+      id, annonceur: s(it.brandName) ?? s(it.advertiserName) ?? "Annonceur masqué", titre: s(it.adTitle) ?? s(it.title) ?? "",
       video: url(it.videoUrl720p) ?? url(it.videoUrl540p) ?? url(it.videoUrl360p) ?? url(it.videoUrl), cover: url(it.coverUrl), duree: n(it.durationSec) ?? n(it.duration),
       ctr: n(it.ctr), cvr: n(it.cvr), likes: n(it.likes), commentaires: n(it.comments), partages: n(it.shares), impressions: n(it.impressions),
       secteur: s(it.industryName) ?? s(it.industry), objectif: OBJ[String(it.objectiveKey)] ?? s(it.objective), pays, lien: url(it.creativeCenterUrl) ?? url(it.detailUrl) ?? url(it.landingPageUrl),
