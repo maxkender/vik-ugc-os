@@ -90,7 +90,14 @@ export async function syncMeta(db: SupabaseClient, opts: { since?: string } = {}
     spend.push(...byCampaign.values());
     if (!app) continue;
     // Les pubs elles-mêmes : nom, statut, campagne, miniature de la créa.
-    const list = await pages<Ad>(`${GRAPH}/${account}/ads?${new URLSearchParams({ limit: "200", effective_status: JSON.stringify(TOUS_STATUTS), fields: "id,name,effective_status,adset{id,name},campaign{id,name},creative{id,thumbnail_url,image_url,title,body}" })}`);
+    const champs = "id,name,effective_status,adset{id,name},campaign{id,name},creative{id,thumbnail_url,image_url,title,body}";
+    const url = (statuts?: string[]) => `${GRAPH}/${account}/ads?${new URLSearchParams({ limit: "200", fields: champs, ...(statuts ? { effective_status: JSON.stringify(statuts) } : {}) })}`;
+    // Toutes les pubs d'un coup ; si Meta refuse la liste, les pubs vivantes puis les archivées à part (sans bloquer la synchro).
+    const list = await pages<Ad>(url(TOUS_STATUTS)).catch(async () => {
+      const vivantes = await pages<Ad>(url());
+      const archivees = await pages<Ad>(url(["ARCHIVED"])).catch(() => [] as Ad[]);
+      return [...vivantes, ...archivees];
+    });
     for (const a of list) {
       ads.push({
         id: a.id, app_slug: app, account_id: account, nom: a.name, campagne_id: a.campaign?.id ?? null, campagne: a.campaign?.name ?? null, adset_id: a.adset?.id ?? null, adset: a.adset?.name ?? null,
