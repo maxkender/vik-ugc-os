@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, ImageOff, LayoutGrid, Rows3, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ImageOff, Languages, LayoutGrid, Rows3, Search } from "lucide-react";
+import { Traduire } from "@/components/pubs/generator";
 import { field, since } from "@/components/dev/ui";
 import { useSigned } from "@/components/pubs/signed";
 import { adsAccountsStore, adsAdsStore, adsDailyStore, genCreasStore, syncRunsStore } from "@/lib/data";
@@ -52,9 +53,14 @@ const STATUTS: Record<string, [string, string]> = {
   ARCHIVED: ["Archivée", "bg-muted text-faint"], DELETED: ["Supprimée", "bg-muted text-faint"], PAS_LANCEE: ["Pas lancée", "bg-now-soft text-now"],
   A_VALIDER: ["À valider", "bg-info-soft text-info"], EN_RENDU: ["En rendu", "bg-muted text-muted-foreground"], JETEE: ["Jetée", "bg-muted text-faint"], ERREUR_RENDU: ["Rendu raté", "bg-bad-soft text-bad"],
 };
-const groupe = (statut: string) => (statut === "ACTIVE" ? "active" : statut === "PAS_LANCEE" ? "pas_lancee" : statut === "A_VALIDER" || statut === "EN_RENDU" ? "a_valider"
-  : statut === "JETEE" || statut === "ERREUR_RENDU" ? "jetee" : /ARCHIVED|DELETED/.test(statut) ? "archivee" : /PAUSED/.test(statut) ? "pause" : /DISAPPROVED|WITH_ISSUES/.test(statut) ? "probleme" : "autre");
-const GROUPES = [["", "Toutes"], ["active", "Actives"], ["pause", "En pause"], ["probleme", "Refusées"], ["archivee", "Archivées"], ["pas_lancee", "Pas lancées"], ["a_valider", "À valider"], ["jetee", "Jetées"]] as const;
+/** Où en est une créa : non validée, validée, en test (dans une campagne), non performante, arrêtée ou jetée. */
+function etape(i: { ad: AdsAd | null; gen: GenCrea | null; statut: string; verdict: string }): string {
+  if (!i.ad) return i.gen?.statut === "gardee" ? "validee" : i.gen?.statut === "jetee" ? "jetee" : "non_validee";
+  if (i.verdict === "Couper" || i.statut === "DISAPPROVED") return "non_perf";
+  return /^(ACTIVE|PENDING_REVIEW|IN_PROCESS|WITH_ISSUES|PREAPPROVED)$/.test(i.statut) ? "en_test" : "arretee";
+}
+const ETAPES = [["", "Toutes"], ["non_validee", "Non validées"], ["validee", "Validées"], ["en_test", "En test"], ["non_perf", "Non performantes"], ["arretee", "Arrêtées"], ["jetee", "Jetées"]] as const;
+export const ORIGINE_NOM: Record<string, string> = { nouveau: "Nouvelle", idee: "Depuis une idée", format: "Depuis un type", exemple: "Recréée", fidele: "Copie fidèle", iterer: "Itération", traduire: "Traduction" };
 /** Statut d'une créa du générateur qui n'est pas (encore) chez Meta. */
 const GEN_STATUT: Record<string, string> = { gardee: "PAS_LANCEE", rendu: "A_VALIDER", en_attente: "EN_RENDU", jetee: "JETEE", erreur: "ERREUR_RENDU" };
 const VERDICTS: Record<string, string> = { Doubler: "bg-good-soft text-good", Garder: "bg-info-soft text-info", "À surveiller": "bg-warn-soft text-warn", Couper: "bg-bad-soft text-bad", "Trop tôt": "bg-muted text-muted-foreground", "–": "bg-muted text-faint" };
@@ -94,7 +100,8 @@ function Spark({ data }: { data: number[] }) {
   );
 }
 
-export function CreasLibrary({ slug, days, importees }: { slug: string; days: number; importees: ReactNode }) {
+/** `origines` : seulement les créas nées de ces façons de créer (pages Créer). */
+export function CreasLibrary({ slug, days, importees, origines }: { slug: string; days: number; importees?: ReactNode; origines?: string[] }) {
   const ads = useRows(adsAdsStore);
   const daily = useRows(adsDailyStore);
   const gens = useRows(genCreasStore);
@@ -109,6 +116,8 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
   const [q, setQ] = useState("");
   const [grp, setGrp] = useState("");
   const [verd, setVerd] = useState("");
+  const [orig, setOrig] = useState("");
+  const [traduire, setTraduire] = useState<GenCrea | null>(null);
   const [camp, setCamp] = useState("");
   const [fmt, setFmt] = useState("");
   const [lang, setLang] = useState("");
@@ -175,9 +184,10 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
     langues: [...new Set(items.map((i) => i.langue).filter((x): x is string => Boolean(x)))].sort(),
   }), [items]);
 
+  const base = useMemo(() => (origines ? items.filter((i) => origines.includes(i.gen?.origine ?? "format")) : items), [items, origines]);
   const shown = useMemo(() => {
     const mots = q.trim().toLowerCase();
-    const list = items.filter((i) => (!grp || groupe(i.statut) === grp) && (!verd || i.verdict === verd) && (!camp || i.campagne === camp) && (!fmt || i.format === fmt) && (!lang || i.langue === lang) && (!depense || i.s.spend > 0)
+    const list = items.filter((i) => (!grp || etape(i) === grp) && (!orig || (i.gen?.origine ?? (i.gen ? "format" : "")) === orig) && (!origines || origines.includes(i.gen?.origine ?? "format")) && (!verd || i.verdict === verd) && (!camp || i.campagne === camp) && (!fmt || i.format === fmt) && (!lang || i.langue === lang) && (!depense || i.s.spend > 0)
       && (!mots || `${i.nom} ${i.campagne ?? ""} ${i.ad?.titre ?? ""} ${i.ad?.texte ?? ""} ${i.gen?.hook_texte ?? ""}`.toLowerCase().includes(mots)));
     const m = M[tri.k];
     return [...list].sort((a, b) => {
@@ -187,9 +197,9 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
       if (vb == null) return -1;
       return tri.desc ? vb - va : va - vb;
     });
-  }, [items, q, grp, verd, camp, fmt, lang, depense, tri]);
+  }, [items, q, grp, verd, orig, origines, camp, fmt, lang, depense, tri]);
 
-  const filtres = [grp, verd, camp, fmt, lang, q.trim(), depense ? "d" : ""].filter(Boolean).length;
+  const filtres = [grp, verd, orig, camp, fmt, lang, q.trim(), depense ? "d" : ""].filter(Boolean).length;
   // Un filtre ou une recherche qui ne trouve rien : on va chercher chez Meta tout depuis le début du suivi.
   const vide = shown.length === 0 && filtres > 0;
   useEffect(() => { if (vide) chercher.current(DEBUT_SUIVI); }, [vide]);
@@ -237,8 +247,14 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {GROUPES.map(([k, label]) => <button key={k || "tous"} type="button" className={chip(grp === k)} onClick={() => setGrp(k)}>{label} <span className="font-mono opacity-70">{k ? items.filter((i) => groupe(i.statut) === k).length : items.length}</span></button>)}
+        {ETAPES.map(([k, label]) => <button key={k || "tous"} type="button" className={chip(grp === k)} onClick={() => setGrp(k)}>{label} <span className="font-mono opacity-70">{base.filter((i) => !k || etape(i) === k).length}</span></button>)}
         <span className="mx-1 h-4 w-px bg-line" aria-hidden />
+        {!origines && (
+          <select value={orig} onChange={(e) => setOrig(e.target.value)} aria-label="Façon de créer" className={cn(field, "h-7 text-[12px]")}>
+            <option value="">Toutes façons</option>
+            {Object.entries(ORIGINE_NOM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        )}
         <select value={verd} onChange={(e) => setVerd(e.target.value)} aria-label="Verdict" className={cn(field, "h-7 text-[12px]")}>
           <option value="">Tous verdicts</option>
           {["Doubler", "Garder", "À surveiller", "Couper", "Trop tôt"].map((v) => <option key={v} value={v}>{v}</option>)}
@@ -262,8 +278,8 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
           </select>
         )}
         <button type="button" className={chip(depense)} onClick={() => setDepense((v) => !v)}>Avec dépense</button>
-        {filtres > 0 && <button type="button" className="text-[12px] text-muted-foreground underline-offset-2 hover:underline" onClick={() => { setGrp(""); setVerd(""); setCamp(""); setFmt(""); setLang(""); setQ(""); setDepense(false); }}>Effacer</button>}
-        <button type="button" className="ml-auto text-[12px] text-muted-foreground underline-offset-2 hover:underline" onClick={() => setMode("importees")}>Créas importées</button>
+        {filtres > 0 && <button type="button" className="text-[12px] text-muted-foreground underline-offset-2 hover:underline" onClick={() => { setGrp(""); setVerd(""); setOrig(""); setCamp(""); setFmt(""); setLang(""); setQ(""); setDepense(false); }}>Effacer</button>}
+        {importees && <button type="button" className="ml-auto text-[12px] text-muted-foreground underline-offset-2 hover:underline" onClick={() => setMode("importees")}>Créas importées</button>}
       </div>
 
       <p className="text-[12px] text-muted-foreground">
@@ -299,7 +315,11 @@ export function CreasLibrary({ slug, days, importees }: { slug: string; days: nu
                       </dl>
                       <Spark data={i.jours} />
                     </>
-                  ) : <p className="text-[11.5px] text-muted-foreground">{i.statut === "PAS_LANCEE" ? "Gardée dans le générateur, pas encore chez Meta." : "Dans le générateur, pas chez Meta."}</p>}
+                  ) : <p className="text-[11.5px] text-muted-foreground">{i.statut === "PAS_LANCEE" ? "Validée, pas encore chez Meta." : "Dans le générateur, pas chez Meta."}</p>}
+                  {i.gen && i.gen.fichier && i.gen.statut !== "jetee" && (traduire?.id === i.gen.id
+                    ? <Traduire crea={i.gen} onClose={() => setTraduire(null)} />
+                    : <button type="button" onClick={() => setTraduire(i.gen)} className="inline-flex h-7 items-center gap-1 self-start rounded-md border border-line px-2 text-[11.5px] font-medium text-muted-foreground hover:text-foreground"><Languages className="size-3" aria-hidden /> Traduire</button>)}
+                  {i.gen?.origine && <p className="text-[10.5px] text-faint">{ORIGINE_NOM[i.gen.origine]}</p>}
                 </div>
               </article>
             );

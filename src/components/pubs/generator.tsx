@@ -42,13 +42,18 @@ function useVoix() {
 }
 
 /** Le générateur, en 3 blocs : 1. Créer (5 façons), 2. À valider, 3. Sources. Une créa gardée part dans l'onglet Créas. */
-export function Generator({ slug }: { slug: string }) {
+/** Quelles origines de créa vont avec chaque façon de créer (le bloc « À valider » d'une page Créer). */
+const ORIGINES: Record<Mode, string[]> = { nouveau: ["nouveau", "idee"], format: ["format"], exemple: ["exemple"], fidele: ["fidele"], iterer: ["iterer", "traduire"] };
+
+/** `fixe` : la page Créer d'une seule façon (onglets cachés, À valider limité à ses créas). `idee` : texte de départ (depuis Idées). */
+export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; idee?: { id: string; texte: string } }) {
   const router = useRouter();
   const formats = useFormats().filter((f) => f.recette);
   const assets = useRows(adsAssetsStore);
   const hooks = useRows(genHooksStore).filter((h) => h.app_slug === slug);
-  const creas = useRows(genCreasStore).filter((c) => c.app_slug === slug && c.statut !== "jetee").sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const [mode, setMode] = useState<Mode>("nouveau");
+  const creas = useRows(genCreasStore).filter((c) => c.app_slug === slug && c.statut !== "jetee" && (!fixe || ORIGINES[fixe].includes(c.origine ?? "format"))).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const [choisi, setMode] = useState<Mode>("nouveau");
+  const mode = fixe ?? choisi;
   const [langue, setLangue] = useState("fr");
   const [busy, setBusy] = useState<string | null>(null);
   const langs = [...new Set(["fr", "en", ...hooks.map((h) => h.langue)])];
@@ -77,7 +82,7 @@ export function Generator({ slug }: { slug: string }) {
           {langs.map((l) => <option key={l} value={l}>{LANGUES[l] ?? l.toUpperCase()}</option>)}
         </select>
       }>
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="Façon de créer">
+        {!fixe && <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="Façon de créer">
           {MODES.map(([m, titre, sous, Icon]) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn("flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors duration-100", mode === m ? "border-foreground bg-foreground text-background" : "border-line hover:border-line-strong")}>
               <Icon className={cn("size-4", mode === m ? "text-background" : "text-now")} aria-hidden />
@@ -85,11 +90,11 @@ export function Generator({ slug }: { slug: string }) {
               <span className={cn("text-[11.5px] leading-snug", mode === m ? "text-background/70" : "text-muted-foreground")}>{sous}</span>
             </button>
           ))}
-        </div>
-        <div className="mt-3 rounded-xl border border-line bg-background/40 p-3">
+        </div>}
+        <div className={cn("rounded-xl border border-line bg-background/40 p-3", !fixe && "mt-3")}>
           {mode === "format" ? <Serie slug={slug} langue={langue} formats={formats} assets={assets} busy={busy} run={run} />
             : mode === "iterer" ? <IterChoix gardees={gardees} onVoir={voirCreas} />
-            : <Brief key={mode} mode={mode} slug={slug} langue={langue} />}
+            : <Brief key={`${mode}-${idee?.id ?? ""}`} mode={mode} slug={slug} langue={langue} idee={mode === "nouveau" ? idee : undefined} />}
         </div>
       </Bloc>
 
@@ -301,7 +306,7 @@ export function CreasGardees({ slug }: { slug: string }) {
 }
 
 /** Les façons de créer. */
-type Mode = "nouveau" | "format" | "exemple" | "fidele" | "iterer";
+export type Mode = "nouveau" | "format" | "exemple" | "fidele" | "iterer";
 const MODES: [Mode, string, string, typeof Sparkles][] = [
   ["nouveau", "Décrire", "Tu écris l'idée, l'IA monte", Sparkles],
   ["format", "Depuis un format", "Une série tirée d'une recette", Wand2],
@@ -311,8 +316,8 @@ const MODES: [Mode, string, string, typeof Sparkles][] = [
 ];
 
 /** Décrire, d'après une pub, copie fidèle. */
-function Brief({ mode, slug, langue }: { mode: "nouveau" | "exemple" | "fidele"; slug: string; langue: string }) {
-  const [texte, setTexte] = useState("");
+function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fidele"; slug: string; langue: string; idee?: { id: string; texte: string } }) {
+  const [texte, setTexte] = useState(idee?.texte ?? "");
   const [veille, setVeille] = useState("");
   const [busy, setBusy] = useState(false);
   const pubs = useRows(adsVeilleStore);
@@ -323,10 +328,11 @@ function Brief({ mode, slug, langue }: { mode: "nouveau" | "exemple" | "fidele";
     if (mode === "nouveau" && !texte.trim()) return;
     if ((mode === "exemple" || mode === "fidele") && !veille) return void toast.error("Choisis la pub d'exemple");
     setBusy(true);
-    const body = mode === "nouveau" ? { action: "brief", app: slug, texte, langue } : { action: mode === "fidele" ? "recreer_fidele" : "recreer", veille, app: slug, langue, texte };
+    const body = mode === "nouveau" ? { action: "brief", app: slug, texte, langue, origine: idee ? "idee" : undefined } : { action: mode === "fidele" ? "recreer_fidele" : "recreer", veille, app: slug, langue, texte };
     const r = (await post(body)) as { error?: string; reponse?: string; creas?: unknown[]; rendu?: string | null };
     setBusy(false);
     if (r.error) return void toast.error(r.error);
+    if (idee) void supabaseBrowser().from("ads_idees").update({ statut: "lancee", updated_at: new Date().toISOString() }).eq("id", idee.id);
     toast.success(`${r.reponse ?? "C'est parti."} · ${r.creas?.length ?? 0} créa${(r.creas?.length ?? 0) > 1 ? "s" : ""} en préparation`);
     if (r.rendu) toast.error(`Rendu pas lancé : ${r.rendu}`);
     setTexte("");
@@ -660,7 +666,7 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
 
 /** Modifier une créa en une phrase : « mets du Satie », « texte plus gros », « remplace la 3e œuvre ». */
 /** Décliner une créa dans d'autres langues : même montage, textes traduits. */
-function Traduire({ crea, onClose }: { crea: GenCrea; onClose: () => void }) {
+export function Traduire({ crea, onClose }: { crea: GenCrea; onClose: () => void }) {
   const [choix, setChoix] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   async function go() {
@@ -675,7 +681,9 @@ function Traduire({ crea, onClose }: { crea: GenCrea; onClose: () => void }) {
   }
   return (
     <div className="flex flex-col gap-1.5 rounded-md border border-line p-1.5" role="group" aria-label="Traduire en">
-      <span className="px-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">Même montage, en</span>
+      <span className="flex items-center px-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">Même montage, en
+        <button type="button" onClick={() => { const toutes = Object.keys(LANGUES).filter((k) => k !== crea.langue); setChoix((c) => (c.length === toutes.length ? [] : toutes)); }} className="ml-auto rounded px-1 text-[10.5px] normal-case tracking-normal text-foreground underline-offset-2 hover:underline">Toutes les langues</button>
+      </span>
       <div className="flex flex-wrap gap-1">
         {Object.entries(LANGUES).filter(([k]) => k !== crea.langue).map(([k, v]) => <button key={k} type="button" onClick={() => setChoix((c) => (c.includes(k) ? c.filter((x) => x !== k) : [...c, k]))} className={cn("h-6 rounded-md border px-1.5 text-[11px]", choix.includes(k) ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground")} title={v}>{k.toUpperCase()}</button>)}
       </div>

@@ -9,13 +9,13 @@ import { Assets } from "@/components/pubs/assets";
 import { Createurs } from "@/components/pubs/createurs";
 import { Campaigns } from "@/components/pubs/campaigns";
 import { Coach } from "@/components/pubs/coach";
-import { Formats } from "@/components/pubs/formats";
 import { CreasGardees, Generator } from "@/components/pubs/generator";
 import { CreasLibrary } from "@/components/pubs/creas-library";
 import { Photos } from "@/components/pubs/photos";
 import { Library } from "@/components/pubs/library";
 import { Pilotage } from "@/components/pubs/pilotage";
 import { AppLogo } from "@/components/apps/shared";
+import { useApp } from "@/components/creer/app-picker";
 import { Bars, Panel } from "@/components/dashboard/charts";
 import { btn, field, since } from "@/components/dev/ui";
 import { useMe } from "@/components/session-provider";
@@ -31,7 +31,7 @@ const BUCKET = "creas";
 const LANGUES: Record<string, string> = { en: "Anglais", fr: "Français", es: "Espagnol", de: "Allemand", it: "Italien", pt: "Portugais", nl: "Néerlandais", pl: "Polonais", tr: "Turc", ja: "Japonais", ko: "Coréen" };
 const chip = (on: boolean) => cn("h-7 rounded-md border px-2 text-[12px] font-medium transition-colors duration-100", on ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground");
 const PERIODS = [7, 14, 30, 90, 180, 365] as const;
-const TABS = [["pilotage", "Pilotage"], ["campagnes", "Campagnes"], ["resultats", "Résultats"], ["creas", "Créas"], ["bibliotheque", "Bibliothèque"], ["generateur", "Générateur"], ["formats", "Formats"], ["photos", "Photos"], ["assets", "Assets"], ["createurs", "Créateurs"], ["tests", "Tests"]] as const;
+const TABS = [["creas", "Toutes les créas"], ["pilotage", "Pilotage"], ["campagnes", "Campagnes"], ["resultats", "Résultats"], ["bibliotheque", "Bibliothèque"], ["photos", "Photos"], ["assets", "Assets"], ["createurs", "Créateurs"], ["tests", "Tests"], ["generateur", "Générateur"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 type Sum = { spend: number; impressions: number; clicks: number; installs: number; essais: number; achats: number; revenus: number };
@@ -60,8 +60,9 @@ export function PubsView() {
   const apps = useRows(appsStore);
   const nameOf = (slug: string) => apps.find((x) => x.slug === slug)?.name ?? slug;
   const accounts = useRows(adsAccountsStore).filter((a) => a.actif).sort((a, b) => nameOf(a.app_slug).localeCompare(nameOf(b.app_slug)));
-  const slug = params.get("app") ?? accounts[0]?.app_slug ?? "";
-  const tab = (params.get("onglet") as Tab) ?? "pilotage";
+  const app = useApp();
+  const slug = app.slug;
+  const tab = (params.get("onglet") as Tab) ?? "creas";
   const go = (patch: Record<string, string>) => {
     const q = new URLSearchParams(params.toString());
     Object.entries(patch).forEach(([k, v]) => q.set(k, v));
@@ -120,7 +121,6 @@ export function PubsView() {
         {accounts.find((a) => a.app_slug === slug)?.acces_erreur && <p className="text-[12.5px] text-muted-foreground">{accounts.find((a) => a.app_slug === slug)?.acces_erreur}</p>}
         {tab === "pilotage" && <Pilotage days={days} onOpen={(s) => go({ app: s, onglet: "resultats" })} />}
         {slug && tab === "campagnes" && <Campaigns slug={slug} onCoach={(text, plan) => setCoach({ seed: { text, key: newId() }, plan })} />}
-        {tab === "formats" && <Formats />}
         {slug && tab === "generateur" && <Generator slug={slug} />}
         {tab === "photos" && <Photos />}
         {slug && tab === "resultats" && <Results slug={slug} days={days} />}

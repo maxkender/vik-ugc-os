@@ -337,4 +337,9 @@ export type GenCrea = {
   id: string; app_slug: string; format_id: string; nom: string; langue: string; hook_id: string | null; hook_texte: string | null; mot: string | null; mot_def: string | null;
   tableaux: string[]; musique: string | null; props: Record<string, unknown>; statut: "en_attente" | "rendu" | "gardee" | "jetee" | "erreur"; fichier: string | null; apercu: string | null;
   asset_id: string | null; erreur: string | null; lot: string | null; created_by: string | null; created_at: string; updated_at: string;
+  origine?: Origine | null;
 };
+/** Façon dont une créa du générateur a été créée. */
+export type Origine = "nouveau" | "format" | "exemple" | "fidele" | "iterer" | "traduire" | "idee";
+/** Une idée de pub ou un brief, par app. */
+export type AdsIdee = { id: string; app_slug: string; titre: string; texte: string; type: string | null; statut: "idee" | "brief" | "lancee" | "abandonnee"; sort_order: number; created_by: string | null; created_at: string; updated_at: string };
