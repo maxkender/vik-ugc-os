@@ -30,6 +30,12 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - **Étape 6** : page Bibliothèques, Facebook (bibliothèque du QG) + TikTok : Top Ads du Creative Center via Apify
   (`azzouzana~tiktok-creative-center-top-ads-scraper`, ~0,7 $ / 1 000 pubs), « garder » copie la vidéo dans `creas/veille/tt_*.mp4`
   et range la pub dans `ads_veille` (source `tiktok`). Comptes TikTok Ads en lecture si `TIKTOK_ACCESS_TOKEN` (compte 7675679952181493778).
+- **Bibliothèque de créas** (16/12, demande de Max) : l'onglet Créas de Pubs réunit chaque pub Meta (reliée à sa créa du générateur
+  par le nom, ex. ARTURA_homescreen_h5_fr_v1) et les créas gardées pas encore lancées. Vue grille ou lignes (mémorisée),
+  filtres statut / verdict / campagne / format / langue / avec dépense, tri sur tous les chiffres (dépensé, impressions, clics,
+  CTR, CPM, installs, coût/install, essais, coût/essai, achats, revenus, ROAS), mini-courbe par jour. Synchro Meta relancée
+  à l'ouverture si > 30 min, puis realtime. Les créas importées à la main restent derrière « Créas importées ».
+- **Synchro chaque matin à 6 h** (Meta + RevenueCat), `vercel.json` + `/api/cron/sync`, `CRON_SECRET` créé dans Vercel (aléatoire, sensible).
 - **Étape 7** : propositions écrites dans `docs/propositions.md`, rien de construit.
 - Test local : le proxy injecte la clé secrète aussi dans `Authorization`, ce qui écrase la session dans le navigateur.
   Pour les captures, on simule `/auth/v1/user` dans Playwright ; en production ce problème n'existe pas.

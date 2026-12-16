@@ -11,6 +11,7 @@ import { Campaigns } from "@/components/pubs/campaigns";
 import { Coach } from "@/components/pubs/coach";
 import { Formats } from "@/components/pubs/formats";
 import { CreasGardees, Generator } from "@/components/pubs/generator";
+import { CreasLibrary } from "@/components/pubs/creas-library";
 import { Photos } from "@/components/pubs/photos";
 import { Library } from "@/components/pubs/library";
 import { Pilotage } from "@/components/pubs/pilotage";
@@ -123,7 +124,7 @@ export function PubsView() {
         {slug && tab === "generateur" && <Generator slug={slug} />}
         {tab === "photos" && <Photos />}
         {slug && tab === "resultats" && <Results slug={slug} days={days} />}
-        {slug && tab === "creas" && <Creas slug={slug} days={days} />}
+        {slug && tab === "creas" && <CreasLibrary slug={slug} days={days} importees={<Creas slug={slug} days={days} />} />}
         {slug && tab === "tests" && <Tests slug={slug} />}
         {tab === "bibliotheque" && <Library slug={slug} />}
         {slug && tab === "assets" && <Assets slug={slug} />}
