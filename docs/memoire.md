@@ -1,0 +1,56 @@
+# Mémoire · Ads OS
+
+Journal daté des décisions de Max et de l'état du projet. Le plus récent en haut de chaque section.
+
+## État
+
+- **Étape en cours : 0 (base)**, sur la branche `claude/beautiful-einstein-14rmzs`. Pas encore sur `main`.
+- Fait : squelette Next 16 repris du QG (design, logo, composants shadcn, connexion, coque rail + barre mobile),
+  sections vides (Pubs, Concurrents, Bibliothèques, Créateurs, Gigs), migration de base (profils, liste blanche,
+  mot de passe), garde-fou contre les bases interdites (`src/lib/supabase/refs.ts`).
+- Bloqué par : création du nouveau projet Supabase (feu vert de Max), liste des pages publiques à valider avant `main`.
+
+## Décisions
+
+### 16 décembre 2026
+
+- Brief initial : nouvel OS des pubs dans `maxkender/vik-ugc-os`, on repart de zéro (l'ancien code reste dans l'historique git).
+- Données de l'ancien vik-ugc-os (Supabase `lnytuhsgzkqrkehemasu` : ~1 608 vidéos, 25 000 codes promo, candidatures,
+  campagnes Meta) : **gardées intactes**. Le nouvel OS a **son propre projet Supabase** (pas de schéma séparé).
+  Proposé : nom `vik-ads-os`, région `eu-west-3` (Paris, comme le QG). En attente du feu vert.
+- Code : construit sur une branche ; passage sur `main` seulement à la fin de l'étape 0, après que Max a vérifié
+  que plus personne n'utilise les pages publiques de l'ancienne app (`/join`, `/apply`, `/sign`…).
+  Le domaine join.vikstudios.com est peut-être branché sur le projet Vercel.
+- IA : on garde **Gemini** comme dans le QG (`GEMINI_API_KEY`, `GEMINI_API_KEY_2` en secours optionnel).
+- Créateurs : ils restent sur `/createur/gigs` dans l'OS sophia (page en ligne, annoncée sur Slack).
+  L'Ads OS fait seulement l'admin, comme le QG aujourd'hui. Déplacement de l'espace créateur plus tard si besoin.
+- Sideshift : MCP si plan Premium ou plus, sinon API ; partie laissée pour la fin en attendant la réponse.
+- Design : identique au QG (voir CLAUDE.md, section Design). Écrans Pubs visuellement identiques à ceux du QG.
+- Périmètre Pubs v1 = la liste du brief. Onglets du QG laissés de côté pour l'instant : Pilotage, Campagnes,
+  Résultats, Coach, Photos, Tests, Enregistreur (à rajouter si Max le demande).
+
+## Constats de la lecture du code (16 décembre 2026)
+
+- QG Pubs = une page `/pubs` à 11 onglets (`?app=&onglet=`) + `/concurrents`. ~7 500 lignes + ~4 300 de socle commun.
+  IA : Gemini partout ; ElevenLabs (voix), Apify, fal, Meta (Ad Library, Marketing API), GitHub (enregistrement Artura).
+- Les migrations du QG ne décrivent pas toute la base réelle (ex. `gen_creas.rendu_job`, `rendu_claim`) :
+  le schéma de l'étape 1 sera repris de la base réelle.
+- Stockage Pubs du QG : bucket `creas` ≈ 5,9 Go (assets 4,8 Go, gen 0,6 Go, veille 0,5 Go) → plan Supabase Pro nécessaire.
+- `qg-vik.vercel.app` est écrit en dur à 3 endroits (worker, enregistrement) : à remplacer par l'adresse de l'OS.
+- Gigs (OS sophia) : tables `gigs`, `gig_createurs`, `gig_livraisons`, `gig_signatures`, `gig_questionnaires`,
+  bucket `gigs`, RPC `gig_decider` (service_role) qui crée le bonus. Avenant `AVENANT_VERSION = "v1"` dupliqué
+  en TypeScript et en SQL. Contrôle des vidéos uniquement dans le navigateur. Aucune trace de Sideshift.
+- Proxy de cette session : seuls Supabase, Vercel, ElevenLabs, RevenueCat et Stripe sont injectés.
+  Pas de Meta, Apify, fal, Brevo ni Gemini. Le connecteur Apify ne se connecte pas.
+
+## À faire par Max
+
+- [ ] Feu vert pour créer le projet Supabase `vik-ads-os` (eu-west-3), puis plan Pro pour les 5,9 Go.
+- [ ] Vérifier si les pages publiques de l'ancienne app servent encore (voir liste dans la conversation du 16/12).
+- [ ] Clés dans Vercel (projet vik-ugc-os), au fil des étapes : `NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOWED_EMAILS`, `GEMINI_API_KEY`, `META_ADLIB_TOKEN`,
+  `META_ACCESS_TOKEN`, `APIFY_TOKEN`, `FAL_KEY`, `ELEVENLABS_API_KEY`, `GITHUB_TOKEN`, `OS_SUPABASE_URL`,
+  `OS_SUPABASE_SECRET_KEY`, `RENDER_WORKER_SECRET`.
+- [ ] Railway (étape 4) : service depuis ce dépôt, Dockerfile `renderer/Dockerfile` construit depuis la racine,
+  variables `QG_URL=https://vik-ugc-os.vercel.app`, `RENDER_WORKER_SECRET`, `RENDER_CONCURRENCY=3`.
+- [ ] Sideshift : quel plan ?

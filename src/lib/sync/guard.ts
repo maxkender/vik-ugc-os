@@ -1,0 +1,13 @@
+import "server-only";
+import { NextResponse } from "next/server";
+import { supabaseServer } from "@/lib/supabase/server";
+
+/** Vérifie que l'appel vient d'un des 2 membres connectés. Renvoie une réponse d'erreur sinon. */
+export async function requireMember(): Promise<NextResponse | null> {
+  const supabase = await supabaseServer();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return NextResponse.json({ error: "Non connecté." }, { status: 401 });
+  const { data: profile } = await supabase.from("profiles").select("id").eq("id", data.user.id).maybeSingle();
+  if (!profile) return NextResponse.json({ error: "Accès réservé à Max et Adrien." }, { status: 403 });
+  return null;
+}

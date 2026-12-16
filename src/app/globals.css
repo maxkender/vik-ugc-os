@@ -1,0 +1,360 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ------------------------------------------------------------------
+   QG Vik — jetons de design
+   Direction artistique Vik Studios (clair par défaut), surfaces en verre dépoli (sobre, façon Notion),
+   orange = « maintenant », teal = Max, rose = Adrien, gris = les deux.
+   ------------------------------------------------------------------ */
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Couleurs propres au QG */
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-now: var(--now);
+  --color-now-soft: var(--now-soft);
+  --color-max: var(--max);
+  --color-max-soft: var(--max-soft);
+  --color-adrien: var(--adrien);
+  --color-adrien-soft: var(--adrien-soft);
+  --color-both: var(--both);
+  --color-both-soft: var(--both-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Thème clair (par défaut) : blanc, verre dépoli, logo Vik Studios */
+:root {
+  --radius: 0.875rem;
+
+  --background: #f6f6f7;
+  --foreground: #111214;
+  --faint: #9b9da3;
+  --line: rgb(17 18 20 / 0.08);
+  --line-strong: rgb(17 18 20 / 0.16);
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-strong: rgb(255 255 255 / 0.9);
+  --glass-shine: rgb(255 255 255 / 1);
+  --glass-shadow: 0 1px 2px rgb(17 18 20 / 0.04), 0 10px 30px -14px rgb(17 18 20 / 0.12);
+  /* Séries des graphiques (palette validée daltonisme, thème clair) */
+  --viz-1: #2a78d6;
+  --viz-2: #eb6834;
+  --viz-3: #1baf7a;
+  --viz-4: #eda100;
+  --viz-5: #e87ba4;
+  --viz-6: #008300;
+  --viz-other: #a3a5ab;
+  --viz-surface: #ffffff;
+  --ambient-a: rgb(255 187 69 / 0.1);
+  --ambient-b: rgb(255 80 80 / 0.06);
+  --ambient-c: rgb(139 69 255 / 0.05);
+
+  --now: #e8590c;
+  --now-soft: #fdeadd;
+  --max: #0e8f7e;
+  --max-soft: #dcf2ee;
+  --adrien: #c2378f;
+  --adrien-soft: #fbe3f2;
+  --both: #5f6168;
+  --both-soft: #ececee;
+  --good: #12925a;
+  --good-soft: #dcf4e8;
+  --bad: #e0363c;
+  --bad-soft: #ffe4e4;
+  --warn: #b27a00;
+  --warn-soft: #fff1d6;
+  --info: #2563c9;
+  --info-soft: #e3ecfb;
+
+  --card: var(--glass);
+  --card-foreground: var(--foreground);
+  --popover: #ffffff;
+  --popover-foreground: var(--foreground);
+  --primary: #111214;
+  --primary-foreground: #ffffff;
+  --secondary: rgb(17 18 20 / 0.05);
+  --secondary-foreground: var(--foreground);
+  --muted: rgb(17 18 20 / 0.045);
+  --muted-foreground: #63656c;
+  --accent: rgb(17 18 20 / 0.06);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--bad);
+  --border: var(--line);
+  --input: var(--line-strong);
+  --ring: var(--now);
+  --chart-1: var(--info);
+  --chart-2: var(--max);
+  --chart-3: var(--now);
+  --chart-4: var(--warn);
+  --chart-5: var(--adrien);
+  --sidebar: transparent;
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--now);
+
+  color-scheme: light;
+}
+
+/* Thème sombre (option) */
+.dark {
+  --background: #0f1012;
+  --foreground: #ededee;
+  --faint: #62646b;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.15);
+  --glass: rgb(255 255 255 / 0.04);
+  --glass-strong: rgb(32 33 37 / 0.82);
+  --glass-shine: rgb(255 255 255 / 0.06);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 40px -16px rgb(0 0 0 / 0.6);
+  --viz-1: #3987e5;
+  --viz-2: #d95926;
+  --viz-3: #199e70;
+  --viz-4: #c98500;
+  --viz-5: #d55181;
+  --viz-6: #0ca30c;
+  --viz-other: #6f727b;
+  --viz-surface: #17181b;
+  --ambient-a: rgb(255 187 69 / 0.07);
+  --ambient-b: rgb(255 80 80 / 0.05);
+  --ambient-c: rgb(139 69 255 / 0.05);
+
+  --now: #ff7a33;
+  --now-soft: rgb(255 122 51 / 0.15);
+  --max: #38c6b0;
+  --max-soft: rgb(56 198 176 / 0.14);
+  --adrien: #f08ad0;
+  --adrien-soft: rgb(240 138 208 / 0.14);
+  --both: #a9abb2;
+  --both-soft: rgb(169 171 178 / 0.12);
+  --good: #3dbe7c;
+  --good-soft: rgb(61 190 124 / 0.14);
+  --bad: #ff6b6b;
+  --bad-soft: rgb(255 80 80 / 0.15);
+  --warn: #ffbb45;
+  --warn-soft: rgb(255 187 69 / 0.14);
+  --info: #6ea3ff;
+  --info-soft: rgb(110 163 255 / 0.15);
+
+  --popover: #1c1d21;
+  --primary: #ededee;
+  --primary-foreground: #0f1012;
+  --secondary: rgb(255 255 255 / 0.06);
+  --muted: rgb(255 255 255 / 0.05);
+  --muted-foreground: #9a9ca3;
+  --accent: rgb(255 255 255 / 0.07);
+
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 14px;
+    line-height: 1.45;
+    
+  }
+  /* Lumière d'ambiance : c'est elle que le verre dépoli laisse deviner. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60rem 40rem at 8% -10%, var(--ambient-a), transparent 60%),
+      radial-gradient(50rem 40rem at 105% 110%, var(--ambient-b), transparent 60%),
+      radial-gradient(36rem 28rem at 100% -5%, var(--ambient-c), transparent 60%);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.035em;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--now) 35%, transparent);
+  }
+}
+
+@layer components {
+  /* Panneau en verre : cartes, colonnes, rail. */
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--line);
+    box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
+  /* Verre plus opaque : menus, popovers, palette de commandes. */
+  .glass-strong {
+    background: var(--glass-strong);
+    border: 1px solid var(--line-strong);
+    box-shadow: inset 0 1px 0 var(--glass-shine), var(--glass-shadow);
+    -webkit-backdrop-filter: blur(32px) saturate(160%);
+    backdrop-filter: blur(32px) saturate(160%);
+  }
+  /* Petite étiquette en capitales, comme sur le site. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Éditeur de pages (BlockNote) aux couleurs du QG
+   ------------------------------------------------------------------ */
+.qg-editor .bn-container {
+  --bn-colors-editor-background: transparent;
+  --bn-colors-editor-text: var(--foreground);
+  --bn-colors-menu-background: var(--popover);
+  --bn-colors-menu-text: var(--foreground);
+  --bn-colors-tooltip-background: var(--popover);
+  --bn-colors-tooltip-text: var(--foreground);
+  --bn-colors-hovered-background: var(--accent);
+  --bn-colors-hovered-text: var(--foreground);
+  --bn-colors-selected-background: var(--accent);
+  --bn-colors-selected-text: var(--foreground);
+  --bn-colors-border: var(--line-strong);
+  --bn-colors-side-menu: var(--faint);
+  --bn-colors-shadow: rgb(0 0 0 / 0.35);
+  --bn-font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --bn-border-radius: 10px;
+}
+.qg-editor .bn-editor {
+  padding-inline: 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+.qg-editor .bn-editor h1,
+.qg-editor .bn-editor h2,
+.qg-editor .bn-editor h3 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
+}
+.qg-editor .bn-editor a {
+  color: var(--info);
+}
+.qg-page-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  margin-inline: -0.5rem;
+  border-radius: 8px;
+  color: var(--foreground) !important;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: background-color 100ms;
+}
+.qg-page-link:hover {
+  background: var(--accent);
+}
+.qg-page-link[aria-disabled="true"] {
+  color: var(--faint) !important;
+  text-decoration: line-through;
+  cursor: default;
+}
+@keyframes qg-flash {
+  from {
+    background: var(--now-soft);
+  }
+  to {
+    background: transparent;
+  }
+}
+.qg-flash {
+  animation: qg-flash 1.6s ease-out;
+  border-radius: 6px;
+}
+.qg-editor .bn-container,
+.qg-editor .bn-editor {
+  background: transparent !important;
+}
