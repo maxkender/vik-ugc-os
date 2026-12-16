@@ -22,7 +22,7 @@ const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typ
 const s = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
 const url = (v: unknown) => (typeof v === "string" && v.startsWith("https://") ? v : null);
 
-export async function searchTiktok(q: { terms?: string; pays?: string; periode?: string; tri?: string }): Promise<{ ads: TikAd[] }> {
+export async function searchTiktok(q: { terms?: string; pays?: string; periode?: string; tri?: string }): Promise<{ ads: TikAd[]; brut: number; champs: string[] }> {
   if (!apify()) throw new Error("Bibliothèque TikTok non branchée (APIFY_TOKEN).");
   const pays = PAYS_TT.includes(q.pays as (typeof PAYS_TT)[number]) ? q.pays! : "US";
   const input: Obj = {
@@ -55,7 +55,9 @@ export async function searchTiktok(q: { terms?: string; pays?: string; periode?:
       secteur: s(it.industry), objectif: s(it.objective), pays, lien: url(it.landingPageUrl),
     });
   }
-  return { ads };
+  // brut et champs : pour comprendre une réponse vide d'Apify (jamais de clé dedans).
+  const first = Array.isArray(items) && items[0] ? items[0] : {};
+  return { ads, brut: Array.isArray(items) ? items.length : -1, champs: Object.keys(first).slice(0, 40).concat(typeof first.error === "string" ? [`erreur: ${String(first.error).slice(0, 200)}`] : []) };
 }
 
 async function copie(db: SupabaseClient, src: string | null, path: string, attendu: string) {
