@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
-import { AVenir } from "@/components/app/a-venir";
+import { Suspense } from "react";
+import { PubsView } from "@/components/pubs/pubs-view";
 
-export const metadata: Metadata = { title: "Pubs" };
-
-export default function Page() {
-  return <AVenir title="Pubs" etape="étape 3" />;
+// Pubs : les campagnes Meta de chaque app, leur rentabilité, les créas et le journal des tests. Lecture seule chez Meta.
+export default function PubsPage() {
+  return (
+    <Suspense fallback={null}>
+      <PubsView />
+    </Suspense>
+  );
 }

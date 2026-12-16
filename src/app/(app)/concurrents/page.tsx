@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
-import { AVenir } from "@/components/app/a-venir";
+import { Suspense } from "react";
+import { CompetitorsView } from "@/components/competitors/competitors-view";
 
-export const metadata: Metadata = { title: "Concurrents" };
-
-export default function Page() {
-  return <AVenir title="Concurrents" etape="étape 3" />;
+// Concurrents : chiffres App Store et marketing trouvés par l'agent de recherche.
+export default function CompetitorsPage() {
+  return (
+    <Suspense fallback={null}>
+      <CompetitorsView />
+    </Suspense>
+  );
 }

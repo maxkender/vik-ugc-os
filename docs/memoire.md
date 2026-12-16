@@ -9,9 +9,18 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - **Étape 1 terminée** (16/12) : migration `20261216000002_pubs.sql` appliquée (19 tables `ads_*`/`gen_*` + `apps`,
   `competitors`, `dev_app_settings`, reprises du schéma réel du QG ; RLS « membres : tout » partout, realtime,
   bucket privé `creas` + 4 policies). Prochaine : étape 2 (copie des données du QG).
-- Étape 2 : ~2 400 lignes (~1,5 Mo) + 5,9 Go de fichiers. Toutes les clés Supabase sont « sensibles » dans Vercel,
-  l'API Management renvoie 403 : il faut la clé secrète du QG (lecture) et celle de l'OS (écriture) via le
-  formulaire sécurisé (proxy, en-tête `apikey`). `ads_jobs` ne sera pas copiée (jetons éphémères).
+- **Étape 2** (16/12) : lignes copiées depuis le QG (lecture seule) : apps 10, dev_app_settings 8, competitors 8, ads_veille 124,
+  ads_ads 328, ads_daily 1 493, ads_assets 240, gen_creas 80, formats 17, hooks 20, etc. + rc_daily 658 et sync_runs Meta 10.
+  `ads_jobs` non copiée (jetons éphémères). Fichiers du bucket `creas` (1 279, 6,2 Go) : copie par script, reprenable.
+  Les 2 clés secrètes Supabase (QG en lecture, OS en écriture) sont des secrets réseau de l'environnement cloud « Default »
+  (en-tête `apikey`, injectées par le proxy). Le projet est déjà en plan Pro (organisation « Sophia »).
+- **Étape 3** (16/12) : code Pubs du QG copié tel quel (components/pubs, components/competitors, lib/pubs, lib/gen, API pubs,
+  createurs, concurrents, appllama, sync Meta + RevenueCat, workflows GitHub render et artura-demo, renderer/).
+  Adapté : adresses qg-vik → vik-os-ads / dépôt vik-ugc-os, textes « QG » visibles → « OS », lib/data et lib/types réduits,
+  lib/dev/scan réduit à gh/repoOf, competitors sans dev_listings/dev_projects. Migration 3 : `sync_runs`, `rc_daily`.
+  Vérifié en local (pilotage, générateur, assets, concurrents identiques au QG, vraies données).
+- Test local : le proxy injecte la clé secrète aussi dans `Authorization`, ce qui écrase la session dans le navigateur.
+  Pour les captures, on simule `/auth/v1/user` dans Playwright ; en production ce problème n'existe pas.
 - Sur `main` depuis le 16/12. Domaine : vik-os-ads.vercel.app (vik-ugc-os.vercel.app reste branché).
 - Fait : squelette Next 16 repris du QG (design, logo, composants shadcn, connexion, coque rail + barre mobile),
   sections vides (Pubs, Concurrents, Bibliothèques, Créateurs, Gigs), migration de base (profils, liste blanche,
@@ -68,8 +77,10 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 ## À faire par Max
 
 - [ ] Supprimer les 14 Edge Functions de l'ancien projet (Supabase → Edge Functions) et vider les anciens buckets.
-- [ ] Plan Supabase Pro pour copier les 5,9 Go du QG (étape 2).
-- [ ] Clés secrètes Supabase du QG et de l'OS dans le formulaire sécurisé (étape 2).
+- [x] Plan Supabase Pro (déjà actif).
+- [x] Clés secrètes Supabase du QG et de l'OS dans le formulaire sécurisé (étape 2).
+- [ ] Vercel (vik-ugc-os) : `REVENUECAT_KEY_<APP>` pour les revenus par app (comme dans le QG), `APPLLAMA_*` si besoin.
+- [ ] GitHub : `GITHUB_TOKEN` doit pouvoir lancer les workflows du dépôt vik-ugc-os (enregistrement Artura, rendu GitHub).
 - [ ] Clés dans Vercel (projet vik-ugc-os), au fil des étapes : `NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOWED_EMAILS`, `GEMINI_API_KEY`, `META_ADLIB_TOKEN`,
   `META_ACCESS_TOKEN`, `APIFY_TOKEN`, `FAL_KEY`, `ELEVENLABS_API_KEY`, `GITHUB_TOKEN`, `OS_SUPABASE_URL`,
