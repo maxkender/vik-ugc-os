@@ -6,7 +6,7 @@ import { HISTORY_START, daysAgo, getJson, isoDay, upsertChunks } from "@/lib/syn
  * Meta Ads, LECTURE SEULE (GET, droit ads_read). Rien n'est jamais créé, modifié ni payé chez Meta.
  * Variable Vercel : META_ACCESS_TOKEN (jeton d'un utilisateur système du Business « Vik studios »).
  * Les comptes viennent de la table ads_accounts (une ligne par app), plus META_AD_ACCOUNT_ID s'il est défini.
- * - meta_spend_daily : la dépense par campagne et par jour (onglet Dépenses) ;
+ * (la dépense par campagne reste calculée, elle n'est pas stockée dans l'OS) ;
  * - ads_ads et ads_daily : chaque pub et ses chiffres par jour (écran Pubs).
  */
 const GRAPH = "https://graph.facebook.com/v21.0";
@@ -103,9 +103,8 @@ export async function syncMeta(db: SupabaseClient): Promise<number> {
     else failed.push(/temporarily|"code":2,/i.test(msg) ? `${name} : Meta est momentanément indisponible, la prochaine synchro réessaiera` : `${name} : ${msg.slice(0, 140)}`);
    }
   }
-  await upsertChunks(db, "meta_spend_daily", spend, "date,campaign_id");
   await upsertChunks(db, "ads_ads", ads, "id");
   await upsertChunks(db, "ads_daily", daily, "date,ad_id");
   if (failed.length) throw new Error(failed.join(" · "));
-  return spend.length + daily.length + ads.length;
+  return daily.length + ads.length;
 }
