@@ -31,6 +31,7 @@ export function useMe(): Me {
 
 /** Déconnexion : on vide la session puis on recharge tout, pour ne rien garder en mémoire. */
 export async function logout(retour?: string) {
+  await fetch("/auth/oublier", { method: "POST" }).catch(() => null);
   await supabaseBrowser().auth.signOut();
   window.location.replace(retour ? `/connexion?retour=${encodeURIComponent(retour)}` : "/connexion");
 }

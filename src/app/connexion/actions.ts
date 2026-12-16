@@ -1,6 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { COOKIE_APPAREIL, jetonAppareil, optionsAppareil } from "@/lib/appareil";
 import { redirect } from "next/navigation";
 import { allowedEmails } from "@/lib/allowed";
 import { syncMembres } from "@/lib/membres-sync";
@@ -76,7 +77,14 @@ export async function enter(who: Who): Promise<LoginResult | { ok: false; askPas
   const supabase = await supabaseServer();
   const { error } = await supabase.auth.signInWithPassword({ email, password: secret });
   if (error) return { ok: false, message: "La connexion n'a pas abouti. Réessaie dans un instant." };
+  await retenirAppareil(who);
   return { ok: true, who };
+}
+
+/** Retient cet appareil : plus d'écran de connexion ensuite (cookie signé, 400 jours). */
+async function retenirAppareil(who: Who) {
+  const jeton = jetonAppareil(who);
+  if (jeton) (await cookies()).set(COOKIE_APPAREIL, jeton, optionsAppareil);
 }
 
 const NOT_READY = "Ce compte n'est pas encore prêt côté serveur (variable ALLOWED_EMAILS ou seed).";
@@ -114,6 +122,7 @@ export async function signInWithPassword(who: Who, password: string): Promise<Lo
       message: tooMany ? "Trop d'essais d'un coup. Attends une minute." : "Mot de passe incorrect.",
     };
   }
+  await retenirAppareil(who);
   return { ok: true, who };
 }
 

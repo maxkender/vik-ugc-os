@@ -38,6 +38,13 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
 
+  // Appareil déjà reconnu (cookie signé) : reconnexion sans écran de connexion.
+  if (!signedIn && (!isPublic || pathname === "/connexion") && request.cookies.get("os-appareil")) {
+    const target = request.nextUrl.clone();
+    target.pathname = "/auth/auto";
+    target.search = `?suite=${encodeURIComponent(pathname === "/connexion" ? "/" : pathname + request.nextUrl.search)}`;
+    return withCookies(NextResponse.redirect(target), response);
+  }
   if (!signedIn && !isPublic) return withCookies(redirectTo(request, "/connexion"), response);
   if (signedIn && pathname === "/connexion") return withCookies(redirectTo(request, "/"), response);
   return response;

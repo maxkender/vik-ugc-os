@@ -378,7 +378,16 @@ function useConcurrents(slug: string) {
     .map((c) => (c as unknown as { ads?: AdsInfo | null; name: string }))
     .filter((c) => c.ads?.page)
     .map((c) => ({ id: `c-${c.ads!.page!.id}`, page_id: c.ads!.page!.id, nom: c.name.split(/\s[-–:|]\s|:\s/)[0], logo: null as string | null, manuel: false }));
-  return [...mine.map((c) => ({ id: c.id, page_id: c.page_id, nom: c.nom, logo: c.logo, manuel: true })), ...fromComp].filter((c, i, all) => all.findIndex((x) => x.page_id === c.page_id) === i);
+  const fromVeille = useVeillePages(slug);
+  return [...mine.map((c) => ({ id: c.id, page_id: c.page_id, nom: c.nom, logo: c.logo, manuel: true })), ...fromComp, ...fromVeille].filter((c, i, all) => all.findIndex((x) => x.page_id === c.page_id) === i);
+}
+
+/** Toute page dont une pub a été gardée pour l'app compte comme concurrent, même sans l'avoir ajoutée. */
+function useVeillePages(slug: string) {
+  const veille = useRows(adsVeilleStore);
+  const vus = new Map<string, string>();
+  for (const v of veille) if (v.page_id && v.app_slug === slug && v.source !== "tiktok" && !vus.has(v.page_id)) vus.set(v.page_id, v.page_name ?? `Page ${v.page_id}`);
+  return [...vus].map(([page_id, nom]) => ({ id: `v-${page_id}`, page_id, nom: nom.split(/\s[-–:|]\s|:\s/)[0], logo: null as string | null, manuel: false }));
 }
 
 function Concurrents({ slug, active, onPick }: { slug: string; active: string; onPick: (page_id: string) => void }) {
@@ -389,7 +398,8 @@ function Concurrents({ slug, active, onPick }: { slug: string; active: string; o
     .map((c) => (c as unknown as { ads?: AdsInfo | null; name: string }))
     .filter((c) => c.ads?.page)
     .map((c) => ({ id: `c-${c.ads!.page!.id}`, page_id: c.ads!.page!.id, nom: c.name.split(/\s[-–:|]\s|:\s/)[0], logo: null as string | null, manuel: false }));
-  const list = [...mine.map((c) => ({ id: c.id, page_id: c.page_id, nom: c.nom, logo: c.logo, manuel: true })), ...fromComp].filter((c, i, all) => all.findIndex((x) => x.page_id === c.page_id) === i);
+  const fromVeille = useVeillePages(slug);
+  const list = [...mine.map((c) => ({ id: c.id, page_id: c.page_id, nom: c.nom, logo: c.logo, manuel: true })), ...fromComp, ...fromVeille].filter((c, i, all) => all.findIndex((x) => x.page_id === c.page_id) === i);
   const saved = useRows(adsVeilleStore);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
@@ -403,9 +413,12 @@ function Concurrents({ slug, active, onPick }: { slug: string; active: string; o
     // Un lien de la bibliothèque publicitaire (view_all_page_id=…), ou l'identifiant de la page : on l'ajoute directement.
     const id = /view_all_page_id=(\d+)/.exec(name)?.[1] ?? /facebook\.com\/(?:profile\.php\?id=)?(\d{6,})/.exec(name)?.[1] ?? (/^\d{6,}$/.test(name.trim()) ? name.trim() : null);
     if (id) return void add({ page_id: id, nom: `Page ${id}`, pubs: 0, actives: 0, logo: "", likes: null, categorie: null, exemple: null });
+    // Un lien de recherche de la bibliothèque (…/ads/library/?q=GenK…) : on cherche les pages de ce nom.
+    let terme = name.trim();
+    try { const q = new URL(terme).searchParams.get("q"); if (q) terme = q; } catch {}
     setBusy(true);
     setCands(null);
-    const res = (await post({ action: "pages", terms: name })) as { pages?: Cand[]; error?: string };
+    const res = (await post({ action: "pages", terms: terme })) as { pages?: Cand[]; error?: string };
     setBusy(false);
     if (res.error) return void toast.error(res.error);
     setCands(res.pages ?? []);
@@ -461,7 +474,7 @@ function Concurrents({ slug, active, onPick }: { slug: string; active: string; o
       {adding && (
         <div className="flex flex-col gap-2 rounded-xl border border-line bg-card p-3">
           <form onSubmit={find} className="flex gap-2">
-            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nom du concurrent, ou lien de sa page dans la bibliothèque pub" aria-label="Nom ou lien du concurrent" className={cn(field, "h-9 flex-1")} />
+            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onPaste={(e) => { const t = e.clipboardData.getData("text"); if (/facebook\.com\/ads\/library/.test(t)) { e.preventDefault(); setName(t); setTimeout(() => (e.target as HTMLInputElement).form?.requestSubmit(), 0); } }} placeholder="Colle le lien Facebook Ads Library du concurrent, ou tape son nom" aria-label="Nom ou lien du concurrent" className={cn(field, "h-9 flex-1")} />
             <button type="submit" disabled={busy || !name.trim()} className={btnMain}>{busy ? "…" : "Trouver"}</button>
           </form>
           {busy && <p className="text-[12.5px] text-muted-foreground">Recherche des pages… (environ 1 min)</p>}
