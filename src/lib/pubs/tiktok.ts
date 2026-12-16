@@ -20,9 +20,10 @@ export type TikAd = {
 type Obj = Record<string, unknown>;
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : typeof v === "string" && v.trim() && Number.isFinite(Number(v)) ? Number(v) : null);
 const s = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+const OBJ: Record<string, string> = { campaign_objective_app_install: "Installations", campaign_objective_conversion: "Conversions", campaign_objective_traffic: "Trafic", campaign_objective_reach: "Portée", campaign_objective_video_view: "Vues", campaign_objective_engagement: "Engagement", campaign_objective_lead_generation: "Prospects", campaign_objective_product_sales: "Ventes" };
 const url = (v: unknown) => (typeof v === "string" && v.startsWith("https://") ? v : null);
 
-export async function searchTiktok(q: { terms?: string; pays?: string; periode?: string; tri?: string }): Promise<{ ads: TikAd[]; brut: number; champs: string[] }> {
+export async function searchTiktok(q: { terms?: string; pays?: string; periode?: string; tri?: string }): Promise<{ ads: TikAd[] }> {
   if (!apify()) throw new Error("Bibliothèque TikTok non branchée (APIFY_TOKEN).");
   const pays = PAYS_TT.includes(q.pays as (typeof PAYS_TT)[number]) ? q.pays! : "US";
   const input: Obj = {
@@ -46,18 +47,16 @@ export async function searchTiktok(q: { terms?: string; pays?: string; periode?:
   const items = (await res.json().catch(() => [])) as Obj[];
   const ads: TikAd[] = [];
   for (const it of Array.isArray(items) ? items : []) {
-    const id = s(it.id) ?? (typeof it.id === "number" ? String(it.id) : null);
+    const id = s(it.adId) ?? s(it.id) ?? (typeof it.adId === "number" ? String(it.adId) : null);
     if (!id) continue;
     ads.push({
-      id, annonceur: s(it.brandName) ?? s(it.advertiserName) ?? "?", titre: s(it.title) ?? s(it.adTitle) ?? "",
-      video: url(it.videoUrl), cover: url(it.coverUrl), duree: n(it.duration),
+      id, annonceur: s(it.brandName) ?? s(it.advertiserName) ?? "?", titre: s(it.adTitle) ?? s(it.title) ?? "",
+      video: url(it.videoUrl720p) ?? url(it.videoUrl540p) ?? url(it.videoUrl360p) ?? url(it.videoUrl), cover: url(it.coverUrl), duree: n(it.durationSec) ?? n(it.duration),
       ctr: n(it.ctr), cvr: n(it.cvr), likes: n(it.likes), commentaires: n(it.comments), partages: n(it.shares), impressions: n(it.impressions),
-      secteur: s(it.industry), objectif: s(it.objective), pays, lien: url(it.landingPageUrl),
+      secteur: s(it.industryName) ?? s(it.industry), objectif: OBJ[String(it.objectiveKey)] ?? s(it.objective), pays, lien: url(it.creativeCenterUrl) ?? url(it.detailUrl) ?? url(it.landingPageUrl),
     });
   }
-  // brut et champs : pour comprendre une réponse vide d'Apify (jamais de clé dedans).
-  const first = Array.isArray(items) && items[0] ? items[0] : {};
-  return { ads, brut: Array.isArray(items) ? items.length : -1, champs: Object.keys(first).slice(0, 40).concat(typeof first.error === "string" ? [`erreur: ${String(first.error).slice(0, 200)}`] : []) };
+  return { ads };
 }
 
 async function copie(db: SupabaseClient, src: string | null, path: string, attendu: string) {
@@ -79,7 +78,7 @@ export async function keepTiktok(db: SupabaseClient, ad: TikAd, opts: { statut: 
     id, page_id: `tiktok:${ad.annonceur}`.slice(0, 120), page_name: ad.annonceur, texte: ad.titre, titre: null, debut: today, fin: null, jours: null, active: true,
     plateformes: ["tiktok"], langues: [], portee: ad.impressions, variantes: 1, fichier: video ?? cover, video_url: null, logo: null,
     media: video || ad.video ? "video" : "image", langue: guessLang(ad.titre, []) || null, source: "tiktok", statut: opts.statut, app_slug: opts.app_slug, created_by: opts.who,
-    notes: [ad.secteur, ad.objectif, ad.ctr != null ? `CTR ${(ad.ctr * 100).toFixed(1)} %` : null, ad.likes != null ? `${ad.likes} likes` : null, `Top Ads ${ad.pays}`].filter(Boolean).join(" · "),
+    notes: [ad.secteur, ad.objectif, ad.ctr != null ? `CTR ${(ad.ctr > 1 ? ad.ctr : ad.ctr * 100).toFixed(1)} %` : null, ad.likes != null ? `${ad.likes} likes` : null, `Top Ads ${ad.pays}`].filter(Boolean).join(" · "),
   };
   const { error } = await db.from("ads_veille").upsert(row);
   if (error) throw new Error(error.message);

@@ -21,7 +21,7 @@ const TRI = { for_you: "Pour toi", impression: "Impressions", ctr: "CTR", cvr: "
 const PERIODES = { "7": "7 jours", "30": "30 jours", "180": "6 mois" } as const;
 const chip = (on: boolean) => cn("h-7 shrink-0 rounded-md border px-2 text-[12px] font-medium transition-colors duration-100", on ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground");
 const post = (body: object) => fetch("/api/bibliotheques", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json()).catch(() => ({ error: "réseau" }));
-const pct = (v: number | null) => (v == null ? null : `${(v * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`);
+const pct = (v: number | null) => (v == null ? null : `${(v > 1 ? v : v * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`);
 
 /** TikTok : les Top Ads du Creative Center (Apify) et, si branchés, les comptes TikTok Ads de Vik Studios. Lecture seule. */
 export function TiktokLibrary({ slug }: { slug: string }) {
@@ -104,7 +104,7 @@ export function TiktokLibrary({ slug }: { slug: string }) {
                       {a.ctr != null && <span className="rounded-md bg-good-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold text-good">CTR {pct(a.ctr)}</span>}
                       {a.likes != null && <span className="font-mono text-[11px] text-muted-foreground">{int(a.likes)} likes</span>}
                       {a.duree != null && <span className="font-mono text-[11px] text-faint">{Math.round(a.duree)} s</span>}
-                      {a.lien && <a href={a.lien} target="_blank" rel="noreferrer" className="ml-auto text-muted-foreground hover:text-foreground" aria-label="Page de destination"><ExternalLink className="size-3.5" /></a>}
+                      {a.lien && <a href={a.lien} target="_blank" rel="noreferrer" className="ml-auto text-muted-foreground hover:text-foreground" aria-label="Voir sur TikTok"><ExternalLink className="size-3.5" /></a>}
                     </div>
                     <p className="truncate text-[12.5px] font-semibold">{a.annonceur}</p>
                     {a.titre && <p className="line-clamp-2 text-[12px] text-muted-foreground">{a.titre}</p>}
