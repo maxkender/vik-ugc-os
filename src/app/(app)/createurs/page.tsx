@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { AVenir } from "@/components/app/a-venir";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Créateurs" };
-
-export default function Page() {
-  return <AVenir title="Créateurs" etape="étape 5" />;
+// Créateurs UGC : l'onglet repris du QG (gigs, vidéos envoyées, fiches, avenant), dans la base de l'OS sophia.
+export default function CreateursPage() {
+  redirect("/pubs?onglet=createurs");
 }

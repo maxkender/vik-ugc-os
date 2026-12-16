@@ -1,4 +1,4 @@
-import { Clapperboard, Library, Megaphone, Radar, Users, type LucideIcon } from "lucide-react";
+import { Library, Megaphone, Radar, Users, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; key?: string };
 export type NavSection = { label: string; items: NavItem[] };
@@ -17,7 +17,6 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "UGC",
     items: [
       { href: "/createurs", label: "Créateurs", icon: Users, key: "4" },
-      { href: "/gigs", label: "Gigs", icon: Clapperboard, key: "5" },
     ],
   },
 ];

@@ -64,12 +64,12 @@ export async function accountState(who: Who): Promise<AccountState> {
 
 /**
  * Connexion en un clic (provisoire, sans mot de passe à taper) : active tant que
- * QG_AUTO_LOGIN_SECRET est défini côté serveur. Retirer la variable la désactive.
+ * AUTO_LOGIN_SECRET est défini côté serveur. Retirer la variable la désactive.
  */
 export async function enter(who: Who): Promise<LoginResult | { ok: false; askPassword: AccountState }> {
   await syncMembres();
   if (!isWho(who)) return { ok: false, message: "Choix inconnu." };
-  const secret = process.env.QG_AUTO_LOGIN_SECRET;
+  const secret = process.env.AUTO_LOGIN_SECRET || process.env.QG_AUTO_LOGIN_SECRET;
   if (!secret) return { ok: false, askPassword: await accountState(who) };
   const email = allowedEmails()[who];
   if (!email) return { ok: false, message: NOT_READY };

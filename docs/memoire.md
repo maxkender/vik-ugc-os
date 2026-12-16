@@ -19,6 +19,18 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   Adapté : adresses qg-vik → vik-os-ads / dépôt vik-ugc-os, textes « QG » visibles → « OS », lib/data et lib/types réduits,
   lib/dev/scan réduit à gh/repoOf, competitors sans dev_listings/dev_projects. Migration 3 : `sync_runs`, `rc_daily`.
   Vérifié en local (pilotage, générateur, assets, concurrents identiques au QG, vraies données).
+- **Connexion en un clic** (16/12, demande de Max : « enlève les mots de passe ») : comme le QG, `AUTO_LOGIN_SECRET`
+  (Vercel, sensible, aléatoire, jamais affiché) sert de mot de passe interne aux 2 comptes ; on clique sur son prénom et on entre.
+  Supprimer la variable remet l'écran mot de passe. Limite : quiconque a l'adresse du site peut cliquer.
+- **Étape 4** : moteur Remotion (`renderer/`) et workflows GitHub copiés ; le worker n'accepte que https://vik-os-ads.vercel.app.
+  Reste à Max : déployer le service Railway (variables déjà en place).
+- **Étape 5** : l'onglet Créateurs repris du QG couvre l'admin UGC (vidéos envoyées à valider, gigs, fiches + questionnaire,
+  avenant signé, étoiles, Spark codes) dans la base de l'OS sophia (`OS_SUPABASE_*`). Menu « Créateurs » → cet onglet ; page Gigs retirée.
+  Corrigé : la copie d'une vidéo acceptée vers les assets lit `SUPABASE_SECRET_KEY_2` (`secretKey()`). Sideshift : en attente du plan.
+- **Étape 6** : page Bibliothèques, Facebook (bibliothèque du QG) + TikTok : Top Ads du Creative Center via Apify
+  (`azzouzana~tiktok-creative-center-top-ads-scraper`, ~0,7 $ / 1 000 pubs), « garder » copie la vidéo dans `creas/veille/tt_*.mp4`
+  et range la pub dans `ads_veille` (source `tiktok`). Comptes TikTok Ads en lecture si `TIKTOK_ACCESS_TOKEN` (compte 7675679952181493778).
+- **Étape 7** : propositions écrites dans `docs/propositions.md`, rien de construit.
 - Test local : le proxy injecte la clé secrète aussi dans `Authorization`, ce qui écrase la session dans le navigateur.
   Pour les captures, on simule `/auth/v1/user` dans Playwright ; en production ce problème n'existe pas.
 - Sur `main` depuis le 16/12. Domaine : vik-os-ads.vercel.app (vik-ugc-os.vercel.app reste branché).
@@ -80,6 +92,7 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - [x] Plan Supabase Pro (déjà actif).
 - [x] Clés secrètes Supabase du QG et de l'OS dans le formulaire sécurisé (étape 2).
 - [ ] Vercel (vik-ugc-os) : `REVENUECAT_KEY_<APP>` pour les revenus par app (comme dans le QG), `APPLLAMA_*` si besoin.
+- [ ] Vercel : `TIKTOK_ACCESS_TOKEN` pour lire les comptes TikTok Ads.
 - [ ] GitHub : `GITHUB_TOKEN` doit pouvoir lancer les workflows du dépôt vik-ugc-os (enregistrement Artura, rendu GitHub).
 - [ ] Clés dans Vercel (projet vik-ugc-os), au fil des étapes : `NEXT_PUBLIC_SUPABASE_URL`,
   `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `ALLOWED_EMAILS`, `GEMINI_API_KEY`, `META_ADLIB_TOKEN`,

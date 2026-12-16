@@ -2,10 +2,11 @@ import "server-only";
 import { Readable } from "node:stream";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Upload } from "tus-js-client";
+import { secretKey } from "@/lib/sync/admin";
 
 /**
- * Le QG parle à l'OS pour les créateurs (règle 1, décision du 14/12) : gigs, invitations, questionnaire, vidéos.
- * Clés de l'OS uniquement dans les variables Vercel. Le QG ne supprime jamais rien dans l'OS.
+ * L'Ads OS parle à l'OS sophia pour les créateurs (repris du QG) : gigs, invitations, questionnaire, vidéos.
+ * Clés uniquement dans les variables Vercel (OS_SUPABASE_*). Rien n'est jamais supprimé dans l'OS sophia.
  */
 export function osDb(): SupabaseClient {
   const url = process.env.OS_SUPABASE_URL;
@@ -70,7 +71,7 @@ export async function copierVersQg(chemin: string, dest: string) {
   if (!res.ok || !res.body) throw new Error(`Téléchargement impossible (${res.status}).`);
   const taille = Number(res.headers.get("content-length")) || undefined;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const key = process.env.SUPABASE_SECRET_KEY!;
+  const key = secretKey()!;
   await new Promise<void>((ok, ko) => {
     const up = new Upload(Readable.fromWeb(res.body as import("node:stream/web").ReadableStream), {
       endpoint: `${url}/storage/v1/upload/resumable`,

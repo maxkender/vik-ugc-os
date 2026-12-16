@@ -1,8 +1,11 @@
-import type { Metadata } from "next";
-import { AVenir } from "@/components/app/a-venir";
+import { Suspense } from "react";
+import { BibliothequesView } from "@/components/bibliotheques/bibliotheques-view";
 
-export const metadata: Metadata = { title: "Bibliothèques" };
-
-export default function Page() {
-  return <AVenir title="Bibliothèques" etape="étape 6" />;
+// Bibliothèques de pubs : Facebook (Meta Ad Library + Apify) et TikTok (Creative Center via Apify). Lecture seule.
+export default function BibliothequesPage() {
+  return (
+    <Suspense fallback={null}>
+      <BibliothequesView />
+    </Suspense>
+  );
 }

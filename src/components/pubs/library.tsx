@@ -211,7 +211,7 @@ function Pubs({ slug, saved }: { slug: string; saved: AdsVeille[] }) {
       <div className="grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {list.slice(0, nb).map((s) => {
           const file = s.fichier ? urls[s.fichier] : undefined;
-          const own = s.source === "manuel" && s.media === "video";
+          const own = (s.source === "manuel" || s.source === "tiktok") && s.media === "video";
           const video = s.video_url ?? (own ? file : undefined);
           const poster = own ? undefined : file;
           return (
@@ -269,7 +269,7 @@ function Visionneuse({ ad, slug, formats, url, agir, setAgir, precedente, suivan
   ad: AdsVeille; slug: string; formats: AdsFormat[]; url?: string; agir: Agir; setAgir: (a: Agir) => void; precedente?: () => void; suivante?: () => void; onClose: () => void;
   onSet: (patch: Partial<AdsVeille>) => void; onSound: () => void; onManual: () => void; onRemove: () => void;
 }) {
-  const own = ad.source === "manuel" && ad.media === "video";
+  const own = (ad.source === "manuel" || ad.source === "tiktok") && ad.media === "video";
   const video = ad.video_url ?? (own ? url : undefined);
   const [casse, setCasse] = useState(false);
   const [notes, setNotes] = useState(ad.notes ?? "");
