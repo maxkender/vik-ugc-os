@@ -1,5 +1,5 @@
 import { AbsoluteFill, Img, Sequence, interpolate, Easing, useCurrentFrame, useVideoConfig } from "remotion";
-import { FPS, type Oeuvre, type TexteStyle } from "../../../src/lib/gen/recipe";
+import { FPS, type Oeuvre, type PhotoCadre, type TexteStyle } from "../../../src/lib/gen/recipe";
 import { InstaText, SAFE, SafeText, textSize } from "./insta";
 
 /** Les coupes du montage : sur les temps forts de la musique, entre 0,35 s et 0,9 s par image. */
@@ -41,7 +41,8 @@ function ShotView({ shot, frames, i, prev, nb }: { shot: Shot; frames: number; i
 }
 
 /** Style « montage en rythme » : les œuvres s'enchaînent sur la musique (zoom, détail, glissé, flash), l'accroche par-dessus. */
-export function Montage({ oeuvres, frames, start, beats, texte, reglage, look }: { oeuvres: Oeuvre[]; frames: number; start: number; beats: number[]; texte: string; reglage?: { taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle }; look?: "nb" }) {
+export function Montage({ oeuvres, frames, start, beats, texte, reglage, look }: { oeuvres: Oeuvre[]; frames: number; start: number; beats: number[]; texte: string; reglage?: { taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle; rythme?: number; photo?: PhotoCadre; fond_couleur?: string }; look?: "nb" | "diapo" }) {
+  if (look === "diapo") return <Diapo oeuvres={oeuvres} frames={frames} texte={texte} reglage={reglage} />;
   const nb = look === "nb";
   const f = useCurrentFrame();
   const { width } = useVideoConfig();
@@ -85,6 +86,36 @@ function Grain() {
         <rect width="100%" height="100%" filter="url(#g)" />
       </svg>
       <AbsoluteFill style={{ background: "radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,0.55) 100%)" }} />
+    </AbsoluteFill>
+  );
+}
+
+const RATIO: Record<Exclude<PhotoCadre, "plein">, number> = { "4:3": 4 / 3, "1:1": 1, "4:5": 4 / 5, "3:4": 3 / 4 };
+
+/**
+ * Style « défilé de photos » (façon TikTok esthétique) : les photos changent à rythme fixe, en coupes nettes,
+ * dans un cadre (4:3, carré…) sur une couleur de fond, et l'accroche reste au centre, en gros, avec son contour.
+ */
+function Diapo({ oeuvres, frames, texte, reglage }: { oeuvres: Oeuvre[]; frames: number; texte: string; reglage?: { taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle; rythme?: number; photo?: PhotoCadre; fond_couleur?: string } }) {
+  const f = useCurrentFrame();
+  const { width, height } = useVideoConfig();
+  const k = width / 1080;
+  const pas = Math.max(0.2, Math.min(3, reglage?.rythme ?? 0.5));
+  const i = Math.floor(f / FPS / pas);
+  const o = oeuvres.length ? oeuvres[i % oeuvres.length] : null;
+  const cadre = reglage?.photo ?? "4:3";
+  const h = cadre === "plein" ? height : Math.min(height, width / RATIO[cadre]);
+  const w = cadre === "plein" ? width : h * RATIO[cadre];
+  return (
+    <AbsoluteFill style={{ backgroundColor: reglage?.fond_couleur ?? "#000", alignItems: "center", justifyContent: "center" }}>
+      {o && <Img src={o.image} style={{ width: w, height: h, objectFit: "cover", display: "block" }} />}
+      {texte && (
+        <AbsoluteFill style={{ alignItems: "center", justifyContent: reglage?.position === "haut" ? "flex-start" : reglage?.position === "bas" ? "flex-end" : "center", padding: `${(reglage?.position ? SAFE.top : 0) * k}px ${SAFE.left * k}px ${(reglage?.position ? SAFE.bottom : 0) * k}px`, display: "flex" }}>
+          <div style={{ maxWidth: Math.min(w * 0.74, width - 2 * SAFE.left * k), textAlign: "center" }}>
+            <InstaText texte={texte} size={textSize(texte, k, reglage?.taille ?? 1.15)} variante={reglage?.style ?? "contour"} />
+          </div>
+        </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 }

@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callGemini } from "@/lib/assistant/gemini";
 import { drawArtworks, renderProps } from "@/lib/gen/plan";
-import { POLICES, type Police, type PlanMontage, type Recipe, type Reglage } from "@/lib/gen/recipe";
+import { PHOTO_CADRES, POLICES, type PhotoCadre, type Police, type PlanMontage, type Recipe, type Reglage } from "@/lib/gen/recipe";
 
 type Art = { slug: string; titre: string; artiste: string; annee: string; texte: string; image: string };
 export type Changes = {
@@ -109,21 +109,7 @@ async function applyChanges(db: SupabaseClient, c: Record<string, unknown> & { i
     for (const [k, v] of Object.entries(ch.durees)) if (recipe.plans[Number(k)] && Number(v) >= 1 && Number(v) <= 15) d[k] = Math.round(Number(v) * 10) / 10;
     next.durees = d;
   }
-  if (ch.texte) {
-    const t = { ...(props.texte ?? {}) };
-    if (ch.texte.taille) t.taille = Math.min(1.6, Math.max(0.6, Number(ch.texte.taille)));
-    if (ch.texte.position && ["haut", "centre", "bas"].includes(ch.texte.position)) t.position = ch.texte.position;
-    if (ch.texte.apparition === "tout" || ch.texte.apparition === "progressif") t.apparition = ch.texte.apparition;
-    if (ch.texte.image != null && Number.isFinite(Number(ch.texte.image))) t.image = Math.min(0.6, Math.max(0.2, Number(ch.texte.image)));
-    if (ch.texte.rythme != null && Number.isFinite(Number(ch.texte.rythme))) t.rythme = Math.min(6, Math.max(0.5, Number(ch.texte.rythme)));
-    if (ch.texte.voile != null && Number.isFinite(Number(ch.texte.voile))) t.voile = Math.min(0.6, Math.max(0, Number(ch.texte.voile)));
-    if (typeof ch.texte.police === "string" && ch.texte.police in POLICES) t.police = ch.texte.police as Police;
-    if (ch.texte.interligne != null && Number.isFinite(Number(ch.texte.interligne))) t.interligne = Math.min(1.8, Math.max(1, Number(ch.texte.interligne)));
-    if (ch.texte.lettres != null && Number.isFinite(Number(ch.texte.lettres))) t.lettres = Math.min(0.2, Math.max(-0.05, Number(ch.texte.lettres)));
-    if (ch.texte.style && ["boite", "classique", "boite_blanche", "contour"].includes(ch.texte.style)) t.style = ch.texte.style;
-    if (typeof ch.texte.accent === "string" && /^#[0-9a-f]{6}$/i.test(ch.texte.accent)) t.accent = ch.texte.accent;
-    next.texte = t;
-  }
+  if (ch.texte) next.texte = { ...(props.texte ?? {}), ...nettoyerTexte(ch.texte) };
   // Textes de la créa, modifiés à la main.
   if (typeof ch.histoire === "string" && ch.histoire.trim()) next.histoire = ch.histoire.trim().slice(0, 1600);
   if (typeof ch.pseudo === "string" && ch.pseudo.trim()) next.pseudo = ch.pseudo.trim().slice(0, 40);
@@ -178,4 +164,27 @@ export async function modifier(db: SupabaseClient, q: { id: string; changes: Cha
   const { data: fmt } = await db.from("ads_formats").select("recette").eq("id", c.format_id).single();
   const ch: Changes = { ...q.changes, reponse: undefined };
   return applyChanges(db, c, fmt?.recette as Recipe, ch, "modif manuelle");
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Les réglages du texte demandés (éditeur, monteur, série), gardés seulement s'ils sont valables. */
+export function nettoyerTexte(raw: unknown): Reglage {
+  const x = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+  const t: Reglage = {};
+  if (x.taille) t.taille = Math.min(1.6, Math.max(0.6, Number(x.taille)));
+  if (x.position && ["haut", "centre", "bas"].includes(x.position)) t.position = x.position;
+  if (x.apparition === "tout" || x.apparition === "progressif") t.apparition = x.apparition;
+  if (x.image != null && Number.isFinite(Number(x.image))) t.image = Math.min(0.6, Math.max(0.2, Number(x.image)));
+  if (x.rythme != null && Number.isFinite(Number(x.rythme))) t.rythme = Math.min(6, Math.max(0.2, Number(x.rythme)));
+  if (x.voile != null && Number.isFinite(Number(x.voile))) t.voile = Math.min(0.6, Math.max(0, Number(x.voile)));
+  if (typeof x.police === "string" && x.police in POLICES) t.police = x.police as Police;
+  if (x.interligne != null && Number.isFinite(Number(x.interligne))) t.interligne = Math.min(1.8, Math.max(1, Number(x.interligne)));
+  if (x.lettres != null && Number.isFinite(Number(x.lettres))) t.lettres = Math.min(0.2, Math.max(-0.05, Number(x.lettres)));
+  if (x.style && ["boite", "classique", "boite_blanche", "contour"].includes(x.style)) t.style = x.style;
+  if (typeof x.accent === "string" && /^#[0-9a-f]{6}$/i.test(x.accent)) t.accent = x.accent;
+  if (typeof x.couleur === "string" && HEX.test(x.couleur)) t.couleur = x.couleur;
+  if (typeof x.contour === "string" && HEX.test(x.contour)) t.contour = x.contour;
+  if (typeof x.fond_couleur === "string" && HEX.test(x.fond_couleur)) t.fond_couleur = x.fond_couleur;
+  if (typeof x.photo === "string" && (PHOTO_CADRES as string[]).includes(x.photo)) t.photo = x.photo as PhotoCadre;
+  return t;
 }

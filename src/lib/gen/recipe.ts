@@ -26,7 +26,7 @@ export type Plan = {
   video?: string; debut?: number;
   /** Démo : le fil de l'app filmé (tableaux qui défilent) et la mise en scène tirée pour cette créa. */ fil?: string | null; variante?: "plein" | "main" | "coupes" | "zoom" | "filmee" | "ecran";
   /** Démo filmée à la main (vraie vidéo, montée telle quelle) et l'endroit où on y entre (s). */ filmee?: string; filmee_debut?: number;
-  /** Montage : « nb » = noir et blanc, grain, vignette ; les photos montent sur les temps forts. */ look?: "nb";
+  /** Montage : « nb » = noir et blanc, grain, vignette ; « diapo » = photos qui défilent en coupes nettes, à rythme fixe, dans un cadre. */ look?: "nb" | "diapo";
   /** Durée de la vidéo de fond (réaction) : si le plan est plus long, la vidéo ralentit un peu puis boucle. */ clip_secondes?: number;
   /** Légende dans une bulle blanche plutôt qu'en blanc sur l'image. */ bulle?: boolean; position?: "haut" | "centre" | "bas";
   /** Tweet : pseudo et avatar. */ pseudo?: string; icone?: string | null;
@@ -88,11 +88,13 @@ export type RenderProps = { langue: string; date: string; heure: string; musique
 /** Réglages modifiables à la main sur une créa (aperçu en direct dans le QG). */
 export const POLICES = { classique: "Classique", moderne: "Moderne", fort: "Fort", machine: "Machine à écrire", editeur: "Éditeur", neon: "Néon" } as const;
 export type Police = keyof typeof POLICES;
-export type Reglage = { /** Police façon stories Instagram. */ police?: Police; /** Interligne (1 à 1,8). */ interligne?: number; /** Espacement des lettres, en part de la taille (-0,05 à 0,2). */ lettres?: number; taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle; /** Histoire : texte affiché d'un coup ou paragraphe par paragraphe. */ apparition?: "tout" | "progressif"; /** Histoire : part de la hauteur pour les images (0,2 à 0,6). */ image?: number; /** Couleur des mots surlignés. */ accent?: string; /** Histoire : secondes par image du défilé. */ rythme?: number; /** Réaction : voile noir sur la vidéo pour lire le texte (0 à 0,6). */ voile?: number };
+export type Reglage = { /** Police façon stories Instagram. */ police?: Police; /** Interligne (1 à 1,8). */ interligne?: number; /** Espacement des lettres, en part de la taille (-0,05 à 0,2). */ lettres?: number; taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle; /** Histoire : texte affiché d'un coup ou paragraphe par paragraphe. */ apparition?: "tout" | "progressif"; /** Histoire : part de la hauteur pour les images (0,2 à 0,6). */ image?: number; /** Couleur des mots surlignés. */ accent?: string; /** Histoire : secondes par image du défilé. */ rythme?: number; /** Réaction : voile noir sur la vidéo pour lire le texte (0 à 0,6). */ voile?: number; /** Couleur du texte et de son contour (style « contour » ou « classique »). */ couleur?: string; contour?: string; /** Défilé de photos : cadre des photos et couleur autour. */ photo?: PhotoCadre; fond_couleur?: string };
+export type PhotoCadre = "plein" | "4:3" | "1:1" | "4:5" | "3:4";
+export const PHOTO_CADRES: PhotoCadre[] = ["plein", "4:3", "1:1", "4:5", "3:4"];
 export type Ratio = "9:16" | "1:1" | "4:5";
 export const SIZES: Record<Ratio, { width: number; height: number }> = { "9:16": { width: 1080, height: 1920 }, "1:1": { width: 1080, height: 1080 }, "4:5": { width: 1080, height: 1350 } };
 export const totalFrames = (p: RenderProps) => Math.max(1, Math.round(p.plans.reduce((s, x) => s + x.duree, 0) * FPS));
 
 /** La recette stockée dans ads_formats.recette : les plans à remplir par le tirage. */
-export type RecipePlan = { style: Style; fond: "tableau" | "oeuvre" | "capture" | "couleur" | "enregistrement" | "reaction"; duree: number; anim: Anim; textes?: Record<string, "accroche" | "mot" | "definition" | "cta" | "histoire" | "pseudo">; oeuvres?: number; look?: "nb"; bulle?: boolean; position?: "haut" | "centre" | "bas"; optionnel?: boolean; /** Étiquette des vidéos de fond pour « reaction » (par défaut « reaction », ex. « doomscroll »). */ tag?: string };
+export type RecipePlan = { style: Style; fond: "tableau" | "oeuvre" | "capture" | "couleur" | "enregistrement" | "reaction"; duree: number; anim: Anim; textes?: Record<string, "accroche" | "mot" | "definition" | "cta" | "histoire" | "pseudo">; oeuvres?: number; look?: "nb" | "diapo"; bulle?: boolean; position?: "haut" | "centre" | "bas"; optionnel?: boolean; /** Étiquette des vidéos de fond pour « reaction » (par défaut « reaction », ex. « doomscroll »). */ tag?: string };
 export type Recipe = { duree_max?: number; son?: "musique" | null; plans: RecipePlan[]; /** false : pas de plan de fin ajouté. */ outro?: false; /** Réglage du texte par défaut des créas de ce format. */ texte?: Reglage };

@@ -41,16 +41,16 @@ export function InstaText({ texte, size, variante = "boite", style }: { texte: s
     );
   }
   if (variante === "contour") {
-    return <span style={{ ...base, fontWeight: Math.max(p.poids, Math.min(700, p.gras)), color: "#fff", WebkitTextStroke: `${size * 0.05}px #000`, paintOrder: "stroke fill", textShadow: `0 ${size * 0.04}px ${size * 0.12}px rgba(0,0,0,0.5)` }}>{t}</span>;
+    return <span style={{ ...base, fontWeight: Math.max(p.poids, Math.min(700, p.gras)), color: ctx.couleur ?? "#fff", WebkitTextStroke: `${size * (ctx.contour ? 0.11 : 0.05)}px ${ctx.contour ?? "#000"}`, paintOrder: "stroke fill", textShadow: ctx.contour ? undefined : `0 ${size * 0.04}px ${size * 0.12}px rgba(0,0,0,0.5)` }}>{t}</span>;
   }
   // Texte TikTok classique : blanc, gras, vrai contour noir épais (8 ombres autour de chaque lettre) et halo sombre.
   const w = Math.max(2, size * 0.055);
-  const contour = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].map(([x, y]) => `${x * w}px ${y * w}px 0 #000`).join(", ");
-  return <span style={{ ...base, fontWeight: p.gras, color: "#fff", textShadow: `${contour}, 0 0 ${size * 0.25}px rgba(0,0,0,0.75)` }}>{t}</span>;
+  const contour = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].map(([x, y]) => `${x * w}px ${y * w}px 0 ${ctx.contour ?? "#000"}`).join(", ");
+  return <span style={{ ...base, fontWeight: p.gras, color: ctx.couleur ?? "#fff", textShadow: `${contour}, 0 0 ${size * 0.25}px rgba(0,0,0,0.75)` }}>{t}</span>;
 }
 
 /** Réglages du plan en cours, posés par l'éditeur de montage : hauteur du texte (0 à 1) et vitesse des vidéos. */
-export const PlanCtx = createContext<{ y?: number; vitesse: number; police?: Police; interligne?: number; lettres?: number }>({ vitesse: 1 });
+export const PlanCtx = createContext<{ y?: number; vitesse: number; police?: Police; interligne?: number; lettres?: number; couleur?: string; contour?: string }>({ vitesse: 1 });
 export const useVitesse = () => useContext(PlanCtx).vitesse;
 
 /** Place le texte dans la zone sûre, en haut, au centre ou en bas (ou à la hauteur choisie dans l'éditeur). */

@@ -154,6 +154,8 @@ function Serie({ slug, langue, formats, assets, busy, run }: { slug: string; lan
   const lab = "flex flex-col gap-1 text-[11px] font-medium text-muted-foreground";
   const f = formats.find((x) => x.id === fmt);
   const planReaction = ((f?.recette ?? {}) as { plans?: { fond?: string; tag?: string }[] }).plans?.find((p) => p.fond === "reaction");
+  const diapo = ((f?.recette ?? {}) as { plans?: { look?: string }[] }).plans?.some((p) => p.look === "diapo");
+  const [reglage, setReglage] = useState<RecipeReglage>({});
   const defaut = ((f?.recette ?? {}) as { consigne?: string }).consigne ?? "";
   const [prompts, setPrompts] = useState<Record<string, string>>({});
   const prompt = prompts[fmt] ?? defaut;
@@ -182,6 +184,7 @@ function Serie({ slug, langue, formats, assets, busy, run }: { slug: string; lan
         <div className="flex h-9 items-center gap-1">{[1, 2, 3, 4, 5].map((v) => <button key={v} type="button" className={chip(n === v)} onClick={() => setN(v)}>{v}</button>)}</div>
       </div>
     </div>
+      {diapo && f && <ReglagesDiapo key={f.id} defaut={((f.recette ?? {}) as { texte?: RecipeReglage }).texte ?? {}} slug={slug} busy={busy} run={run} onFonds={setFonds} onChange={setReglage} />}
       {planReaction && <ChoixReaction assets={assets} slug={slug} tag={planReaction.tag ?? "reaction"} value={react} onChange={setReact} />}
       <ChoixMusique assets={assets} cat={sonCat} onCat={(c) => { setSonCat(c); setSon(""); }} son={son} onSon={setSon} />
       <label className={lab}>
@@ -191,7 +194,7 @@ function Serie({ slug, langue, formats, assets, busy, run }: { slug: string; lan
         </span>
         <textarea value={prompt} onChange={(e) => setPrompts((p) => ({ ...p, [fmt]: e.target.value }))} rows={2} placeholder="ex. réaction choquée d'une fille qui découvre l'histoire d'un tableau, accroche en « POV : »" className={cn(field, "min-h-14 resize-y py-2 text-[13px] text-foreground field-sizing-content")} />
       </label>
-      <button type="button" disabled={!fmt || busy !== null} onClick={() => void run("preparer", { app: slug, format: fmt, langue, n, fonds, musique: sonCat, son: son || undefined, voix, texte: prompt.trim() || undefined, ...(planReaction ? { reaction: react.clip || undefined, reaction_tags: [react.emotion, react.personne].filter(Boolean) } : {}) }, "{n} créas en préparation")} className={cn(btnMain, "h-10 self-end px-5 text-[14px]")}><Wand2 className="size-3.5" aria-hidden /> {busy === "preparer" ? (prompt.trim() ? "L'IA écrit…" : "Tirage…") : `Générer · ${n} vidéos`}</button>
+      <button type="button" disabled={!fmt || busy !== null} onClick={() => void run("preparer", { app: slug, format: fmt, langue, n, fonds, musique: sonCat, son: son || undefined, voix, texte: prompt.trim() || undefined, ...(diapo ? { reglage } : {}), ...(planReaction ? { reaction: react.clip || undefined, reaction_tags: [react.emotion, react.personne].filter(Boolean) } : {}) }, "{n} créas en préparation")} className={cn(btnMain, "h-10 self-end px-5 text-[14px]")}><Wand2 className="size-3.5" aria-hidden /> {busy === "preparer" ? (prompt.trim() ? "L'IA écrit…" : "Tirage…") : `Générer · ${n} vidéos`}</button>
     </div>
   );
 }
@@ -247,6 +250,45 @@ function IterChoix({ gardees, onVoir }: { gardees: GenCrea[]; onVoir: () => void
           <input value={consigne} onChange={(e) => setConsigne(e.target.value)} placeholder={variable === "accroche" ? "ex. plus choc, en « POV : »" : variable === "musique" ? "ex. plus calme, piano" : "ex. texte blanc plus gros"} className={cn(field, "h-9 text-[13px] text-foreground")} />
         </label>
         <button type="button" disabled={busy || !c} onClick={() => void go()} className={cn(btnMain, "h-10 self-end px-5 text-[14px]")}>{busy ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Wand2 className="size-3.5" aria-hidden />} Générer · 3 variantes</button>
+      </div>
+    </div>
+  );
+}
+
+const CADRES: [NonNullable<RecipeReglage["photo"]>, string][] = [["4:3", "4:3"], ["1:1", "Carré"], ["4:5", "4:5"], ["3:4", "3:4"], ["plein", "Plein écran"]];
+/** Défilé de photos : photos cherchées sur Pinterest, couleurs du texte, cadre des photos, vitesse. */
+function ReglagesDiapo({ defaut, slug, busy, run, onFonds, onChange }: { defaut: RecipeReglage; slug: string; busy: string | null; run: Run; onFonds: (id: string) => void; onChange: (r: RecipeReglage) => void }) {
+  const [r, setR] = useState<RecipeReglage>({ couleur: "#ffffff", contour: "#ff5fa2", photo: "4:3", rythme: 0.5, fond_couleur: "#000000", ...defaut });
+  const [recherche, setRecherche] = useState("");
+  const maj = (patch: RecipeReglage) => setR((x) => ({ ...x, ...patch }));
+  useEffect(() => { onChange(r); }, [r, onChange]);
+  const lab = "flex flex-col gap-1 text-[11px] font-medium text-muted-foreground";
+  async function pinterest() {
+    const out = (await run("pinterest", { texte: recherche.trim(), app: slug, n: 24 }, "{n} photos Pinterest ajoutées")) as { categorie?: string } | null;
+    if (out?.categorie) { await adsImageCatsStore.load(); onFonds(out.categorie); }
+  }
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border border-line p-3">
+      <div className={lab}>Photos Pinterest
+        <form onSubmit={(e) => { e.preventDefault(); if (recherche.trim()) void pinterest(); }} className="flex flex-wrap items-center gap-1.5">
+          <input value={recherche} onChange={(e) => setRecherche(e.target.value)} placeholder="ex. vintage yoga sunset aesthetic" className={cn(field, "h-9 min-w-[220px] flex-1 text-[13px] text-foreground")} />
+          <button type="submit" disabled={busy !== null || !recherche.trim()} className={cn(btn, "h-9 text-[12.5px]")}>{busy === "pinterest" ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <RefreshCw className="size-3.5" aria-hidden />} {busy === "pinterest" ? "Recherche… (1 à 2 min)" : "Chercher sur Pinterest"}</button>
+        </form>
+        <span className="font-normal text-faint">Les photos arrivent dans leur propre catégorie, choisie dans « Images » ci-dessus.</span>
+      </div>
+      <div className="flex flex-wrap items-end gap-4">
+        <label className={lab}>Texte<input type="color" value={r.couleur ?? "#ffffff"} onChange={(e) => maj({ couleur: e.target.value })} className="h-9 w-14 cursor-pointer rounded-lg border border-line bg-transparent p-1" /></label>
+        <label className={lab}>Contour<input type="color" value={r.contour ?? "#ff5fa2"} onChange={(e) => maj({ contour: e.target.value })} className="h-9 w-14 cursor-pointer rounded-lg border border-line bg-transparent p-1" /></label>
+        <label className={lab}>Autour des photos<input type="color" value={r.fond_couleur ?? "#000000"} onChange={(e) => maj({ fond_couleur: e.target.value })} className="h-9 w-14 cursor-pointer rounded-lg border border-line bg-transparent p-1" /></label>
+        <div className={lab}>Format des photos
+          <div className="flex h-9 items-center gap-1">{CADRES.map(([v, l]) => <button key={v} type="button" className={chip(r.photo === v)} onClick={() => maj({ photo: v })}>{l}</button>)}</div>
+        </div>
+        <label className={lab}><span>Vitesse <span className="num font-normal">{(r.rythme ?? 0.5).toFixed(1)} s / photo</span></span>
+          <input type="range" min={0.2} max={1.5} step={0.1} value={r.rythme ?? 0.5} onChange={(e) => maj({ rythme: Number(e.target.value) })} className="h-9 w-36 accent-foreground" />
+        </label>
+        <label className={lab}><span>Taille du texte <span className="num font-normal">{(r.taille ?? 1.15).toFixed(2)}</span></span>
+          <input type="range" min={0.7} max={1.6} step={0.05} value={r.taille ?? 1.15} onChange={(e) => maj({ taille: Number(e.target.value) })} className="h-9 w-32 accent-foreground" />
+        </label>
       </div>
     </div>
   );

@@ -166,3 +166,39 @@ export async function imageSimilaire(db: SupabaseClient, q: { recherche: string;
   const { error: e2 } = await db.from("ads_assets").insert({ id, app_slug: q.app_slug, type: "image", nom: (p.titre || q.description || "Pinterest").slice(0, 160), fichier: path, taille: img.buf.length, tags: ["fidele"], formats: [], source: p.key, licence: LICENCE, meta: { lien: p.lien, auteur: p.auteur, origine: "pinterest", recherche: q.recherche }, created_by: q.who });
   return e2 ? null : id;
 }
+
+/**
+ * Photos d'une recherche Pinterest (ex. « vintage yoga sunset aesthetic ») rangées dans leur propre catégorie,
+ * prêtes pour le défilé de photos : Gemini écarte celles avec texte, filigrane, logo ou nudité. Droits à vérifier.
+ */
+export async function photosPinterest(db: SupabaseClient, q: { recherche: string; n: number; app_slug: string | null; who: string }) {
+  const recherche = q.recherche.trim().slice(0, 80);
+  if (!recherche) throw new Error("Écris ce qu'il faut chercher sur Pinterest.");
+  const n = Math.max(4, Math.min(40, q.n));
+  const categorie = `pin-${recherche.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}`;
+  const { data: cat } = await db.from("ads_image_cats").select("id").eq("id", categorie).maybeSingle();
+  if (!cat) {
+    const { error } = await db.from("ads_image_cats").insert({ id: categorie, nom: `Pinterest · ${recherche}`, usage: "montage", sort_order: 50, created_by: q.who, recherches: [recherche] });
+    if (error) throw new Error(error.message);
+  }
+  const pins = toPins(await apify({ search: recherche, maxItems: Math.ceil(n * 1.8), getDetails: false, endPage: Math.ceil((n * 1.8) / 20) + 1 }));
+  const { data: known } = await db.from("ads_assets").select("source").in("source", pins.length ? pins.map((p) => p.key) : ["-"]);
+  const have = new Set((known ?? []).map((k) => k.source as string));
+  let gardees = 0, ecartees = 0;
+  const todo = pins.filter((p) => !have.has(p.key));
+  for (let i = 0; i < todo.length && gardees < n; i += 8) {
+    await Promise.all(todo.slice(i, i + 8).map(async (p) => {
+      const img = await download(p.url);
+      if (!img || gardees >= n) return;
+      const v = await gemini([
+        { text: `Cette photo va défiler dans une pub vidéo (recherche : « ${recherche} »). Elle est refusée si : texte incrusté, filigrane, logo de marque, capture d'écran, collage, nudité ou pose suggestive, violence. Réponds en JSON : {"ok": true|false}.` },
+        { inlineData: { mimeType: img.type, data: img.buf.toString("base64") } },
+      ]);
+      if (v && v.ok === false) { ecartees++; return; }
+      if (gardees >= n) return;
+      gardees++;
+      if (!(await save(db, p, img.buf, img.type, { categorie, app_slug: q.app_slug, who: q.who }, { recherche }))) gardees--;
+    }));
+  }
+  return { categorie, n: gardees, ecartees };
+}

@@ -271,7 +271,7 @@ export async function prepare(db: SupabaseClient, q: { app: string; format: stri
       id: crypto.randomUUID(), app_slug: q.app, format_id: q.format, nom: `${base}_v${v}`, langue: q.langue,
       hook_id: hook?.id ?? null, hook_texte: hook?.texte ?? null, mot: word?.lemma ?? null, mot_def: word?.definition ?? null,
       tableaux: pics, musique: son, statut: "en_attente", lot, created_by: q.who, ...(q.marque?.origine ? { origine: q.marque.origine } : {}),
-      props: { ...(q.marque?.monteur ? { monteur: q.marque.monteur } : {}), ...(q.marque?.job ? { job: q.marque.job } : {}), capture, ...(art ? { oeuvres: art } : {}), ...(textes[i] ?? {}), ...(reactOrder.length ? { reaction: reactOrder[i % reactOrder.length].id } : {}), ...(q.voix ? { voix: { id: q.voix, texte: voixTextes[i % voixTextes.length] } } : {}), ...(q.texte ?? recipe.texte ? { texte: q.texte ?? recipe.texte } : {}), ...(recipe.outro === false ? { outro: false } : {}), ...(consigne ? { consigne } : {}) },
+      props: { ...(q.marque?.monteur ? { monteur: q.marque.monteur } : {}), ...(q.marque?.job ? { job: q.marque.job } : {}), capture, ...(art ? { oeuvres: art } : {}), ...(textes[i] ?? {}), ...(reactOrder.length ? { reaction: reactOrder[i % reactOrder.length].id } : {}), ...(q.voix ? { voix: { id: q.voix, texte: voixTextes[i % voixTextes.length] } } : {}), ...(q.texte || recipe.texte ? { texte: { ...(recipe.texte ?? {}), ...(q.texte ?? {}) } } : {}), ...(recipe.outro === false ? { outro: false } : {}), ...(consigne ? { consigne } : {}) },
     });
   }
   const { error } = await db.from("gen_creas").insert(rows);

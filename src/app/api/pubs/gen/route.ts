@@ -21,6 +21,7 @@ export async function POST(request: NextRequest) {
   const { data: me } = await db.from("profiles").select("short").eq("id", data.user!.id).maybeSingle();
   const who = me?.short ?? "?";
   try {
+    if (body.action === "pinterest" && body.texte?.trim()) { const r = await (await import("@/lib/pubs/photos")).photosPinterest(db, { recherche: body.texte, n: Number(body.n) || 24, app_slug: body.app ?? null, who }); return NextResponse.json({ ...r, ajoutes: r.n }); }
     if (body.action === "tableaux") return NextResponse.json(await importPaintings(db, { themes: body.themes, parTheme: body.parTheme, who }));
     if (body.action === "musiques") return NextResponse.json(await importMusic(db, { who }));
     // Chaque créa retient sa façon d'être créée (pages Créer et filtres de la bibliothèque).

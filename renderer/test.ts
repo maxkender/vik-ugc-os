@@ -83,6 +83,9 @@ const CAS: Record<string, RenderProps> = {
   neon: { ...base, texte: { police: "neon", style: "classique", taille: 1.5, position: "centre" }, plans: [
     { style: "reaction", fond: { type: "video", url: u("reaction.mp4") }, duree: 2, anim: "aucune", textes: { texte: "POV : tu deviens incollable en art" } },
   ] },
+  diapo: { ...base, texte: { style: "contour", couleur: "#ffffff", contour: "#ff5fa2", photo: "4:3", rythme: 0.5, taille: 1.15 }, outro: false, plans: [
+    { style: "montage", fond: { type: "couleur", couleur: "#000" }, duree: 6, anim: "aucune", look: "diapo", textes: { texte: "Cette sensation quand tu réalises que tu peux tenir une vraie discussion sur n'importe quel sujet grâce à l'application Sophia" }, oeuvres },
+  ] },
   homescreen: { ...base, plans: [{ style: "homescreen", fond: { type: "image", url: u("tableau2.jpg") }, duree: 4, anim: "aucune", textes: {}, oeuvres, jours: ["L", "M", "M", "J"], app }] },
 };
 
