@@ -1,6 +1,7 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { executerGeneration, prochaineGeneration } from "@/lib/gen/generation";
 import { veoEnFile } from "@/lib/pubs/veo-file";
+import { pubLienEnFile } from "@/lib/pubs/pub-lien";
 import { analyser, analyserSuivante, executerRecherche, rechercheEnFile } from "@/lib/pubs/eclaireur";
 import { adminDb } from "@/lib/sync/admin";
 import { checkWorker, takeRenderJob } from "@/lib/pubs/recording";
@@ -16,6 +17,8 @@ export async function POST(request: NextRequest) {
   const gen = await prochaineGeneration(db).catch(() => null);
   if (gen) after(() => executerGeneration(db, gen.demande, gen.who, gen.id));
   // Éclaireur de formats : les pubs ramenées par une recherche sont analysées une à une, en fond.
+  const lien = await pubLienEnFile(db).catch(() => null);
+  if (lien) after(lien);
   const rech = await rechercheEnFile(db).catch(() => null);
   if (rech) after(() => executerRecherche(db, rech));
   const ecl = await analyserSuivante(db).catch(() => null);

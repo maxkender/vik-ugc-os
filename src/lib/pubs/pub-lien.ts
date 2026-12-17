@@ -82,3 +82,20 @@ export async function pubDepuisLien(db: SupabaseClient, q: { lien: string; app: 
   if (error) throw new Error(error.message);
   return id;
 }
+
+/** Une pub donnée par lien, mise en file (ads_jobs kind « pub_lien ») : importée en fond par le serveur de montage. */
+export async function pubLienEnFile(db: SupabaseClient) {
+  const { data: j } = await db.from("ads_jobs").select("id, app_slug, resultat, created_by").eq("kind", "pub_lien").eq("statut", "file").order("created_at").limit(1).maybeSingle();
+  if (!j) return null;
+  const { data: pris } = await db.from("ads_jobs").update({ statut: "en_cours", updated_at: new Date().toISOString() }).eq("id", j.id).eq("statut", "file").select("id");
+  if (!pris?.length) return null;
+  return async () => {
+    const lien = String((j.resultat as { lien?: string } | null)?.lien ?? "");
+    try {
+      const veille = await pubDepuisLien(db, { lien, app: (j.app_slug as string | null) ?? null, who: (j.created_by as string | null) ?? "?" });
+      await db.from("ads_jobs").update({ statut: "fini", resultat: { lien, veille }, updated_at: new Date().toISOString() }).eq("id", j.id);
+    } catch (e) {
+      await db.from("ads_jobs").update({ statut: "erreur", erreur: (e as Error).message.slice(0, 300), updated_at: new Date().toISOString() }).eq("id", j.id);
+    }
+  };
+}
