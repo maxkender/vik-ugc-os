@@ -461,11 +461,14 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     const msgs = pl.style === "chat" ? (pl.textes.texte ?? "").split("\n").map((l) => l.trim()).filter(Boolean) : [];
     const chat = msgs.reduce((t, m, i) => { const w = m.replace(/^[<>]\s*/, "").split(/\s+/).length; return t + (i ? 0.55 + w * 0.07 + (m.startsWith(">") ? 0 : 0.7) : 0.4) + w * 0.24; }, 1.2);
     if (pl.style === "chat" && pl.statique) continue;
-    // Affiche et liste : à lire en pause, la durée de la recette suffit.
-    if (pl.style === "affiche" || pl.style === "liste") continue;
+    // Affiche : le statique se lit en pause ; en vidéo, le paragraphe doit pouvoir être lu avant la fin.
+    if (pl.style === "affiche") { if (pl.statique) continue; const n = lecture(txt) * 0.8 + 1; if (n > pl.duree) pl.duree = Math.round(n * 10) / 10; continue; }
+    // Liste : « carte » défile ou se lit en pause ; « bandeau » (titres courts) et « pile » (phrases) au temps de lecture.
+    if (pl.style === "liste") { if (pl.look !== "bandeau" && pl.look !== "pile") continue; const n = lecture(txt) * (pl.look === "bandeau" ? 0.6 : 0.9) + 0.5; if (n > pl.duree) pl.duree = Math.round(n * 10) / 10; continue; }
+    if (pl.style === "cinetique") { const n = lecture(txt) * 1.1 + 1; if (n > pl.duree) pl.duree = Math.round(n * 10) / 10; continue; }
     if (pl.style === "chat") { if (chat > pl.duree) pl.duree = Math.round(chat * 10) / 10; continue; }
     if (pl.style === "notes") { const n = Math.min(12, lecture(txt) * 0.6 + 1.5); if (n > pl.duree) pl.duree = Math.round(n * 10) / 10; continue; }
-    const need = pl.style === "story" ? Math.min(16, lecture(txt) * 0.55 + 2) : pl.style === "demo" ? (pl.points ?? []).reduce((s, x) => s + lecture(x), 0) : pl.style === "montage" ? lecture(txt) + 1 : lecture(txt);
+    const need = pl.style === "story" ? Math.min(24, lecture(txt) * 0.75 + 2) : pl.style === "demo" ? (pl.points ?? []).reduce((s, x) => s + lecture(x), 0) : pl.style === "montage" ? lecture(txt) + 1 : lecture(txt);
     if (need > pl.duree) pl.duree = Math.round(need * 10) / 10;
   }
   // Outro : toujours, sauf si la créa l'a retirée.
