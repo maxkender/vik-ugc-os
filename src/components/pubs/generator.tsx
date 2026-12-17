@@ -608,8 +608,24 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
   const [montage, setMontage] = useState<PlanMontage[] | null>(null);
   const [planSel, setPlanSel] = useState(0);
   const touche = useRef(false);
-  const charge = useCallback((d: Donnees) => { setDonnees(d); setMontage(d.montage ?? montageDeBase(d.base)); }, []);
-  const changeMontage = (m: PlanMontage[]) => { touche.current = true; setMontage(m); };
+  // Copie fidèle : l'accroche est aussi le texte d'un plan copié (en général le premier). Les deux champs restent liés.
+  const [planAccroche, setPlanAccroche] = useState(-1);
+  const hook0 = (crea.hook_texte ?? "").trim();
+  const charge = useCallback((d: Donnees) => {
+    setDonnees(d);
+    const m = d.montage ?? montageDeBase(d.base);
+    setMontage(m);
+    if (m.some((x) => x.copie)) { const k = m.findIndex((x) => x.copie && (x.texte ?? "").trim() === hook0); setPlanAccroche(k >= 0 ? k : m[0]?.copie ? 0 : -1); }
+  }, [hook0]);
+  // Copie fidèle : l'accroche est aussi le texte d'un plan copié (en général le premier). Les deux champs restent liés.
+  const changeMontage = (m: PlanMontage[]) => {
+    touche.current = true; setMontage(m);
+    if (planAccroche >= 0 && m[planAccroche] && m[planAccroche].texte !== montage?.[planAccroche]?.texte) setAccroche(m[planAccroche].texte ?? "");
+  };
+  const changeAccroche = (t: string) => {
+    setAccroche(t);
+    if (planAccroche >= 0 && montage?.[planAccroche]) { touche.current = true; setMontage(montage.map((m, i) => (i === planAccroche ? { ...m, texte: t } : m))); }
+  };
   const cible = useMemo(() => {
     if (!montage || !donnees) return undefined;
     let t = 0;
@@ -677,7 +693,7 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
       {donnees && montage && <Timeline base={donnees.base} sources={donnees.sources} montage={montage} onChange={changeMontage} sel={Math.min(planSel, montage.length - 1)} onSel={setPlanSel} plans={((crea.props ?? {}) as { fidele?: Fidele }).fidele?.plans} />}
       {((crea.props ?? {}) as { fidele?: Fidele }).fidele && <Original f={((crea.props ?? {}) as { fidele: Fidele }).fidele} montage={montage ?? []} sel={planSel} onSel={setPlanSel} />}
-      {crea.hook_texte !== null && <label className="flex flex-col gap-1"><span className={label}>Accroche</span><textarea value={accroche} onChange={(e) => setAccroche(e.target.value)} rows={2} className={cn(field, "h-auto py-1 text-[12px]")} /></label>}
+      {crea.hook_texte !== null && <label className="flex flex-col gap-1"><span className={label}>Accroche</span><textarea value={accroche} onChange={(e) => changeAccroche(e.target.value)} rows={2} className={cn(field, "h-auto py-1 text-[12px]")} /></label>}
       <div className="flex flex-col gap-1">
         <ChoixMusique assets={assets} cat={catSon} onCat={setCatSon} son={musique} onSon={(id) => id && setMusique(id)} />
         <label className="flex cursor-pointer items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground"><input type="file" accept="audio/*,video/*" disabled={envoi} onChange={(e) => { void importSon(e.target.files?.[0]); e.target.value = ""; }} className="sr-only" /><Plus className="size-3" aria-hidden />{envoi ? "Envoi…" : "Importer un son"}</label>
