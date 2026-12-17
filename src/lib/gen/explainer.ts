@@ -28,7 +28,7 @@ Structure : 1) l'accroche (une vérité qui pique), 2) le problème vécu (on sc
 ${q.accroche ? `La 1re phrase reprend cette accroche (tu peux la raccourcir) : « ${q.accroche} ».` : ""}
 ${q.consigne ? `Consigne : ${q.consigne}` : ""}
 Langue de la voix-off : « ${q.langue} ». 55 à 75 mots AU TOTAL, en 9 à 13 scènes. Chaque scène = une phrase ou un bout de phrase de 3 à 9 mots. Pas d'emoji, pas de chiffre inventé.
-Pour chaque scène, décris en anglais l'image à dessiner (1 à 2 phrases) : toujours le même personnage principal, dans une situation concrète et visuelle (métaphores visuelles : écran à la place du cerveau, pile de livres sur la tête, icônes lumineuses qui flottent, public dans une salle sombre…). Plan vertical, sujet au centre, haut de l'image assez vide pour les sous-titres.
+Pour chaque scène, décris en anglais l'image à dessiner (1 à 2 phrases) : toujours le même personnage principal, dans une situation concrète et visuelle (métaphores visuelles : écran à la place du cerveau, pile de livres sur la tête, icônes lumineuses qui flottent, public dans une salle sombre…). Varie les plans d'une scène à l'autre comme au cinéma : gros plan sur le visage, plan large dans un vrai décor (chambre la nuit, métro, canapé, musée, salle de classe), plongée, de dos face à un écran, avec d'autres personnes. Jamais deux scènes de suite avec le même cadrage, jamais le personnage seul debout sur un fond vide. Le haut de l'image (un quart) reste calme pour les sous-titres.
 Décris aussi le personnage principal en anglais (âge, cheveux, vêtements), en une phrase${q.perso ? ` ; base-toi sur : ${q.perso}` : ""}.
 Réponds en JSON : {"perso": "...", "scenes": [{"texte": "...", "image": "..."}]}.`;
   const res = await callGemini(gemKey(), "generateContent", { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.9 } });
@@ -104,7 +104,7 @@ export async function fabriquerExplainer(db: SupabaseClient, q: { id: string; ap
   const ref = await personnage(db, { app: q.app, perso: q.perso?.trim() || script.perso, style, who: q.who, key, model, fixe: Boolean(q.perso?.trim()) });
   const [images, dit] = await Promise.all([
     parPaquets(script.scenes, 4, async (s, i) => {
-      const prompt = `${style}\nThe attached image is the main character: keep exactly the same character design, colors and drawing style.\nScene: ${s.image}\nVertical 9:16 frame, subject centered in the lower two thirds, empty space at the top. No text, no letters, no captions.`;
+      const prompt = `${style}\nThe attached image is the main character: keep exactly the same character design, colors and drawing style.\nScene: ${s.image}\nVertical 9:16 frame, a real environment around the character (not an empty background), follow the framing described in the scene, keep the top quarter of the image calm for captions. No text, no letters, no captions.`;
       let img: Img | null = null;
       for (let essai = 0; essai < 3 && !img; essai++) img = await one(key, model, prompt, [ref]).catch((e: unknown) => { if (essai === 2) throw e; return null; });
       if (!img) throw new Error(`Image de la scène ${i + 1} pas dessinée.`);

@@ -75,7 +75,7 @@ function Sous({ mots, tv, k }: { mots: Mot[]; tv: number; k: number }) {
   const pop = interpolate(tv - debut, [0, 0.12], [0.9, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const size = (g.length === 1 && g[0].m.length <= 8 ? 104 : 78) * k;
   return (
-    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-start", paddingTop: 1920 * 0.36 * k, paddingLeft: SAFE.left * k, paddingRight: SAFE.right * k }}>
+    <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-start", paddingTop: 1920 * 0.21 * k, paddingLeft: SAFE.left * k, paddingRight: SAFE.right * k }}>
       <p style={{ margin: 0, textAlign: "center", transform: `scale(${pop})`, fontFamily: "'Noto Serif', 'DejaVu Serif', Georgia, serif", fontWeight: 700, fontSize: size, lineHeight: 1.02, textTransform: "uppercase", letterSpacing: 0.01 * size, color: "#fff", textShadow: `0 ${3 * k}px ${14 * k}px rgba(0,0,0,0.85), 0 0 ${2 * k}px rgba(0,0,0,0.9)` }}>
         {g.map((m, j) => <span key={j} style={{ opacity: tv >= m.d - 0.03 ? 1 : 0.45 }}>{m.m}{j < g.length - 1 ? " " : ""}</span>)}
       </p>
