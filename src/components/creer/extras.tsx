@@ -113,9 +113,9 @@ export function Extras({ exemple, onExemple, musique, onMusique, plans, onPlans,
                 : <span className="font-normal text-faint">{exemple.trim() ? "celle de l'exemple" : "au choix de l'IA"}</span>}
               <label className="inline-flex cursor-pointer items-center gap-1 font-normal hover:text-foreground"><input type="file" accept="audio/*,video/*" disabled={envoi} onChange={(e) => { void importer(e.target.files?.[0]); e.target.value = ""; }} className="sr-only" /><Plus className="size-3" aria-hidden />{envoi && lien === null ? "Envoi…" : "Importer"}</label>
               {lien === null
-                ? <button type="button" onClick={() => setLien("")} className="inline-flex items-center gap-1 font-normal hover:text-foreground"><Link2 className="size-3" aria-hidden />Lien TikTok / Insta</button>
+                ? <button type="button" onClick={() => setLien("")} className="inline-flex items-center gap-1 font-normal hover:text-foreground"><Link2 className="size-3" aria-hidden />Lien TikTok / Insta / Facebook</button>
                 : <span className="flex items-center gap-1">
-                    <input autoFocus value={lien} onChange={(e) => setLien(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setLien(null); if (e.key === "Enter") { e.preventDefault(); void duLien(); } }} placeholder="Lien TikTok ou Reel" aria-label="Lien du son" className={cn(field, "h-7 w-52 text-[12px] font-normal text-foreground")} />
+                    <input autoFocus value={lien} onChange={(e) => setLien(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setLien(null); if (e.key === "Enter") { e.preventDefault(); void duLien(); } }} placeholder="Lien TikTok, Reel ou pub Facebook" aria-label="Lien du son" className={cn(field, "h-7 w-52 text-[12px] font-normal text-foreground")} />
                     <button type="button" onClick={() => void duLien()} disabled={envoi || !lien.trim()} className={cn(btnMain, "h-7 text-[12px]")}>{envoi ? <Loader2 className="size-3 animate-spin" aria-hidden /> : "Convertir"}</button>
                   </span>}
             </div>

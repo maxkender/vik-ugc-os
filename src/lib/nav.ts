@@ -1,4 +1,4 @@
-import { Copy, Lightbulb, Library, Megaphone, Radar, Repeat2, Shapes, Shuffle, Sparkles, Telescope, Users, Wand2, type LucideIcon } from "lucide-react";
+import { Copy, FolderOpen, Lightbulb, Library, Megaphone, Radar, Repeat2, Shapes, Shuffle, Sparkles, Telescope, Users, Wand2, type LucideIcon } from "lucide-react";
 
 export type NavItem = { href: string; label: string; icon: LucideIcon; key?: string };
 export type NavSection = { label: string; items: NavItem[] };
@@ -10,6 +10,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/pubs", label: "Pubs", icon: Megaphone, key: "1" },
       { href: "/idees", label: "Idées", icon: Lightbulb, key: "2" },
+      { href: "/assets", label: "Assets", icon: FolderOpen },
     ],
   },
   {

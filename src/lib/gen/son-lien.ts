@@ -2,8 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * Un son pris d'un lien TikTok ou Instagram (Reel), via Apify (APIFY_TOKEN, lecture seule).
- * TikTok donne la piste du son en mp3 ; Instagram donne la vidéo, dont le rendu lit le son.
+ * Un son pris d'un lien TikTok, Instagram (Reel) ou d'une pub de la bibliothèque Facebook, via Apify (APIFY_TOKEN, lecture seule).
+ * TikTok donne la piste du son en mp3 ; Instagram et Facebook donnent la vidéo, que le serveur de montage convertit en mp3.
  */
 type Obj = Record<string, unknown>;
 const o = (v: unknown): Obj => (v && typeof v === "object" ? (v as Obj) : {});
@@ -20,6 +20,8 @@ export async function actor(id: string, input: Obj) {
   if (!res.ok) throw new Error(res.status === 401 ? "Apify : jeton refusé." : `Apify : réponse ${res.status}`);
   return (await res.json().catch(() => [])) as Obj[];
 }
+
+const NOMS: Record<string, string> = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook" };
 
 export async function sonDepuisLien(db: SupabaseClient, q: { lien: string; nom?: string; categorie?: string; who: string }) {
   const lien = q.lien.trim();
@@ -38,8 +40,20 @@ export async function sonDepuisLien(db: SupabaseClient, q: { lien: string; nom?:
     const mi = o(it.musicInfo);
     src = url(it.audioUrl, mi.audio_url, it.videoUrl);
     nom = [mi.song_name, mi.artist_name].filter((x) => typeof x === "string" && x && x !== "Original audio").join(" · ");
+  } else if (/facebook\.com\/ads\/library\/?\?(?:.*&)?id=(\d+)/.test(lien)) {
+    // Pub de la bibliothèque Facebook : on prend sa vidéo, le serveur de montage en tire le mp3.
+    plateforme = "facebook";
+    const id = /[?&]id=(\d+)/.exec(lien)![1];
+    const items = await actor("apify~facebook-ads-scraper", { startUrls: [{ url: `https://www.facebook.com/ads/library/?id=${id}` }], resultsLimit: 1, isDetailsPerAd: true, onlyTotal: false });
+    const it = items.find((x) => String(x.adArchiveID ?? x.adArchiveId ?? x.ad_archive_id ?? "") === id) ?? items[0];
+    if (!it) throw new Error("Pub Facebook introuvable.");
+    const sn = o(it.snapshot), card = o((sn.cards as unknown[])?.[0]), vid = o((sn.videos as unknown[])?.[0]);
+    src = url(vid.videoHdUrl, vid.video_hd_url, vid.videoSdUrl, vid.video_sd_url, card.videoHdUrl, card.videoSdUrl);
+    if (!src) throw new Error("Cette pub n'a pas de vidéo, donc pas de son.");
+    const page = [sn.pageName, it.pageName].find((x) => typeof x === "string" && x) as string | undefined;
+    nom = page ? `Son de la pub ${page}` : "";
   } else {
-    throw new Error("Colle un lien TikTok (vidéo ou son) ou Instagram (Reel).");
+    throw new Error("Colle un lien TikTok, un Reel Instagram ou une pub de la bibliothèque Facebook.");
   }
   if (!src) throw new Error("Pas de son trouvé à ce lien (compte privé ou lien expiré ?).");
   const res = await fetch(src, { cache: "no-store" });
@@ -53,8 +67,8 @@ export async function sonDepuisLien(db: SupabaseClient, q: { lien: string; nom?:
   const { error } = await db.storage.from("creas").upload(path, buf, { contentType: ext === "mp3" ? "audio/mpeg" : ext === "mp4" ? "video/mp4" : "audio/mp4" });
   if (error) throw new Error(error.message);
   const tag = (q.categorie ?? "").trim().toLowerCase().slice(0, 30) || "tendance";
-  const titre = (q.nom ?? "").trim().slice(0, 80) || nom.slice(0, 80) || `Son ${plateforme === "tiktok" ? "TikTok" : "Instagram"}`;
-  const { data: row, error: e2 } = await db.from("ads_assets").insert({ id, app_slug: null, type: "son", nom: titre, fichier: path, taille: buf.length, tags: ["musique", tag, plateforme], formats: [], source: lien.slice(0, 500), licence: `À vérifier (son ${plateforme === "tiktok" ? "TikTok" : "Instagram"})`, meta: { lien, plateforme }, created_by: q.who }).select("id, nom").single();
+  const titre = (q.nom ?? "").trim().slice(0, 80) || nom.slice(0, 80) || `Son ${NOMS[plateforme]}`;
+  const { data: row, error: e2 } = await db.from("ads_assets").insert({ id, app_slug: null, type: "son", nom: titre, fichier: path, taille: buf.length, tags: ["musique", tag, plateforme], formats: [], source: lien.slice(0, 500), licence: `À vérifier (son ${NOMS[plateforme]})`, meta: { lien, plateforme }, created_by: q.who }).select("id, nom").single();
   if (e2) throw new Error(e2.message);
   // Pas encore un mp3 (Reel, vidéo) : le serveur de montage le convertit à son prochain passage, qu'on réveille ici.
   if (ext !== "mp3") await (await import("@/lib/pubs/recording")).launchRender(db, { who: q.who }).catch(() => null);

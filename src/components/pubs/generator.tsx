@@ -331,10 +331,10 @@ function Sources({ slug, langue, hooks, assets, busy, run }: { slug: string; lan
             {lienSon === null
               ? <button type="button" onClick={() => setLienSon("")} className={b}><Plus className="size-3.5" aria-hidden /> Depuis un lien TikTok / Insta</button>
               : <form onSubmit={(e) => { e.preventDefault(); if (lienSon.trim()) void run("son_lien", { texte: lienSon.trim() }, "Son ajouté aux musiques").then((r) => r && setLienSon(null)); }} className="flex items-center gap-1">
-                  <input autoFocus value={lienSon} onChange={(e) => setLienSon(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setLienSon(null)} placeholder="Lien TikTok ou Reel Instagram" aria-label="Lien du son" className={cn(field, "h-8 w-60 text-[12.5px]")} />
+                  <input autoFocus value={lienSon} onChange={(e) => setLienSon(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setLienSon(null)} placeholder="Lien TikTok, Reel ou pub Facebook" aria-label="Lien du son" className={cn(field, "h-8 w-60 text-[12.5px]")} />
                   <button type="submit" disabled={busy !== null || !lienSon.trim()} className={cn(btnMain, "h-8 text-[12.5px]")}>{busy === "son_lien" ? "Récupération…" : "Ajouter"}</button>
                 </form>}
-            <a href={`/pubs?app=${slug}&onglet=assets`} className="text-[12px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">Trier les sons dans Assets</a>
+            <a href={`/assets?app=${slug}`} className="text-[12px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">Trier les sons dans Assets</a>
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-[12px] font-medium text-muted-foreground">Accroches · {LANGUES[langue] ?? langue}</span>
@@ -774,7 +774,7 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
         {lien === null
           ? <button type="button" onClick={() => setLien("")} className="flex items-center gap-1 text-left text-[11.5px] text-muted-foreground hover:text-foreground"><Link2 className="size-3" aria-hidden />Son d’un lien TikTok / Insta</button>
           : <form onSubmit={(e) => { e.preventDefault(); void sonDuLien(); }} className="flex items-center gap-1">
-              <input autoFocus value={lien} onChange={(e) => setLien(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setLien(null)} placeholder="Lien TikTok (vidéo ou son) ou Reel" aria-label="Lien du son" className={cn(field, "h-7 min-w-0 flex-1 text-[12px]")} />
+              <input autoFocus value={lien} onChange={(e) => setLien(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setLien(null)} placeholder="Lien TikTok, Reel ou pub Facebook" aria-label="Lien du son" className={cn(field, "h-7 min-w-0 flex-1 text-[12px]")} />
               <button type="submit" disabled={envoi || !lien.trim()} className={cn(btnMain, "h-7 text-[12px]")}>{envoi ? "Récupération…" : "Convertir"}</button>
             </form>}
       </div>

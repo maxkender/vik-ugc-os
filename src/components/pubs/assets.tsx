@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Ban, Download, GripVertical, Pause, Play, Plus, Search, Star, Trash2, Upload, X } from "lucide-react";
+import { Ban, Download, GripVertical, Link2, Pause, Play, Plus, Search, Star, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { btn, field } from "@/components/dev/ui";
 import { useMe } from "@/components/session-provider";
@@ -56,6 +56,20 @@ export function Assets({ slug }: { slug: string }) {
   const all = useRows(adsAssetsStore);
   const creas = useRows(genCreasStore);
   const [onglet, setOnglet] = useState<Onglet>("son");
+  const [lien, setLien] = useState<string | null>(null);
+  const [lienBusy, setLienBusy] = useState(false);
+  // Un son pris d'un lien (TikTok, Reel, pub de la bibliothèque Facebook) : récupéré côté serveur, rangé dans les communs.
+  async function duLien() {
+    const l = (lien ?? "").trim();
+    if (!l) return;
+    setLienBusy(true);
+    const r = (await fetch("/api/pubs/gen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "son_lien", texte: l }) }).then((x) => x.json()).catch(() => ({ error: "Réseau" }))) as { son?: { id: string; nom: string }; error?: string };
+    setLienBusy(false);
+    if (r.error || !r.son) return void toast.error(r.error ?? "Échec");
+    setLien(null);
+    void adsAssetsStore.load();
+    toast(`${r.son.nom} ajouté aux sons`);
+  }
   const [portee, setPortee] = useState<"tout" | "app" | "commun">("tout");
   const [cat, setCat] = useState("");
   const [avis, setAvis] = useState<"" | "favori" | "rejete" | "a-trier">("");
@@ -195,6 +209,12 @@ export function Assets({ slug }: { slug: string }) {
               </select>
             )}
             <input ref={input} type="file" multiple accept={onglet === "son" ? "audio/*" : onglet === "video" ? "video/*" : "image/*"} className="sr-only" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
+            {onglet === "son" && (lien === null
+              ? <button type="button" onClick={() => setLien("")} className={btn}><Link2 className="size-3.5" aria-hidden /> Depuis un lien</button>
+              : <form onSubmit={(e) => { e.preventDefault(); void duLien(); }} className="flex items-center gap-1">
+                  <input autoFocus value={lien} onChange={(e) => setLien(e.target.value)} onKeyDown={(e) => e.key === "Escape" && !lienBusy && setLien(null)} placeholder="Lien TikTok, Reel ou pub Facebook" aria-label="Lien du son" className={cn(field, "h-9 w-72 text-[12.5px]")} />
+                  <button type="submit" disabled={lienBusy || !lien.trim()} className={btn}>{lienBusy ? "Récupération…" : "Ajouter"}</button>
+                </form>)}
             <button type="button" onClick={() => input.current?.click()} disabled={busy > 0} className={btn}><Upload className="size-3.5" aria-hidden /> {busy ? `Envoi… ${busy}` : "Ajouter"}</button>
           </div>
 
