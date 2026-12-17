@@ -44,19 +44,19 @@ function appliquer(base: RenderProps, idx: number[], b: Brouillon): RenderProps 
 
 /** Aperçu en direct d'une créa : le même moteur que le rendu final, joué dans le navigateur. */
 export function Apercu({ id, brouillon, onDonnees, cible }: { id: string; brouillon: Brouillon; onDonnees?: (d: Donnees) => void; cible?: number }) {
-  const [base, setBase] = useState<{ props: RenderProps; idx: number[]; sources: SourceDemo[] } | null>(null);
+  const [base, setBase] = useState<{ props: RenderProps; idx: number[]; sources: SourceDemo[]; liens: Record<string, string> } | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const player = useRef<PlayerRef>(null);
   useEffect(() => {
     let vivant = true;
     void fetch("/api/pubs/gen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "props", id }) })
       .then((r) => r.json())
-      .then((j: { props?: RenderProps; idx?: number[]; base?: Plan[]; sources?: SourceDemo[]; montage?: PlanMontage[] | null; error?: string }) => {
+      .then((j: { props?: RenderProps; idx?: number[]; base?: Plan[]; sources?: SourceDemo[]; montage?: PlanMontage[] | null; liens?: Record<string, string>; error?: string }) => {
         if (!vivant) return;
         if (!j.props) return setErreur(j.error ?? "Aperçu impossible.");
         // On part des plans de base : le montage (enregistré ou en cours) est appliqué ici, en direct.
         const plans = j.base ?? j.props.plans;
-        setBase({ props: { ...j.props, plans }, idx: j.idx ?? [], sources: j.sources ?? [] });
+        setBase({ props: { ...j.props, plans }, idx: j.idx ?? [], sources: j.sources ?? [], liens: j.liens ?? {} });
         onDonnees?.({ base: plans, sources: j.sources ?? [], montage: j.montage ?? null });
       })
       .catch(() => vivant && setErreur("Réseau"));
@@ -66,7 +66,13 @@ export function Apercu({ id, brouillon, onDonnees, cible }: { id: string; brouil
   const props = useMemo(() => {
     if (!base) return null;
     const p = appliquer(base.props, base.idx, brouillon);
-    return { ...p, plans: appliquerMontage(p.plans, brouillon.montage, base.sources) };
+    // Copie fidèle : les fonds du montage sont des références (« orig », « rec:id »…), remplacées ici par leurs liens.
+    const plans = appliquerMontage(p.plans, brouillon.montage, base.sources).map((x) => {
+      if (x.style !== "copie" || x.fond.type === "couleur") return x;
+      const u = base.liens[x.fond.url] ?? (/^https?:/.test(x.fond.url) ? x.fond.url : null);
+      return { ...x, fond: u ? { ...x.fond, url: u } : { type: "couleur" as const, couleur: "#000" } };
+    });
+    return { ...p, plans };
   }, [base, brouillon]);
   // Aller au plan choisi dans la timeline.
   useEffect(() => { if (cible != null && player.current) player.current.seekTo(Math.round(cible * FPS)); }, [cible]);

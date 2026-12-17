@@ -134,6 +134,9 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - File de générations : une ligne `ads_jobs` kind `generation`, statut `file`, avec `resultat.demande` (corps de `/api/pubs/gen`)
   est reprise par `/api/pubs/worker` (appelé par Railway) puis lancée en fond (`src/lib/gen/generation.ts`). Sert à relancer
   une génération depuis la base sans passer par l'app.
+- Page qui plante (17/12) : `src/app/(app)/error.tsx` et `src/app/global-error.tsx` affichent l'erreur exacte et la gardent
+  dans `ads_reglages` (clé `erreur_page` : message, pile, page). Cause trouvée : l'aperçu de l'éditeur réappliquait le montage
+  d'une copie fidèle avec des fonds « orig » / « rec:id » non résolus ; `renderProps` renvoie maintenant `liens` (référence → lien signé).
 
 ## Constats de la lecture du code (16 décembre 2026)
 
