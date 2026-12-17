@@ -215,6 +215,7 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Réaction : réglage texte `voile` (0 à 0,6), voile noir sur la vidéo pour lire le texte ; 0,3 par défaut pour « UGC gros texte ».
 - Proust Bovary : accroche agrandie (taille 0,038) et centrée (cadre 0,16–0,84, mi-hauteur), comme la pub Proust.
 - Toutes les créas : rangée « Langue » en pastilles (choix retenu par app), badge de langue sur chaque carte, étapes à 0 masquées, verdict et « Avec dépense » masqués tant que rien n'est chez Meta. Bibliothèque : langue en pastilles, formats sans pub masqués.
+- Traduction : la pub est adaptée au pays (la langue dont elle parle devient la langue cible, auteurs et références locaux, mots d'écran d'accueil remplacés par des mots rares de la langue cible). Les 3 traductions DE/ES/IT de ugc-texte_b1 corrigées et relancées.
 - Accroches écrites par l'IA coupées à 160 caractères : limite passée à 400 (les longs textes UGC de Max étaient tronqués).
 - Bovary lancé en génération : UGC gros texte ×2 (Douce France ; Great Gig à poser par Max avec le lien TikTok, provisoirement Amélie),
   réaction → démo (enregistrements Bovary, Passacaglia), histoires ×2.
