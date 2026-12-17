@@ -119,10 +119,13 @@ export async function POST(request: NextRequest) {
           if (count) await (await import("@/lib/pubs/veo")).followVideos(db, { who: job.created_by ?? "?" }).catch(() => null);
         }
         // La plus ancienne créa en attente de la semaine, réservée pour cette boucle (sans signe de vie depuis 2 min, la réservation est périmée).
-        const { data: rows } = await db.from("gen_creas").select("id, nom, rendu_job, rendu_claim").eq("statut", "en_attente").gt("updated_at", new Date(Date.now() - 7 * 86_400_000).toISOString()).order("updated_at").limit(50);
+        const { attendLeMonteur } = await import("@/lib/gen/monteur");
+        const { data: rows } = await db.from("gen_creas").select("id, nom, rendu_job, rendu_claim, props").eq("statut", "en_attente").gt("updated_at", new Date(Date.now() - 7 * 86_400_000).toISOString()).order("updated_at").limit(50);
         let next: { id: string; nom: string } | null = null;
         for (const row of rows ?? []) {
           if (row.rendu_job && row.rendu_claim && Date.parse(row.rendu_claim as string) > Date.now() - 2 * 60_000) continue;
+          // Nouvelle créa confiée au monteur Claude Code : rendue seulement une fois son montage écrit.
+          if (attendLeMonteur(row.props)) continue;
           let q = db.from("gen_creas").update({ rendu_job: job.id, rendu_claim: new Date().toISOString() }).eq("id", row.id).eq("statut", "en_attente");
           q = row.rendu_claim ? q.eq("rendu_claim", row.rendu_claim as string) : q.is("rendu_claim", null);
           const { data: pris } = await q.select("id, nom");
@@ -157,6 +160,7 @@ export async function POST(request: NextRequest) {
         // Contrôle qualité par l'IA, après la réponse : le serveur de montage passe déjà à la suivante.
         const id = body.id;
         after(async () => { await (await import("@/lib/gen/qa")).controler(db, id).catch((e) => console.error("qa", id, e)); });
+        await (await import("@/lib/gen/monteur")).apresRendu(db, id).catch((e) => console.error("monteur", id, e));
         if (c?.asset_id) await db.from("ads_assets").update({ fichier: body.fichier }).eq("id", c.asset_id);
         await touch();
         return NextResponse.json({ ok: true });

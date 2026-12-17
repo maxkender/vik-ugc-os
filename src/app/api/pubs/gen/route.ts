@@ -29,21 +29,29 @@ export async function POST(request: NextRequest) {
       if (ids.length) await db.from("gen_creas").update({ origine }).in("id", ids);
       return out;
     };
+    // Les nouvelles créas (pas les traductions, itérations ou variantes) sont montées par Claude Code s'il est branché.
+    const confier = async <T extends { creas?: unknown }>(out: T, demande?: string): Promise<T> => {
+      const ids = Array.isArray(out.creas) ? (out.creas as { id?: string }[]).map((c) => c.id).filter((x): x is string => Boolean(x)) : [];
+      await (await import("@/lib/gen/monteur")).confierAuMonteur(db, ids, demande).catch((e) => console.error("monteur", e));
+      return out;
+    };
     const render = () => launchRender(db, { who }).then(() => null, (e: unknown) => (e instanceof Error ? e.message : String(e)));
     if (body.action === "preparer" && body.app && body.format && body.langue) {
-      const out = await tag(await prepare(db, { app: body.app, format: body.format, langue: body.langue, n: Number(body.n) || 5, who, fonds: body.fonds, musique: body.musique || undefined, voix: body.voix || undefined, consigne: body.texte?.trim().slice(0, 800) || undefined }), "format");
+      const out = await confier(await tag(await prepare(db, { app: body.app, format: body.format, langue: body.langue, n: Number(body.n) || 5, who, fonds: body.fonds, musique: body.musique || undefined, voix: body.voix || undefined, consigne: body.texte?.trim().slice(0, 800) || undefined }), "format"), body.texte);
       return NextResponse.json({ ...out, rendu: await render() });
     }
     if (body.action === "commander" && body.id && body.ordre?.trim()) {
+      await (await import("@/lib/gen/monteur")).reprisALaMain(db, body.id).catch(() => null);
       const out = await commander(db, { id: body.id, ordre: body.ordre.trim().slice(0, 500) });
       return NextResponse.json({ ...out, rendu: out.change ? await render() : null });
     }
     if (body.action === "modifier" && body.id && body.changes && typeof body.changes === "object") {
+      await (await import("@/lib/gen/monteur")).reprisALaMain(db, body.id).catch(() => null);
       const out = await modifier(db, { id: body.id, changes: body.changes });
       return NextResponse.json({ ...out, rendu: out.change ? await render() : null });
     }
     if (body.action === "brief" && body.app && body.texte?.trim()) {
-      const out = await tag(await (await import("@/lib/gen/brief")).brief(db, { app: body.app, texte: body.texte.trim().slice(0, 800), who, langue: body.langue }), body.origine === "idee" ? "idee" : "nouveau");
+      const out = await confier(await tag(await (await import("@/lib/gen/brief")).brief(db, { app: body.app, texte: body.texte.trim().slice(0, 800), who, langue: body.langue }), body.origine === "idee" ? "idee" : "nouveau"), body.texte);
       return NextResponse.json({ ...out, rendu: await render() });
     }
     if (body.action === "traduire" && body.id && Array.isArray(body.langues)) {
@@ -55,11 +63,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ...out, rendu: await render() });
     }
     if (body.action === "recreer_fidele" && body.veille && body.app) {
-      const out = await tag(await (await import("@/lib/gen/brief")).recreerFidele(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400) }), "fidele");
+      const out = await confier(await tag(await (await import("@/lib/gen/brief")).recreerFidele(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400) }), "fidele"), ["Copie fidèle de la pub concurrente : même structure plan par plan, mêmes durées, nos textes et nos images.", body.texte].filter(Boolean).join(" "));
       return NextResponse.json({ ...out, rendu: await render() });
     }
     if (body.action === "recreer" && body.veille && body.app) {
-      const out = await tag(await (await import("@/lib/gen/brief")).recreate(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400) }), "exemple");
+      const out = await confier(await tag(await (await import("@/lib/gen/brief")).recreate(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400) }), "exemple"), ["D'après une pub concurrente : reprendre son idée et sa mécanique, avec notre propre montage.", body.texte].filter(Boolean).join(" "));
       return NextResponse.json({ ...out, rendu: await render() });
     }
     if (body.action === "sons_tendance") return NextResponse.json(await (await import("@/lib/gen/son-lien")).sonsTendance(db, { app: typeof body.app === "string" ? body.app : undefined, who }));

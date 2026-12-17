@@ -388,6 +388,30 @@ function Controle({ crea }: { crea: GenCrea }) {
   );
 }
 
+type MonteurVue = { etat: "a_monter" | "en_cours" | "en_rendu" | "a_revoir" | "fait"; tours: number; verdict?: string; journal?: { tour: number; note: string }[] };
+const MONTEUR_ETAT: Record<MonteurVue["etat"], string> = { a_monter: "Monteur : en file", en_cours: "Monteur : au travail", en_rendu: "Monteur : rendu en cours", a_revoir: "Monteur : va revoir", fait: "Monteur" };
+/** Ce que le monteur Claude Code a fait sur la créa (tours, notes), dépliable. */
+function MonteurInfo({ crea }: { crea: GenCrea }) {
+  const m = (crea.props as { monteur?: MonteurVue }).monteur;
+  const [open, setOpen] = useState(false);
+  if (!m) return null;
+  const notes = m.journal ?? [];
+  return (
+    <div className="flex flex-col gap-0.5">
+      <button type="button" onClick={() => setOpen((v) => !v)} className="inline-flex items-center gap-1 self-start rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground">
+        {m.etat === "en_cours" ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Sparkles className="size-3" aria-hidden />} {MONTEUR_ETAT[m.etat]}{m.tours ? ` · ${m.tours} tour${m.tours > 1 ? "s" : ""}` : ""}
+      </button>
+      {open && (
+        <ul className="flex flex-col gap-0.5 pl-1 text-[11.5px] text-muted-foreground">
+          {notes.map((n, i) => <li key={i}><span className="num text-faint">{n.tour}</span> {n.note}</li>)}
+          {m.verdict && <li className="text-foreground">{m.verdict}</li>}
+          {!notes.length && !m.verdict && <li>Pas encore de note.</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Grid({ creas, formats, assets, onAction }: { creas: GenCrea[]; formats: AdsFormat[]; assets: AdsAsset[]; onAction: (action: "garder" | "jeter", id: string, raison?: string) => void }) {
   const [edit, setEdit] = useState<string | null>(null);
   const [jeter, setJeter] = useState<string | null>(null);
@@ -418,6 +442,7 @@ function Grid({ creas, formats, assets, onAction }: { creas: GenCrea[]; formats:
               {c.hook_texte && <p className="line-clamp-2 text-[12px]">{c.hook_texte}</p>}
               {c.mot && <p className="truncate text-[12px] text-muted-foreground"><span className="font-semibold text-foreground">{c.mot}</span> · {c.mot_def}</p>}
               {c.erreur && <p className="text-[11.5px] text-bad">{c.erreur}</p>}
+              <MonteurInfo crea={c} />
               {c.statut !== "en_attente" && c.fichier && <Controle crea={c} />}
               {c.statut !== "jetee" && <Commande id={c.id} />}
               {edit === c.id && <Editor crea={c} format={formats.find((f) => f.id === c.format_id)} assets={assets} onClose={() => setEdit(null)} />}

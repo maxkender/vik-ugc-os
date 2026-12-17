@@ -65,6 +65,25 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 
 ## Décisions
 
+### 17 décembre 2026 : monteur Claude Code
+
+- Max veut que **Claude Code monte les pubs à la place de Gemini**, sur **son abonnement** (pas de clé API).
+  Seulement les **nouvelles créas** (Nouvelle, Idée, Depuis un type, D'après une pub, Copie fidèle).
+  Traductions, itérations et variantes restent sur Gemini (la créa est déjà validée).
+- Comment : le worker Railway lance `claude -p` (CLI Claude Code, installé dans `renderer/Dockerfile`) avec
+  `CLAUDE_CODE_OAUTH_TOKEN` (jeton de `claude setup-token`, **dans Railway seulement**). Boucle `renderer/monteur.ts`,
+  une créa à la fois, modèle `MONTEUR_MODELE` (opus par défaut), 15 min max par session.
+- Claude n'agit que par `renderer/outil.mjs` : `contexte`, `images rendu|original` (images ffmpeg qu'il lit),
+  `monter changes.json "note"` (mêmes changements que l'éditeur, relance le rendu), `conclure "verdict"`.
+  API `src/app/api/pubs/monteur/route.ts` (secret du worker), logique `src/lib/gen/monteur.ts`.
+- `props.monteur` : a_monter → en_cours → en_rendu → a_revoir → … → fait ; 4 tours max. Une créa « a_monter » ne part pas
+  au rendu (`attendLeMonteur`), sauf oubliée depuis 20 min. Monteur absent (pas de signe de vie depuis 5 min, table
+  `ads_reglages`) : les créas sont rendues comme avant. Une modif à la main arrête le monteur sur la créa.
+- Carte de la créa : badge « Monteur · n tours » avec ses notes. Gemini garde le contrôle qualité (indices pour Claude).
+- Testé en local (réservation, contexte, images, monter sans changement, conclure, fin) ; pas encore avec la vraie CLI.
+- Test local : lancer `next dev` avec `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt
+  SUPABASE_SECRET_KEY=sb_secret_dummy` (le proxy met la vraie clé ; la clé de `.env.local` est périmée).
+
 ### 16 décembre 2026 (suite)
 
 - Max : « on s'en fout des données » de l'ancien vik-ugc-os → **projet réutilisé** au lieu d'en créer un neuf.
@@ -125,3 +144,5 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - [x] Railway (étape 4, fait le 16/12) : service depuis ce dépôt, Dockerfile `renderer/Dockerfile` construit depuis la racine,
   variables `QG_URL=https://vik-os-ads.vercel.app`, `RENDER_WORKER_SECRET`, `RENDER_CONCURRENCY=3`.
 - [ ] Sideshift : quel plan ?
+- [ ] Monteur Claude Code : sur ton ordi `claude setup-token`, puis Railway → service → Variables →
+  `CLAUDE_CODE_OAUTH_TOKEN` = le jeton (jamais dans le chat). Optionnel : `MONTEUR_MODELE=sonnet` pour économiser le quota.

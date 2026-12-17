@@ -9,6 +9,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app/renderer
 COPY renderer/package.json renderer/package-lock.json ./
 RUN npm ci --no-audit --no-fund
+# Le monteur IA : Claude Code en ligne de commande (connecté par CLAUDE_CODE_OAUTH_TOKEN, variable de Railway).
+RUN npm install -g @anthropic-ai/claude-code --no-audit --no-fund
 # Le navigateur de Remotion, téléchargé une fois dans l'image.
 RUN node --input-type=module -e "import { ensureBrowser } from '@remotion/renderer'; await ensureBrowser();"
 COPY src/lib/gen/recipe.ts /app/src/lib/gen/recipe.ts

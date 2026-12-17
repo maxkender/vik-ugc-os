@@ -78,6 +78,9 @@ if (JOB && TOKEN && QG) {
   // Serveur de montage (Railway) : toujours allumé, il demande au QG toutes les 10 s s'il y a un rendu en file.
   if (!/^https:\/\/vik-os-ads\.vercel\.app$/.test(QG_URL)) throw new Error("QG_URL inattendue.");
   console.log("Serveur de montage prêt.");
+  // Monteur Claude Code (abonnement de Max) : seulement si son jeton est dans Railway. Sans lui, les créas sont montées comme avant.
+  if (process.env.CLAUDE_CODE_OAUTH_TOKEN) void import("./monteur").then((m) => m.boucleMonteur(QG_URL, RENDER_WORKER_SECRET)).catch((e) => console.error("Monteur", e));
+  else console.log("Monteur Claude Code : pas de CLAUDE_CODE_OAUTH_TOKEN, désactivé.");
   for (;;) {
     const job = await fetch(`${QG_URL}/api/pubs/worker`, { method: "POST", headers: { "x-worker-secret": RENDER_WORKER_SECRET }, signal: AbortSignal.timeout(60_000) })
       .then(async (r) => { if (r.status === 401) console.error("Secret refusé : RENDER_WORKER_SECRET doit être identique dans Railway et Vercel."); return r.ok ? ((await r.json()) as { job?: string; token?: string }) : null; })
