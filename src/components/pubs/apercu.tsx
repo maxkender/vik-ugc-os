@@ -17,7 +17,7 @@ import "@fontsource/pacifico/400.css";
 import "@fontsource/figtree/700.css";
 import { Player, type PlayerRef } from "@remotion/player";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FPS, appliquerMontage, totalFrames, type Plan, type PlanMontage, type RenderProps, type Reglage, type SourceDemo } from "@/lib/gen/recipe";
+import { FPS, appliquerMontage, totalFrames, type Broll, type Plan, type PlanMontage, type RenderProps, type Reglage, type SourceDemo } from "@/lib/gen/recipe";
 import { Crea } from "../../../renderer/src/Crea";
 
 /** Ce qui a changé dans l'éditeur et pas encore enregistré : appliqué tout de suite à l'aperçu. */
@@ -31,7 +31,7 @@ export type Brouillon = {
   /** Le montage en cours dans la timeline (plans, durées, coupes, sources…). */
   montage?: PlanMontage[];
 };
-export type Donnees = { base: Plan[]; sources: SourceDemo[]; montage: PlanMontage[] | null };
+export type Donnees = { base: Plan[]; sources: SourceDemo[]; montage: PlanMontage[] | null; broll?: Broll[] };
 
 function appliquer(base: RenderProps, idx: number[], b: Brouillon): RenderProps {
   const remplace = (v: string) => {
@@ -59,15 +59,17 @@ export function Apercu({ id, brouillon, onDonnees, cible }: { id: string; brouil
   const player = useRef<PlayerRef>(null);
   useEffect(() => {
     let vivant = true;
-    void fetch("/api/pubs/gen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "props", id }) })
+    void fetch("/api/pubs/gen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "props", id, broll: true }) })
       .then((r) => r.json())
-      .then((j: { props?: RenderProps; idx?: number[]; base?: Plan[]; sources?: SourceDemo[]; montage?: PlanMontage[] | null; liens?: Record<string, string>; error?: string }) => {
+      .then((j: { props?: RenderProps; idx?: number[]; base?: Plan[]; sources?: SourceDemo[]; montage?: PlanMontage[] | null; liens?: Record<string, string>; broll?: Broll[]; error?: string }) => {
         if (!vivant) return;
         if (!j.props) return setErreur(j.error ?? "Aperçu impossible.");
         // On part des plans de base : le montage (enregistré ou en cours) est appliqué ici, en direct.
         const plans = j.base ?? j.props.plans;
-        setBase({ props: { ...j.props, plans }, idx: j.idx ?? [], sources: j.sources ?? [], liens: j.liens ?? {} });
-        onDonnees?.({ base: plans, sources: j.sources ?? [], montage: j.montage ?? null });
+        // Les B-roll (« asset:id ») se jouent dans l'aperçu dès qu'on les ajoute au montage.
+        const liens = { ...Object.fromEntries((j.broll ?? []).map((b) => [`asset:${b.id}`, b.url])), ...(j.liens ?? {}) };
+        setBase({ props: { ...j.props, plans }, idx: j.idx ?? [], sources: j.sources ?? [], liens });
+        onDonnees?.({ base: plans, sources: j.sources ?? [], montage: j.montage ?? null, broll: j.broll ?? [] });
       })
       .catch(() => vivant && setErreur("Réseau"));
     return () => { vivant = false; };

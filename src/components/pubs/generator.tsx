@@ -778,7 +778,7 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     <div className="grid h-full max-h-full w-full max-w-[1020px] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden rounded-xl sm:grid-rows-[minmax(0,1fr)] border border-line bg-background p-3 shadow-xl sm:grid-cols-[minmax(0,330px)_1fr]" onClick={(e) => e.stopPropagation()}>
     <div className="mx-auto w-full max-w-[330px]"><Apercu id={crea.id} brouillon={brouillon} onDonnees={charge} cible={cible} /><p className="mt-1 text-center text-[10.5px] text-muted-foreground">Aperçu en direct</p></div>
     <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
-      {donnees && montage && <Timeline base={donnees.base} sources={donnees.sources} montage={montage} onChange={changeMontage} sel={Math.min(planSel, montage.length - 1)} onSel={setPlanSel} plans={((crea.props ?? {}) as { fidele?: Fidele }).fidele?.plans} />}
+      {donnees && montage && <Timeline base={donnees.base} sources={donnees.sources} montage={montage} onChange={changeMontage} sel={Math.min(planSel, montage.length - 1)} onSel={setPlanSel} plans={((crea.props ?? {}) as { fidele?: Fidele }).fidele?.plans} broll={donnees.broll} />}
       {((crea.props ?? {}) as { fidele?: Fidele }).fidele && <Original f={((crea.props ?? {}) as { fidele: Fidele }).fidele} montage={montage ?? []} sel={planSel} onSel={setPlanSel} />}
       {crea.hook_texte !== null && <label className="flex flex-col gap-1"><span className={label}>Accroche</span><textarea value={accroche} onChange={(e) => changeAccroche(e.target.value)} rows={2} className={cn(field, "h-auto py-1 text-[12px]")} /></label>}
       <div className="flex flex-col gap-1">

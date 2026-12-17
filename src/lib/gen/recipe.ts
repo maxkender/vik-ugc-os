@@ -46,6 +46,8 @@ export type Plan = {
 /** Une vidéo qu'on peut mettre dans un plan démo depuis l'éditeur : un enregistrement d'écran ou une démo filmée IRL. */
 export type SourceDemo = { id: string; kind: "ecran" | "irl"; nom: string; url: string; secondes: number | null };
 /** Le montage choisi à la main : la suite des plans, chacun repris d'un plan de base (index), avec ses réglages. */
+/** Un plan de B-roll (vidéo commune taguée « b-roll »), ajouté dans un montage comme fond « asset:id ». */
+export type Broll = { id: string; nom: string; categorie: string; secondes: number | null; url: string };
 export type PlanMontage = { /** Écran verrouillé : l'image dans le widget (« asset:id »), le fond restant le même. */ vignette?: string; copie?: CopiePlan; /** Plan copié refait en écran de l'app (heure, date, widget) sur un nouveau fond, au lieu de l'image nue. */ ecran?: "lockscreen"; fond?: Fond; base: number; source?: string; duree?: number; debut?: number; vitesse?: number; texte?: string; y?: number; taille?: number; transition?: Transition };
 
 /** Applique le montage aux plans de base (même calcul dans l'aperçu du QG et au rendu final). */

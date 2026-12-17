@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef } from "react";
-import { ArrowLeft, ArrowRight, Copy, Plus, Scissors, Trash2 } from "lucide-react";
-import { TRANSITIONS, type Plan, type PlanMontage, type SourceDemo } from "@/lib/gen/recipe";
+import { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Clapperboard, Copy, Plus, Scissors, Trash2, X } from "lucide-react";
+import { TRANSITIONS, type Broll, type Plan, type PlanMontage, type SourceDemo } from "@/lib/gen/recipe";
 import { field } from "@/components/dev/ui";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +25,11 @@ function origine(m: PlanMontage, plans?: PlanOrigine[]) {
 }
 
 /** Le plan tel qu'il sortira (durée, texte, source), pour l'afficher dans la timeline. */
-function vu(base: Plan[], m: PlanMontage, sources: SourceDemo[], plans?: PlanOrigine[]) {
+function vu(base: Plan[], m: PlanMontage, sources: SourceDemo[], plans?: PlanOrigine[], broll?: Broll[]) {
+  // Plan de B-roll : une vidéo commune en fond, notre texte par-dessus.
+  const fv = m.copie && m.fond?.type === "video" && m.fond.url.startsWith("asset:") ? m.fond.url : null;
+  const br = fv ? broll?.find((b) => `asset:${b.id}` === fv) : null;
+  if (fv) return { style: "broll", nom: `B-roll${br ? ` · ${br.categorie}` : ""}`, duree: m.duree ?? 2, texte: m.texte ?? "", video: true, secondes: br?.secondes ?? null, debut: m.debut ?? 0 };
   if (m.copie) {
     // Plan copié : texte vide = le texte d'origine reste à l'écran tel quel.
     const o = origine(m, plans);
@@ -43,8 +47,9 @@ function vu(base: Plan[], m: PlanMontage, sources: SourceDemo[], plans?: PlanOri
 }
 
 /** Timeline façon logiciel de montage : chaque plan se coupe, se raccourcit, s'accélère, se déplace ; on en ajoute. */
-export function Timeline({ base, sources, montage, onChange, sel, onSel, plans }: { base: Plan[]; sources: SourceDemo[]; montage: PlanMontage[]; onChange: (m: PlanMontage[]) => void; sel: number; onSel: (i: number) => void; plans?: PlanOrigine[] }) {
-  const rows = montage.map((m) => vu(base, m, sources, plans));
+export function Timeline({ base, sources, montage, onChange, sel, onSel, plans, broll }: { base: Plan[]; sources: SourceDemo[]; montage: PlanMontage[]; onChange: (m: PlanMontage[]) => void; sel: number; onSel: (i: number) => void; plans?: PlanOrigine[]; broll?: Broll[] }) {
+  const rows = montage.map((m) => vu(base, m, sources, plans, broll));
+  const [choixBroll, setChoixBroll] = useState(false);
   const total = rows.reduce((s, r) => s + r.duree, 0);
   const barre = useRef<HTMLDivElement>(null);
   const set = (i: number, patch: Partial<PlanMontage>) => onChange(montage.map((m, k) => (k === i ? { ...m, ...patch } : m)));
@@ -53,7 +58,7 @@ export function Timeline({ base, sources, montage, onChange, sel, onSel, plans }
   /** Nouveau texte d'un plan. Plan copié : le texte d'origine est caché dès qu'il change, et revient tel quel s'il est remis. */
   function ecrire(i: number, texte: string) {
     const m = montage[i];
-    if (!m.copie) return set(i, { texte });
+    if (!m.copie || rows[i].style === "broll") return set(i, { texte });
     const o = origine(m, plans);
     if (o?.texte_original && memeTexte(texte, o.texte_original)) return set(i, { texte: "", copie: { ...m.copie, masques: [] } });
     const cadre = o?.zone ?? m.copie.cadre;
@@ -79,6 +84,14 @@ export function Timeline({ base, sources, montage, onChange, sel, onSel, plans }
     const suite: PlanMontage = { ...m, duree: Math.round((r.duree - moitie) * 10) / 10, ...(r.video ? { debut: Math.round((r.debut + moitie * (m.vitesse ?? 1)) * 10) / 10 } : {}) };
     const n = [...montage]; n.splice(i, 1, { ...m, duree: moitie }, suite); onChange(n);
   }
+  /** Ajoute un plan de B-roll après le plan choisi (ou le remplace par un autre B-roll). */
+  function poserBroll(b: Broll) {
+    const duree = Math.max(0.5, Math.min(3, (b.secondes ?? 3) - 0.1));
+    const plan: PlanMontage = { base: -1, copie: { masques: [], style: "blanc_contour" }, fond: { type: "video", url: `asset:${b.id}` }, debut: 0, duree, texte: "", transition: "coupe" };
+    const n = [...montage];
+    if (rows[sel]?.style === "broll") { n[sel] = { ...montage[sel], fond: plan.fond, debut: 0, duree: Math.min(montage[sel].duree ?? duree, Math.max(0.5, (b.secondes ?? 3) - 0.1)) }; onChange(n); return; }
+    n.splice(sel + 1, 0, plan); onChange(n); onSel(sel + 1);
+  }
   function ajouter(kind: "ecran" | "irl") {
     const src = sources.find((s) => s.kind === kind);
     if (!src) return;
@@ -93,7 +106,7 @@ export function Timeline({ base, sources, montage, onChange, sel, onSel, plans }
       <div ref={barre} className="flex h-12 w-full gap-0.5 overflow-hidden rounded-md select-none">
         {rows.map((x, i) => (
           <div key={i} role="button" tabIndex={0} onClick={() => onSel(i)} onKeyDown={(e) => e.key === "Enter" && onSel(i)} style={{ flexGrow: x.duree, flexBasis: 0 }}
-            className={cn("relative flex min-w-[34px] cursor-pointer flex-col justify-center overflow-hidden rounded px-1.5 text-left transition-colors duration-100", i === sel ? "bg-foreground text-background" : x.style === "demo" ? "bg-orange-500/15 hover:bg-orange-500/25" : "bg-muted hover:bg-muted/70")}>
+            className={cn("relative flex min-w-[34px] cursor-pointer flex-col justify-center overflow-hidden rounded px-1.5 text-left transition-colors duration-100", i === sel ? "bg-foreground text-background" : x.style === "demo" ? "bg-orange-500/15 hover:bg-orange-500/25" : x.style === "broll" ? "bg-teal-500/15 hover:bg-teal-500/25" : "bg-muted hover:bg-muted/70")}>
             {i > 0 && montage[i].transition && montage[i].transition !== "fondu" && <span className="absolute top-0.5 left-0.5 rounded-sm bg-orange-500 px-0.5 text-[8px] font-bold leading-tight text-white" title={`Transition : ${montage[i].transition}`}>{TRANSITIONS.find(([k]) => k === montage[i].transition)?.[1]}</span>}
             <span className="truncate text-[10.5px] font-semibold">{x.nom}</span>
             <span className="font-mono text-[10px] opacity-70">{x.duree.toFixed(1)}s</span>
@@ -110,7 +123,9 @@ export function Timeline({ base, sources, montage, onChange, sel, onSel, plans }
         <span className="mx-1 h-4 w-px bg-line" />
         {sources.some((s) => s.kind === "ecran") && <button type="button" className={cn(chip(false), "inline-flex items-center gap-1")} onClick={() => ajouter("ecran")}><Plus className="size-3" />Démo écran</button>}
         {sources.some((s) => s.kind === "irl") && <button type="button" className={cn(chip(false), "inline-flex items-center gap-1")} onClick={() => ajouter("irl")}><Plus className="size-3" />Démo IRL</button>}
+        {(broll?.length ?? 0) > 0 && <button type="button" className={cn(chip(choixBroll), "inline-flex items-center gap-1")} onClick={() => setChoixBroll(!choixBroll)}><Clapperboard className="size-3" />{rows[sel]?.style === "broll" ? "Changer le B-roll" : "B-roll"}</button>}
       </div>
+      {choixBroll && broll && <ChoixBroll broll={broll} onChoix={poserBroll} onFermer={() => setChoixBroll(false)} />}
       {r && m && (
         <div className="flex flex-col gap-1.5 rounded-md border border-line p-2">
           <div className="flex items-center justify-between"><span className="text-[12px] font-semibold">{sel + 1}. {r.nom}</span></div>
@@ -133,6 +148,30 @@ export function Timeline({ base, sources, montage, onChange, sel, onSel, plans }
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Taille du texte<input type="range" min={0.5} max={2} step={0.05} value={m.taille ?? 1} onChange={(e) => set(sel, { taille: Number(e.target.value) })} className="flex-1 accent-foreground" /><span className="w-10 text-right font-mono">×{(m.taille ?? 1).toFixed(2)}</span></label>
         </div>
       )}
+    </div>
+  );
+}
+
+/** Les plans de B-roll par catégorie : survol = lecture, clic = ajouté au montage. */
+function ChoixBroll({ broll, onChoix, onFermer }: { broll: Broll[]; onChoix: (b: Broll) => void; onFermer: () => void }) {
+  const cats = [...new Set(broll.map((b) => b.categorie))].map((c) => [c, broll.filter((b) => b.categorie === c).length] as const).sort((a, b) => b[1] - a[1]);
+  const [cat, setCat] = useState(cats[0]?.[0] ?? "");
+  const liste = broll.filter((b) => b.categorie === cat);
+  return (
+    <div className="flex flex-col gap-2 rounded-md border border-line p-2">
+      <div className="flex items-center gap-1 overflow-x-auto">
+        {cats.map(([c, n]) => <button key={c} type="button" className={chip(cat === c)} onClick={() => setCat(c)}>{c} <span className="font-mono opacity-70">{n}</span></button>)}
+        <span className="flex-1" />
+        <button type="button" className={chip(false)} onClick={onFermer} aria-label="Fermer"><X className="size-3" /></button>
+      </div>
+      <div className="grid max-h-72 grid-cols-5 gap-1 overflow-y-auto">
+        {liste.map((b) => (
+          <button key={b.id} type="button" onClick={() => onChoix(b)} className="group relative aspect-[9/16] overflow-hidden rounded bg-muted" title={b.nom}>
+            <video src={`${b.url}#t=0.5`} muted playsInline preload="metadata" className="size-full object-cover" onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => { e.currentTarget.pause(); e.currentTarget.currentTime = 0.5; }} />
+            {b.secondes != null && <span className="absolute right-0.5 bottom-0.5 rounded-sm bg-black/60 px-1 font-mono text-[9px] text-white">{b.secondes.toFixed(1)}s</span>}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

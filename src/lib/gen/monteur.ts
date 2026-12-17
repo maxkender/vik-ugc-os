@@ -116,6 +116,10 @@ export async function contexte(db: SupabaseClient, id: string) {
   ]);
   // Images utilisables comme fond d'un plan copié (« asset:<id> ») : les tableaux de l'app.
   const { data: images } = props.fidele ? await db.from("ads_assets").select("id, nom, tags").eq("type", "image").contains("tags", ["tableau"]).or(`app_slug.eq.${c.app_slug},app_slug.is.null`).limit(80) : { data: [] };
+  // B-roll communs (vidéos d'ambiance verticales, sans son), rangés par catégorie : « asset:<id> » en fond d'un plan.
+  const { data: brs } = await db.from("ads_assets").select("id, meta").eq("type", "video").contains("tags", ["b-roll"]).limit(1000);
+  const broll: Record<string, { id: string; s: number | null }[]> = {};
+  for (const b of brs ?? []) { const m = (b.meta ?? {}) as { categorie?: string; secondes?: number }; (broll[m.categorie ?? "autre"] ??= []).push({ id: b.id as string, s: m.secondes ?? null }); }
   const { data: reg } = await db.from("ads_reglages").select("valeur").eq("cle", "consignes_monteur").maybeSingle();
   const consignes = ((reg?.valeur as { texte?: string } | null)?.texte ?? "").trim();
   const recipe = fmt?.recette as Recipe | undefined;
@@ -144,6 +148,7 @@ export async function contexte(db: SupabaseClient, id: string) {
     musique_actuelle: (sons ?? []).find((s) => s.id === c.musique)?.nom ?? c.musique,
     musiques: (sons ?? []).map((s) => ({ id: s.id, nom: s.nom })),
     images_dispo: (images ?? []).map((x) => ({ id: x.id, nom: x.nom })),
+    broll_dispo: broll,
     original_copie: props.fidele ? { plans: props.fidele.plans, duree: props.fidele.duree } : null,
     controle_gemini: props.qa ?? null,
     lecons: {

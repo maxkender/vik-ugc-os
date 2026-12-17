@@ -2,7 +2,7 @@ import "server-only";
 import { choisirMoment, type Candidat, type Moment } from "@/lib/gen/moments";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adSafe, appIcon, artworkTeaser, loadArtworks, loadWords, translateArtworks, type CatalogArtwork } from "@/lib/gen/sources";
-import { appliquerMontage, type Plan, type PlanMontage, type Plaque, type Recipe, type RenderProps, type SourceDemo } from "@/lib/gen/recipe";
+import { appliquerMontage, type Broll, type Plan, type PlanMontage, type Plaque, type Recipe, type RenderProps, type SourceDemo } from "@/lib/gen/recipe";
 
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 const shuffle = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
@@ -302,6 +302,17 @@ const sign = async (db: SupabaseClient, ids: string[]) => {
   const { data: urls } = paths.length ? await db.storage.from("creas").createSignedUrls(paths, 6 * 3600) : { data: [] };
   return new Map((data ?? []).map((a, i) => [a.id as string, urls?.[i]?.signedUrl ?? ""]));
 };
+
+/** Tous les plans de B-roll, avec un lien signé (6 h) : l'éditeur les montre par catégorie. */
+export async function brollListe(db: SupabaseClient): Promise<Broll[]> {
+  const { data } = await db.from("ads_assets").select("id, nom, fichier, tags, meta").eq("type", "video").contains("tags", ["b-roll"]).order("nom").limit(1000);
+  const rows = data ?? [];
+  const { data: su } = rows.length ? await db.storage.from("creas").createSignedUrls(rows.map((r) => r.fichier as string), 6 * 3600) : { data: [] };
+  return rows.map((r, i) => {
+    const m = (r.meta ?? {}) as { categorie?: string; secondes?: number };
+    return { id: r.id as string, nom: r.nom as string, categorie: m.categorie ?? (r.tags as string[]).find((t) => t !== "b-roll") ?? "autre", secondes: m.secondes ?? null, url: su?.[i]?.signedUrl ?? "" };
+  }).filter((b) => b.url);
+}
 
 /** Les données de rendu d'une créa : sa recette remplie, avec des liens signés (6 h) vers les fichiers. */
 export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom: string; props: RenderProps; idx: number[]; base: Plan[]; sources: SourceDemo[]; montage: PlanMontage[] | null; liens?: Record<string, string> }> {

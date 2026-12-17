@@ -15,7 +15,7 @@ export const maxDuration = 300;
 export async function POST(request: NextRequest) {
   const denied = await requireMember();
   if (denied) return denied;
-  const body = (await request.json().catch(() => ({}))) as { fond?: boolean; langues?: string[]; action?: string; id?: string; app?: string; format?: string; langue?: string; n?: number; themes?: string[]; parTheme?: number; fichier?: string; apercu?: string; fonds?: string; ordre?: string; musique?: string; voix?: string; texte?: string; veille?: string; changes?: Changes; raison?: string; origine?: string };
+  const body = (await request.json().catch(() => ({}))) as { fond?: boolean; langues?: string[]; action?: string; id?: string; app?: string; format?: string; langue?: string; n?: number; themes?: string[]; parTheme?: number; fichier?: string; apercu?: string; fonds?: string; ordre?: string; musique?: string; voix?: string; texte?: string; veille?: string; changes?: Changes; raison?: string; origine?: string; broll?: boolean };
   const { data } = await (await supabaseServer()).auth.getUser();
   const db = adminDb();
   const { data: me } = await db.from("profiles").select("short").eq("id", data.user!.id).maybeSingle();
@@ -86,7 +86,10 @@ export async function POST(request: NextRequest) {
     if (body.action === "sons_concurrents") return NextResponse.json(await (await import("@/lib/gen/sons")).sonsConcurrents(db, { who }));
     if (body.action === "voix_liste") return NextResponse.json({ voix: await (await import("@/lib/gen/voice")).listVoices() });
     if (body.action === "rendre") return NextResponse.json({ rendu: await render() });
-    if (body.action === "props" && body.id) return NextResponse.json(await renderProps(db, body.id));
+    if (body.action === "props" && body.id) {
+      const [rp, broll] = await Promise.all([renderProps(db, body.id), body.broll ? (await import("@/lib/gen/plan")).brollListe(db) : Promise.resolve(undefined)]);
+      return NextResponse.json({ ...rp, ...(broll ? { broll } : {}) });
+    }
     if (body.action === "rendu" && body.id && body.fichier?.startsWith("gen/")) {
       await db.from("gen_creas").update({ statut: "rendu", fichier: body.fichier, apercu: body.apercu ?? null, erreur: null, updated_at: new Date().toISOString() }).eq("id", body.id);
       return NextResponse.json({ ok: true });
