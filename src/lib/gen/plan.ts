@@ -190,7 +190,7 @@ ${consigne ? `Consigne prioritaire, à suivre à la lettre : « ${consigne} »\n
  * pour l'app et la langue, et range chaque créa « en attente » de rendu dans gen_creas.
  */
 /** Posé dès l'insertion : la façon dont la créa a été créée, et le monteur s'il doit la reprendre. */
-export type Marque = { origine?: string; monteur?: import("@/lib/gen/monteur").Monteur };
+export type Marque = { origine?: string; job?: string; monteur?: import("@/lib/gen/monteur").Monteur };
 
 export async function prepare(db: SupabaseClient, q: { app: string; format: string; langue: string; n: number; who: string; fonds?: string; musique?: string; voix?: string; son?: string; accroches?: string[]; texte?: RenderProps["texte"]; consigne?: string; marque?: Marque }) {
   const n = Math.max(1, Math.min(50, q.n));
@@ -269,7 +269,7 @@ export async function prepare(db: SupabaseClient, q: { app: string; format: stri
       id: crypto.randomUUID(), app_slug: q.app, format_id: q.format, nom: `${base}_v${v}`, langue: q.langue,
       hook_id: hook?.id ?? null, hook_texte: hook?.texte ?? null, mot: word?.lemma ?? null, mot_def: word?.definition ?? null,
       tableaux: pics, musique: son, statut: "en_attente", lot, created_by: q.who, ...(q.marque?.origine ? { origine: q.marque.origine } : {}),
-      props: { ...(q.marque?.monteur ? { monteur: q.marque.monteur } : {}), capture, ...(art ? { oeuvres: art } : {}), ...(textes[i] ?? {}), ...(reactOrder.length ? { reaction: reactOrder[i % reactOrder.length].id } : {}), ...(q.voix ? { voix: { id: q.voix, texte: voixTextes[i % voixTextes.length] } } : {}), ...(q.texte ? { texte: q.texte } : {}), ...(consigne ? { consigne } : {}) },
+      props: { ...(q.marque?.monteur ? { monteur: q.marque.monteur } : {}), ...(q.marque?.job ? { job: q.marque.job } : {}), capture, ...(art ? { oeuvres: art } : {}), ...(textes[i] ?? {}), ...(reactOrder.length ? { reaction: reactOrder[i % reactOrder.length].id } : {}), ...(q.voix ? { voix: { id: q.voix, texte: voixTextes[i % voixTextes.length] } } : {}), ...(q.texte ? { texte: q.texte } : {}), ...(consigne ? { consigne } : {}) },
     });
   }
   const { error } = await db.from("gen_creas").insert(rows);

@@ -11,6 +11,7 @@ import { ArrowUp, Check, Copy, Languages, Lightbulb, ChevronDown, CornerDownLeft
 import { toast } from "sonner";
 import { btn, btnMain, field } from "@/components/dev/ui";
 import { useMe } from "@/components/session-provider";
+import { lancerEnFond } from "@/components/app/en-fond";
 import { useFormats } from "@/components/pubs/library";
 import { useSigned } from "@/components/pubs/signed";
 import { adsAssetsStore, adsFormatsStore, adsImageCatsStore, adsVeilleStore, genCreasStore, genHooksStore } from "@/lib/data";
@@ -64,9 +65,11 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
 
   async function run(action: string, extra: object = {}, label?: string) {
     setBusy(action);
-    const res = (await post({ action, ...extra })) as { error?: string; ajoutes?: number; refuses?: number; creas?: unknown[] | number; rendu?: string | null };
+    const fond = action === "preparer";
+    const res = (await post({ action, ...extra, ...(fond ? { fond: true } : {}) })) as { error?: string; job?: string; ajoutes?: number; refuses?: number; creas?: unknown[] | number; rendu?: string | null };
     setBusy(null);
     if (res.error) { toast.error(res.error); return null; }
+    if (res.job) { lancerEnFond(); toast("Lancé en fond · tu peux changer de page, suivi en bas à droite"); return res; }
     if (res.rendu) toast.error(`Rendu pas lancé : ${res.rendu}`);
     if (label) toast(label.replace("{n}", String(res.ajoutes ?? (Array.isArray(res.creas) ? res.creas.length : res.creas) ?? 0)) + (res.refuses ? ` · ${res.refuses} écartés (nudité ou violence)` : ""));
     if (action === "garder") toast.success("Gardée · rangée dans Créas", { action: { label: "Voir", onClick: voirCreas } });
@@ -331,12 +334,12 @@ function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fi
     if ((mode === "exemple" || mode === "fidele") && !veille) return void toast.error("Choisis la pub d'exemple");
     setBusy(true);
     const body = mode === "nouveau" ? { action: "brief", app: slug, texte, langue, origine: idee ? "idee" : undefined } : { action: mode === "fidele" ? "recreer_fidele" : "recreer", veille, app: slug, langue, texte };
-    const r = (await post(body)) as { error?: string; reponse?: string; creas?: unknown[]; rendu?: string | null };
+    const r = (await post({ ...body, fond: true })) as { error?: string; job?: string };
     setBusy(false);
     if (r.error) return void toast.error(r.error);
     if (idee) void supabaseBrowser().from("ads_idees").update({ statut: "lancee", updated_at: new Date().toISOString() }).eq("id", idee.id);
-    toast.success(`${r.reponse ?? "C'est parti."} · ${r.creas?.length ?? 0} créa${(r.creas?.length ?? 0) > 1 ? "s" : ""} en préparation`);
-    if (r.rendu) toast.error(`Rendu pas lancé : ${r.rendu}`);
+    lancerEnFond();
+    toast("Lancé en fond · tu peux changer de page, suivi en bas à droite");
     setTexte("");
     void genCreasStore.load();
   }

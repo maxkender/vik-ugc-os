@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Bookmark, ChevronLeft, ChevronRight, ExternalLink, Music, Play, Plus, RefreshCw, Repeat, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
+import { lancerEnFond } from "@/components/app/en-fond";
 import { btn, btnMain, field } from "@/components/dev/ui";
 import { useMe } from "@/components/session-provider";
 import { useSigned } from "@/components/pubs/signed";
@@ -345,11 +346,11 @@ function Recreer({ ad, slug, mode, onDone, onManual }: { ad: AdsVeille; slug: st
   async function go() {
     if (!app) return;
     setBusy(true);
-    const r = (await fetch("/api/pubs/gen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: mode === "fidele" ? "recreer_fidele" : "recreer", veille: ad.id, app, langue, texte: consigne }) }).then((x) => x.json()).catch(() => ({ error: "Réseau" }))) as { error?: string; reponse?: string; creas?: unknown[]; rendu?: string | null };
+    const r = (await fetch("/api/pubs/gen", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: mode === "fidele" ? "recreer_fidele" : "recreer", veille: ad.id, app, langue, texte: consigne, fond: true }) }).then((x) => x.json()).catch(() => ({ error: "Réseau" }))) as { error?: string; job?: string };
     setBusy(false);
     if (r.error) return void toast.error(r.error);
-    toast.success(`${r.reponse ?? "C'est parti."} · dans le Générateur, rendue en priorité`);
-    if (r.rendu) toast.error(`Rendu pas lancé : ${r.rendu}`);
+    lancerEnFond();
+    toast("Lancé en fond · tu peux changer de page, suivi en bas à droite");
     void genCreasStore.load(); void adsVeilleStore.load();
     onDone();
   }

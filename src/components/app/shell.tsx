@@ -7,6 +7,7 @@ import { LogOut, Moon, Sun } from "lucide-react";
 import { PersonAvatar } from "@/components/person-avatar";
 import { logout, useMe } from "@/components/session-provider";
 import { Logo } from "@/components/logo";
+import { EnFond } from "@/components/app/en-fond";
 import { DAYS_SHORT, MONTHS_SHORT, isoWeek } from "@/lib/dates";
 import { NAV_ALL, NAV_SECTIONS, type NavItem } from "@/lib/nav";
 import { useSync } from "@/lib/store";
@@ -48,6 +49,7 @@ export function AppShell({ children, extra }: { children: ReactNode; extra?: Rea
       <TopBar pathname={pathname} />
       <main className="flex min-h-0 min-w-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">{children}</main>
       {extra}
+      <EnFond />
     </div>
   );
 }

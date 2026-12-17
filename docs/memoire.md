@@ -116,6 +116,13 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Périmètre Pubs v1 = la liste du brief. Onglets du QG laissés de côté pour l'instant : Pilotage, Campagnes,
   Résultats, Coach, Photos, Tests, Enregistreur (à rajouter si Max le demande).
 
+- Marque posée dès l'insertion de la créa (`prepare(..., marque)`) : origine, `props.job` et `props.monteur` à l'état `prepa`.
+  Si la génération est coupée (limite Vercel 300 s), le monteur la prend quand même après 6 min. Cause du blocage de ARTURA_reaction_b1_fr_v3.
+- Générations en fond : Décrire, Depuis un type, D'après une pub, Copie fidèle envoient `fond: true`. La route crée un job
+  `ads_jobs` (kind `generation`, statut en_cours → fini / erreur / annule) et travaille dans `after()` ; la page peut être quittée.
+  Panneau « n générations en cours » en bas à droite sur toutes les pages (`src/components/app/en-fond.tsx`), avec Annuler et Voir.
+  Annuler : job `annule` + créas du job (`props->>job`) jetées, sans leçon pour le monteur. Migration `generations_fond` (statut annule).
+
 ## Constats de la lecture du code (16 décembre 2026)
 
 - QG Pubs = une page `/pubs` à 11 onglets (`?app=&onglet=`) + `/concurrents`. ~7 500 lignes + ~4 300 de socle commun.
