@@ -119,6 +119,9 @@ export async function montageFidele(db: SupabaseClient, d: Decoupe, q: { app: st
       return { ...commun, debut: Math.round(debut * 100) / 100, fond: { type: "video" as const, url: m.src }, copie };
     }
     if (images[i]) return { ...commun, fond: { type: "image" as const, url: `asset:${images[i]}` }, copie };
+    // Plan gardé avec le même texte (rien de propre au concurrent) : l'image d'origine telle quelle, sans masque ni texte réécrit.
+    const pareil = (t: string) => t.replace(/[’']/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+    if (p.texte_original && pareil(p.texte) === pareil(p.texte_original)) return { ...commun, texte: "", debut: p.debut, fond: { type: "video" as const, url: "orig" }, copie: { ...copie, masques: [] } };
     // Plan gardé : la vidéo d'origine à ce moment-là, son texte caché sous la couleur de sa boîte (ou flouté sur une image).
     const couleur = style === "boite_blanche" ? "#fff" : style === "boite_noire" ? "#000" : p.derriere === "noir" ? "#000" : p.derriere === "blanc" ? "#fff" : "flou";
     if (p.zone) copie.masques.push({ ...p.zone, couleur });
