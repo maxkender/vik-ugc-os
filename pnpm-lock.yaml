@@ -26,6 +26,9 @@ importers:
       '@fontsource/figtree':
         specifier: 5.1.1
         version: 5.1.1
+      '@fontsource/fredoka':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@fontsource/inter':
         specifier: 5.1.1
         version: 5.1.1
@@ -520,6 +523,9 @@ packages:
 
   '@fontsource/figtree@5.1.1':
     resolution: {integrity: sha512-jVxgbCrtag/f6FYauu+DbQJR7TvM43IyX2iNcx8QmmEluzyPZ+FVRul5t0OV9k52fDi6nBLF/8709AAGYv7ZmA==}
+
+  '@fontsource/fredoka@5.3.1':
+    resolution: {integrity: sha512-SlxQ/5ycMIup/ydXYrXJylo2b1Mw9h4efFKtbJQc2HsKtJDz0229qr5wY7McOiwIxpY5xJKBk6y+sLyOAf1E+g==}
 
   '@fontsource/inter@5.1.1':
     resolution: {integrity: sha512-weN3E+rq0Xb3Z93VHJ+Rc7WOQX9ETJPTAJ+gDcaMHtjft67L58sfS65rAjC5tZUXQ2FdZ/V1/sSzCwZ6v05kJw==}
@@ -4338,6 +4344,8 @@ snapshots:
   '@fontsource/courier-prime@5.3.1': {}
 
   '@fontsource/figtree@5.1.1': {}
+
+  '@fontsource/fredoka@5.3.1': {}
 
   '@fontsource/inter@5.1.1': {}
 

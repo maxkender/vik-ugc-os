@@ -15,6 +15,9 @@ import { Copie } from "./styles/Copie";
 import { Explainer } from "./styles/Explainer";
 import { Chat } from "./styles/Chat";
 import { Notes } from "./styles/Notes";
+import { Affiche } from "./styles/Affiche";
+import { Liste } from "./styles/Liste";
+import { Cinetique } from "./styles/Cinetique";
 import { PlanCtx } from "./styles/insta";
 
 const FADE = 8;
@@ -62,7 +65,7 @@ function PlanView({ plan, props, first, start, suivante }: { plan: Plan; props: 
       {plan.style === "centered_text" && <CenteredText fond={plan.fond} anim={plan.anim} frames={frames} texte={plan.textes.texte ?? ""} reglage={rg} />}
       {plan.style === "lockscreen" && <LockScreen fond={plan.fond} anim={plan.anim} frames={frames} date={props.date} heure={props.heure} mot={plan.textes.mot ?? ""} definition={plan.textes.definition ?? ""} oeuvres={plan.oeuvres} vignette={plan.vignette} />}
       {plan.style === "homescreen" && <HomeScreen fond={plan.fond} frames={frames} heure={props.heure} langue={props.langue} oeuvres={plan.oeuvres ?? []} jours={plan.jours ?? []} app={plan.app ?? { nom: "", icone: null, widget: "" }} plaque={plan.plaque} />}
-      {plan.style === "montage" && <Montage oeuvres={plan.oeuvres ?? []} frames={frames} start={start} beats={props.beats ?? []} texte={plan.textes.texte ?? ""} reglage={rg} look={plan.look} />}
+      {plan.style === "montage" && <Montage oeuvres={plan.oeuvres ?? []} frames={frames} start={start} beats={props.beats ?? []} texte={plan.textes.texte ?? ""} reglage={rg} look={plan.look === "nb" || plan.look === "diapo" ? plan.look : undefined} />}
       {plan.style === "demo" && plan.video && <Demo video={plan.video} sequences={plan.sequences} fil={plan.fil} filmee={plan.filmee} filmeeDebut={plan.filmee_debut} variante={plan.variante} debut={plan.debut ?? 0} fond={plan.fond.type === "image" ? plan.fond.url : null} frames={frames} texte={plan.textes.texte ?? ""} points={plan.points ?? []} start={start} beats={props.beats ?? []} reglage={rg} />}
       {plan.style === "story" && <Story fond={plan.fond} oeuvres={plan.oeuvres} frames={frames} texte={plan.textes.texte ?? ""} reglage={rg} />}
       {plan.style === "tweet" && <Tweet fond={plan.fond} frames={frames} texte={plan.textes.texte ?? ""} pseudo={plan.pseudo ?? plan.textes.pseudo ?? ""} icone={plan.icone ?? null} />}
@@ -72,6 +75,9 @@ function PlanView({ plan, props, first, start, suivante }: { plan: Plan; props: 
       {plan.style === "chat" && <Chat texte={plan.textes.texte ?? ""} nom={plan.pseudo ?? plan.textes.pseudo ?? ""} avatar={plan.icone ?? null} frames={frames} heure={plan.textes.heure || "23:47"} statique={plan.statique} />}
       {plan.style === "notes" && <Notes texte={plan.textes.texte ?? ""} date={plan.textes.date || `${props.date.charAt(0).toLowerCase()}${props.date.slice(1)} à 01:47`} frames={frames} />}
       {plan.style === "explainer" && <Explainer scenes={plan.scenes ?? []} mots={plan.mots ?? []} start={start} />}
+      {plan.style === "affiche" && <Affiche fond={plan.fond} texte={plan.textes.texte ?? ""} frames={frames} />}
+      {plan.style === "liste" && <Liste fond={plan.fond} oeuvres={plan.oeuvres} texte={plan.textes.texte ?? ""} frames={frames} look={plan.look} rythme={plan.rythme} />}
+      {plan.style === "cinetique" && <Cinetique oeuvres={plan.oeuvres} texte={plan.textes.texte ?? ""} frames={frames} />}
       {plan.style === "image" && <Background fond={plan.fond} anim={plan.anim} frames={frames} />}
       {flash > 0 && <AbsoluteFill style={{ backgroundColor: "#fff", opacity: flash }} />}
     </AbsoluteFill>

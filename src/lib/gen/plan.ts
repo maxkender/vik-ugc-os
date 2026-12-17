@@ -324,7 +324,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
   // Copie, et chemin de stockage retrouvé si un lien signé (périmé) a été enregistré à sa place.
   const oeuvres = ((c.props as { oeuvres?: ArtPick[] })?.oeuvres ?? []).map((o) => ({ ...o, image: /\/object\/sign\/creas\//.test(o.image) ? decodeURIComponent(o.image.split("/object/sign/creas/")[1].split("?")[0]) : o.image }));
   const needsApp = recipe.plans.some((p) => p.style === "homescreen" || p.style === "tweet");
-  const cp = (c.props ?? {}) as { histoire?: string; /** Conversation ou note écrite à la main. */ pseudo?: string; reaction?: string; voix?: { id: string; texte: string }; points?: string[]; outro?: { texte?: string; sous?: string } | false };
+  const cp = (c.props ?? {}) as { /** Texte d'un 2e plan (liste en plusieurs écrans). */ texte2?: string; histoire?: string; /** Conversation ou note écrite à la main. */ pseudo?: string; reaction?: string; voix?: { id: string; texte: string }; points?: string[]; outro?: { texte?: string; sous?: string } | false };
   const lg = c.langue.slice(0, 2);
   // La voix-off est générée une seule fois par texte et par voix (le fichier porte leur empreinte).
   const voixPath = cp.voix?.id && cp.voix.texte?.trim() ? await (await import("@/lib/gen/voice")).speak(db, { voix: cp.voix.id, texte: cp.voix.texte.trim() }) : null;
@@ -345,7 +345,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
   const { data: exSu } = exPaths.length ? await db.storage.from("creas").createSignedUrls(exPaths, 6 * 3600) : { data: [] };
   const exUrl = new Map(exPaths.map((x, i) => [x, exSu?.[i]?.signedUrl ?? ""]));
   const { data: reactRow } = cp.reaction ? await db.from("ads_assets").select("type, meta").eq("id", cp.reaction).maybeSingle() : { data: null };
-  const fill = { accroche: c.hook_texte ?? "", mot: c.mot ?? "", definition: c.mot_def ?? "", cta: CTA[c.langue.slice(0, 2)] ?? CTA.en, histoire: cp.histoire ?? "", pseudo: cp.pseudo ?? "" } as Record<string, string>;
+  const fill = { accroche: c.hook_texte ?? "", mot: c.mot ?? "", definition: c.mot_def ?? "", cta: CTA[c.langue.slice(0, 2)] ?? CTA.en, histoire: cp.histoire ?? "", pseudo: cp.pseudo ?? "", texte2: cp.texte2 ?? "" } as Record<string, string>;
   // La vraie app filmée sur le simulateur, dans la langue de la créa (la plus récente).
   let clip: string | null = null;
   let clipFil: string | null = null;
@@ -429,7 +429,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     if (p.fond === "reaction" && !cp.reaction) { if (p.optionnel) continue; throw new Error("Pas de réaction pour cette créa."); }
     if (p.fond === "enregistrement" && !clip && !filmee) { if (p.optionnel) continue; throw new Error(`Pas encore d'enregistrement de l'app en ${c.langue} : Assets › Enregistrer l'app.`); }
     // Montage sur une catégorie de photos : il prend ses photos à la suite.
-    const photos = p.style === "montage" && p.fond === "tableau" ? c.tableaux.slice(t, (t += p.oeuvres ?? 10)).map((id: string) => ({ image: urls.get(id) ?? "", titre: "", sous_titre: "", texte: "" })).filter((o: { image: string }) => o.image) : null;
+    const photos = (p.style === "montage" || p.style === "liste" || p.style === "cinetique") && p.fond === "tableau" && (p.style === "montage" || (p.oeuvres ?? 0) > 1) ? c.tableaux.slice(t, (t += p.oeuvres ?? 10)).map((id: string) => ({ image: urls.get(id) ?? "", titre: "", sous_titre: "", texte: "" })).filter((o: { image: string }) => o.image) : null;
     const url = photos ? photos[0]?.image : p.fond === "reaction" ? urls.get(cp.reaction!) : p.fond === "tableau" ? urls.get(c.tableaux[t++]) : p.fond === "oeuvre" || p.fond === "enregistrement" ? oeuvres[0]?.image : p.fond === "capture" && capture ? urls.get(capture) : undefined;
     planIdx.push(pi);
     plans.push({
@@ -438,7 +438,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
       ...(p.fond === "reaction" && reactRow?.type === "video" && Number((reactRow.meta as { secondes?: unknown } | null)?.secondes) > 0 ? { clip_secondes: Number((reactRow.meta as { secondes?: unknown }).secondes) } : {}),
       style: p.style, duree: p.style === "explainer" && ex ? durees[pi] ?? ex.duree : p.fond === "reaction" && reactRow?.type === "video" && Number((reactRow.meta as { secondes?: unknown } | null)?.secondes) > 0 ? Math.min(durees[pi] ?? p.duree, Math.max(3, Number((reactRow.meta as { secondes?: unknown }).secondes) - 0.1)) : durees[pi] ?? p.duree, anim: p.anim,
       fond: url ? { type: p.fond === "reaction" && reactRow?.type === "video" ? "video" : "image", url } : { type: "couleur", couleur: "#111" },
-      ...(p.look ? { look: p.look } : {}), ...(p.statique ? { statique: true } : {}), ...(p.style === "explainer" && ex ? { scenes: ex.scenes.map((x) => ({ image: exUrl.get(x.image) ?? "", debut: x.debut, fin: x.fin })), mots: ex.mots } : {}), ...(p.bulle ? { bulle: true } : {}), ...(p.position ? { position: p.position } : {}),
+      ...(p.look ? { look: p.look } : {}), ...(p.rythme ? { rythme: p.rythme } : {}), ...(p.statique ? { statique: true } : {}), ...(p.style === "explainer" && ex ? { scenes: ex.scenes.map((x) => ({ image: exUrl.get(x.image) ?? "", debut: x.debut, fin: x.fin })), mots: ex.mots } : {}), ...(p.bulle ? { bulle: true } : {}), ...(p.position ? { position: p.position } : {}),
       ...(p.style === "tweet" || p.style === "chat" ? { pseudo: fill.pseudo || appRow?.name || c.app_slug, icone: avatarUrl ?? (p.style === "tweet" ? iconUrl?.signedUrl ?? null : null) } : {}),
       textes: Object.fromEntries(Object.entries(p.textes ?? {}).map(([k, v]) => [k, fill[v] ?? ""])),
       ...(photos ? { oeuvres: photos } : p.style === "montage" ? { oeuvres: oeuvres.map((o) => ({ image: o.image, titre: o.titre, sous_titre: [o.artiste, o.annee].filter(Boolean).join(" · "), texte: o.texte })) } : {}),
@@ -461,6 +461,8 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     const msgs = pl.style === "chat" ? (pl.textes.texte ?? "").split("\n").map((l) => l.trim()).filter(Boolean) : [];
     const chat = msgs.reduce((t, m, i) => { const w = m.replace(/^[<>]\s*/, "").split(/\s+/).length; return t + (i ? 0.55 + w * 0.07 + (m.startsWith(">") ? 0 : 0.7) : 0.4) + w * 0.24; }, 1.2);
     if (pl.style === "chat" && pl.statique) continue;
+    // Affiche et liste : à lire en pause, la durée de la recette suffit.
+    if (pl.style === "affiche" || pl.style === "liste") continue;
     if (pl.style === "chat") { if (chat > pl.duree) pl.duree = Math.round(chat * 10) / 10; continue; }
     if (pl.style === "notes") { const n = Math.min(12, lecture(txt) * 0.6 + 1.5); if (n > pl.duree) pl.duree = Math.round(n * 10) / 10; continue; }
     const need = pl.style === "story" ? Math.min(16, lecture(txt) * 0.55 + 2) : pl.style === "demo" ? (pl.points ?? []).reduce((s, x) => s + lecture(x), 0) : pl.style === "montage" ? lecture(txt) + 1 : lecture(txt);

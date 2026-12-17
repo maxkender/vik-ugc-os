@@ -4,7 +4,7 @@
  */
 export const FPS = 30;
 export type Fond = { type: "image"; url: string } | { type: "video"; url: string } | { type: "couleur"; couleur: string };
-export type Style = "centered_text" | "lockscreen" | "image" | "homescreen" | "montage" | "demo" | "story" | "tweet" | "reaction" | "outro" | "copie" | "explainer" | "chat" | "notes";
+export type Style = "centered_text" | "lockscreen" | "image" | "homescreen" | "montage" | "demo" | "story" | "tweet" | "reaction" | "outro" | "copie" | "explainer" | "chat" | "notes" | "affiche" | "liste" | "cinetique";
 export type Anim = "zoom_lent" | "fondu" | "aucune";
 /** Entrée d'un plan, façon Deepstash : swipe vers le haut ou le côté, zoom punch, whip (filé), flash blanc, fondu, coupe franche. */
 export type Transition = "fondu" | "coupe" | "swipe_haut" | "swipe_gauche" | "zoom" | "whip" | "flash";
@@ -32,7 +32,8 @@ export type Plan = {
   video?: string; debut?: number;
   /** Démo : le fil de l'app filmé (tableaux qui défilent) et la mise en scène tirée pour cette créa. */ fil?: string | null; variante?: "plein" | "main" | "coupes" | "zoom" | "filmee" | "ecran";
   /** Démo filmée à la main (vraie vidéo, montée telle quelle) et l'endroit où on y entre (s). */ filmee?: string; filmee_debut?: number;
-  /** Montage : « nb » = noir et blanc, grain, vignette ; « diapo » = photos qui défilent en coupes nettes, à rythme fixe, dans un cadre. */ look?: "nb" | "diapo";
+  /** Montage : « nb » = noir et blanc, grain, vignette ; « diapo » = photos qui défilent en coupes nettes, à rythme fixe, dans un cadre. */ look?: "nb" | "diapo" | "bandeau" | "pile" | "carte";
+  /** Liste : secondes par image du fond. */ rythme?: number;
   /** Durée de la vidéo de fond (réaction) : si le plan est plus long, la vidéo ralentit un peu puis boucle. */ clip_secondes?: number;
   /** Légende dans une bulle blanche plutôt qu'en blanc sur l'image. */ bulle?: boolean; position?: "haut" | "centre" | "bas";
   /** Tweet : pseudo et avatar. */ pseudo?: string; icone?: string | null;
@@ -104,5 +105,5 @@ export const SIZES: Record<Ratio, { width: number; height: number }> = { "9:16":
 export const totalFrames = (p: RenderProps) => Math.max(1, Math.round(p.plans.reduce((s, x) => s + x.duree, 0) * FPS));
 
 /** La recette stockée dans ads_formats.recette : les plans à remplir par le tirage. */
-export type RecipePlan = { style: Style; fond: "tableau" | "oeuvre" | "capture" | "couleur" | "enregistrement" | "reaction"; duree: number; anim: Anim; textes?: Record<string, "accroche" | "mot" | "definition" | "cta" | "histoire" | "pseudo">; oeuvres?: number; look?: "nb" | "diapo"; bulle?: boolean; position?: "haut" | "centre" | "bas"; optionnel?: boolean; /** Statique : tout est affiché dès la 1re image (conversation complète). */ statique?: boolean; /** Étiquette des vidéos de fond pour « reaction » (par défaut « reaction », ex. « doomscroll »). */ tag?: string };
+export type RecipePlan = { style: Style; fond: "tableau" | "oeuvre" | "capture" | "couleur" | "enregistrement" | "reaction"; duree: number; anim: Anim; textes?: Record<string, "accroche" | "mot" | "definition" | "cta" | "histoire" | "pseudo" | "texte2">; oeuvres?: number; look?: "nb" | "diapo" | "bandeau" | "pile" | "carte"; /** Liste : secondes par image du fond. */ rythme?: number; bulle?: boolean; position?: "haut" | "centre" | "bas"; optionnel?: boolean; /** Statique : tout est affiché dès la 1re image (conversation complète). */ statique?: boolean; /** Étiquette des vidéos de fond pour « reaction » (par défaut « reaction », ex. « doomscroll »). */ tag?: string };
 export type Recipe = { duree_max?: number; son?: "musique" | null; plans: RecipePlan[]; /** false : pas de plan de fin ajouté. */ outro?: false; /** Réglage du texte par défaut des créas de ce format. */ texte?: Reglage };

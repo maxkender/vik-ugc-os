@@ -15,6 +15,8 @@ import "@fontsource/playfair-display/500.css";
 import "@fontsource/playfair-display/700.css";
 import "@fontsource/pacifico/400.css";
 import "@fontsource/figtree/700.css";
+import "@fontsource/fredoka/600.css";
+import "@fontsource/fredoka/700.css";
 import { Player, type PlayerRef } from "@remotion/player";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FPS, appliquerMontage, totalFrames, type Broll, type Plan, type PlanMontage, type RenderProps, type Reglage, type SourceDemo } from "@/lib/gen/recipe";
