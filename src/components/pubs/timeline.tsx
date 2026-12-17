@@ -123,6 +123,10 @@ export function Timeline({ base, sources, montage, onChange, sel, onSel, plans }
               {sources.map((s) => <button key={s.id} type="button" className={chip(m.source === s.id)} onClick={() => set(sel, { source: s.id, debut: 0 })}>{s.nom}</button>)}
             </div>
           )}
+          {m.copie && m.fond && m.fond.type !== "video" && <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">Écran
+            <button type="button" className={chip(!m.ecran)} onClick={() => set(sel, { ecran: undefined })}>Image + texte</button>
+            <button type="button" className={chip(m.ecran === "lockscreen")} onClick={() => set(sel, { ecran: "lockscreen" })}>Écran verrouillé</button>
+          </div>}
           {sel > 0 && <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">Transition {TRANSITIONS.map(([k, l]) => <button key={k} type="button" className={chip((m.transition ?? "fondu") === k)} onClick={() => set(sel, { transition: k === "fondu" ? undefined : k })}>{l}</button>)}</div>}
           {r.style !== "outro" && <textarea value={r.texte} onChange={(e) => ecrire(sel, e.target.value)} rows={r.style === "story" || r.style === "copie" ? 3 : 2} placeholder={r.style === "demo" ? "Une phrase par passage (une par ligne)" : "Texte de ce plan"} className={cn(field, "h-auto py-1 text-[12px]")} />}
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Hauteur du texte<input type="range" min={0} max={1} step={0.01} value={m.y ?? 0} onChange={(e) => set(sel, { y: Number(e.target.value) })} className="flex-1 accent-foreground" /><button type="button" className={chip(m.y == null)} onClick={() => set(sel, { y: undefined })}>auto</button></label>

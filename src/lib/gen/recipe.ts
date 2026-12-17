@@ -39,7 +39,7 @@ export type Plan = {
 /** Une vidéo qu'on peut mettre dans un plan démo depuis l'éditeur : un enregistrement d'écran ou une démo filmée IRL. */
 export type SourceDemo = { id: string; kind: "ecran" | "irl"; nom: string; url: string; secondes: number | null };
 /** Le montage choisi à la main : la suite des plans, chacun repris d'un plan de base (index), avec ses réglages. */
-export type PlanMontage = { copie?: CopiePlan; fond?: Fond; base: number; source?: string; duree?: number; debut?: number; vitesse?: number; texte?: string; y?: number; taille?: number; transition?: Transition };
+export type PlanMontage = { copie?: CopiePlan; /** Plan copié refait en écran de l'app (heure, date, widget) sur un nouveau fond, au lieu de l'image nue. */ ecran?: "lockscreen"; fond?: Fond; base: number; source?: string; duree?: number; debut?: number; vitesse?: number; texte?: string; y?: number; taille?: number; transition?: Transition };
 
 /** Applique le montage aux plans de base (même calcul dans l'aperçu du QG et au rendu final). */
 export function appliquerMontage(plans: Plan[], montage: PlanMontage[] | undefined, sources: SourceDemo[] = []): Plan[] {
@@ -51,6 +51,12 @@ export function appliquerMontage(plans: Plan[], montage: PlanMontage[] | undefin
     if (!b) continue;
     const p: Plan = { ...b, textes: { ...b.textes } };
     // Copie fidèle : un plan d'origine (ou notre démo, ou une image refaite) en plein écran, avec notre texte à la place du sien.
+    if (m.copie && m.ecran === "lockscreen") {
+      // Écran verrouillé refait : notre tableau derrière, l'heure, la date et le widget (1re ligne = le mot, la suite = sa définition).
+      const [mot = "", ...reste] = (m.texte ?? "").split("\n");
+      out.push({ style: "lockscreen", fond: m.fond ?? { type: "couleur", couleur: "#000" }, duree: Math.max(0.3, Math.min(60, m.duree ?? 2)), anim: "aucune", textes: { mot: mot.trim(), definition: reste.join(" ").trim() }, ...(m.transition ? { transition: m.transition } : {}) });
+      continue;
+    }
     if (m.copie) {
       out.push({ style: "copie", fond: m.fond ?? { type: "couleur", couleur: "#000" }, duree: Math.max(0.3, Math.min(60, m.duree ?? 2)), anim: "aucune", textes: { texte: m.texte ?? "" }, copie: m.copie, debut: m.debut ?? 0, ...(m.transition ? { transition: m.transition } : {}) });
       continue;

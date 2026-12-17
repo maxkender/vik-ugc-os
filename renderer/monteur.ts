@@ -23,7 +23,8 @@ const CHANGEMENTS = `Les changements (fichier JSON pour « monter »), seulement
  "voix": {"texte": ...} (seulement si la créa a déjà une voix-off) ou null,
  "montage": la liste COMPLÈTE des plans dans l'ordre, chacun {"base": index d'un plan de base (-1 pour une démo ajoutée), "duree": s, "texte": texte du plan, "source": une source de videos_demo, "debut": s dans la source, "vitesse": 0.25 à 4, "y": 0 (haut) à 1 (bas), "taille": 0.5 à 2, "transition": "coupe"|"fondu"|"swipe_haut"|"swipe_gauche"|"zoom"|"whip"|"flash",
    et pour un plan copié (copie fidèle, base -1 avec « copie ») : "fond": {"type": "image", "url": "asset:<id d'images_dispo>"} | {"type": "video", "url": "orig"} (la pub d'origine, avec "debut") | {"type": "couleur", "couleur": "#000"},
-   "copie": garde l'objet tel quel, sauf "masques" ([] = plus de flou ni de cache sur le texte d'origine ; inutile si le fond n'est plus "orig")} ; l'outro reste à la fin ; null = montage de la recette}`;
+   "copie": garde l'objet tel quel, sauf "masques" ([] = plus de flou ni de cache sur le texte d'origine ; inutile si le fond n'est plus "orig"),
+   "ecran": "lockscreen" pour refaire un plan d'écran verrouillé sur un nouveau fond (on garde l'heure, la date et le widget ; "texte" = "Mot\\nDéfinition") : OBLIGATOIRE quand tu changes l'image d'un plan qui montre un écran verrouillé, sinon l'heure et le widget disparaissent} ; l'outro reste à la fin ; null = montage de la recette}`;
 
 function consigne(etape: "a_monter" | "a_revoir") {
   const debut = etape === "a_monter"
@@ -44,6 +45,7 @@ Ce qui fait une bonne pub :
 - Tout est dans la langue de la créa. Pas d'emoji. L'outro avec l'app reste à la fin.
 - Les « consignes_permanentes » de Max s'appliquent à CHAQUE créa (police, fond du texte, longueur, rythme…) : vérifie-les et mets-les en œuvre à chaque tour.
 - Une demande de Max ou d'Adrien (« demande ») passe avant tout : fais exactement ce qu'elle dit, dès ce tour. Si c'est impossible avec ces outils, ne change rien et dis-le dans conclure.
+- Ne change que ce qu'on te demande. Garde l'apparence de chaque plan d'origine : un écran verrouillé reste un écran verrouillé (heure, date, widget), un écran d'accueil reste un écran d'accueil, le style et la place du texte restent les mêmes. Une demande sur l'accroche ne touche qu'à l'accroche.
 - Respecte le type de créa. Tiens compte des leçons : ne refais pas ce qui a été jeté, inspire-toi de ce qui a été gardé.
 - Le contrôle Gemini (« controle_gemini ») signale des défauts possibles : vérifie-les sur les images.
 

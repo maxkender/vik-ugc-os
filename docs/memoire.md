@@ -196,3 +196,6 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   Les fichiers Maestro n'avaient jamais été copiés du QG : le travail n'avait jamais tourné depuis l'OS.
 - Éditeur, copie fidèle : chaque plan copié montre son texte d'origine (la timeline les appelait « Démo écran » avec un champ vide).
   Le changer cache l'original sous un masque (couleur de sa boîte ou flou) ; le remettre à l'identique enlève le masque.
+- Copie fidèle, écran verrouillé : un plan copié peut être refait en vrai écran verrouillé (`ecran: "lockscreen"` : heure, date,
+  widget « Mot\nDéfinition ») sur un nouveau tableau, au lieu de l'image nue avec un petit texte. Bouton « Écran verrouillé » dans l'éditeur.
+  Le monteur doit l'utiliser dès qu'il change le fond d'un plan d'écran verrouillé, et ne change que ce qui est demandé (apparence des plans gardée).
