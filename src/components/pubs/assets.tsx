@@ -16,8 +16,11 @@ import { cn } from "@/lib/utils";
 import { confirmer, demander } from "@/lib/dialogue";
 
 const BUCKET = "creas";
-type Onglet = "son" | "video" | "image" | "demos";
-const ONGLETS: [Onglet, string][] = [["son", "Sons"], ["video", "Vidéos"], ["image", "Images"], ["demos", "Démos de l'app"]];
+type Onglet = "son" | "video" | "broll" | "image" | "demos";
+const ONGLETS: [Onglet, string][] = [["son", "Sons"], ["video", "Vidéos"], ["broll", "B-roll"], ["image", "Images"], ["demos", "Démos de l'app"]];
+/** Les plans de B-roll : des vidéos marquées « b-roll », rangées à part, chacune dans sa catégorie (fitness, ville…). */
+const BROLL = "b-roll";
+const dansOnglet = (a: AdsAsset, o: Onglet) => (o === "broll" ? a.type === "video" && hasTag(a, BROLL) : o === "video" ? a.type === "video" && !hasTag(a, BROLL) : a.type === o);
 /** Les catégories proposées : ce sont des tags, lus par l'IA quand elle choisit une musique ou un plan. */
 const CATEGORIES: Record<AdsAsset["type"], string[]> = {
   son: ["tendance", "émotion", "énergie", "calme", "piano", "hip-hop", "électro", "classique", "pop", "suspense", "voix"],
@@ -25,7 +28,7 @@ const CATEGORIES: Record<AdsAsset["type"], string[]> = {
   image: ["tableau", "photo", "capture", "fond", "réaction"],
 };
 // Tags techniques, posés par les imports : jamais montrés comme catégories.
-const TECH = new Set(["musique", "musopen", "concurrent", "favori", "rejete", "extrait-remplace", "muet", "a-valider", "enregistrement", "fil", "oeuvre-du-jour", "lecon", "zoom", "recherche", "test-flash", "widget", "explorer", "filmee", "doublon-fichier-absent"]);
+const TECH = new Set(["b-roll", "musique", "musopen", "concurrent", "favori", "rejete", "extrait-remplace", "muet", "a-valider", "enregistrement", "fil", "oeuvre-du-jour", "lecon", "zoom", "recherche", "test-flash", "widget", "explorer", "filmee", "doublon-fichier-absent"]);
 const chip = (on: boolean) => cn("h-7 shrink-0 rounded-md border px-2 text-[12px] font-medium transition-colors duration-100", on ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground");
 const kindOf = (f: File): AdsAsset["type"] | null => (f.type.startsWith("image/") ? "image" : f.type.startsWith("video/") ? "video" : f.type.startsWith("audio/") ? "son" : null);
 const size = (n: number | null) => (n == null ? "" : n > 1e6 ? `${(n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo` : `${Math.round(n / 1e3)} Ko`);
@@ -82,7 +85,7 @@ export function Assets({ slug }: { slug: string }) {
   const [nb, setNb] = useState(80);
   const [cible, setCible] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const type = onglet === "demos" ? null : onglet;
+  const type = onglet === "demos" ? null : onglet === "broll" ? "video" : onglet;
 
   // Utilisation de chaque son : créas faites avec, et créas gardées.
   const usage = useMemo(() => {
@@ -97,10 +100,10 @@ export function Assets({ slug }: { slug: string }) {
     return m;
   }, [creas]);
 
-  const scope = all.filter((a) => a.type === type && (portee === "tout" ? a.app_slug === slug || !a.app_slug : portee === "app" ? a.app_slug === slug : !a.app_slug));
+  const scope = all.filter((a) => dansOnglet(a, onglet) && (portee === "tout" ? a.app_slug === slug || !a.app_slug : portee === "app" ? a.app_slug === slug : !a.app_slug));
   const count = (t: string) => scope.filter((a) => hasTag(a, t)).length;
   // Les catégories utilisées, les plus fréquentes d'abord ; la langue et le ratio ne sont pas des catégories.
-  const cats = [...new Set([...scope.flatMap(categoriesOf), ...(type ? CATEGORIES[type] : [])])].filter((t) => !/^(\d+:\d+|[a-z]{2}(-[A-Z]{2})?)$/.test(t)).sort((x, y) => count(y) - count(x) || x.localeCompare(y, "fr"));
+  const cats = [...new Set([...scope.flatMap(categoriesOf), ...(type && onglet !== "broll" ? CATEGORIES[type] : [])])].filter((t) => !/^(\d+:\d+|[a-z]{2}(-[A-Z]{2})?)$/.test(t)).sort((x, y) => count(y) - count(x) || x.localeCompare(y, "fr"));
   /** Un asset déposé sur une puce : il reçoit la catégorie (ou l'avis). */
   function deposer(e: React.DragEvent, t: string | null) {
     e.preventDefault();
@@ -156,8 +159,8 @@ export function Assets({ slug }: { slug: string }) {
       const { error } = await supabaseBrowser().storage.from(BUCKET).upload(path, file, { contentType: file.type });
       if (error) toast.error(`${file.name} : ${error.message}`);
       else {
-        await adsAssetsStore.insert({ id, app_slug: commun ? null : slug, type: kind, nom: file.name.replace(/\.[^.]+$/, ""), fichier: path, taille: file.size, tags: [...(kind === "son" ? ["musique"] : []), ...(cat ? [cat] : [])], formats: fmt ? [fmt] : [], created_by: me.short, created_at: new Date().toISOString() });
-        if (kind !== onglet) setOnglet(kind);
+        await adsAssetsStore.insert({ id, app_slug: commun ? null : slug, type: kind, nom: file.name.replace(/\.[^.]+$/, ""), fichier: path, taille: file.size, tags: [...(kind === "son" ? ["musique"] : []), ...(onglet === "broll" && kind === "video" ? [BROLL] : []), ...(cat ? [cat] : [])], formats: fmt ? [fmt] : [], created_by: me.short, created_at: new Date().toISOString() });
+        if (kind !== type) setOnglet(kind);
       }
       setBusy((n) => n - 1);
     }
@@ -174,7 +177,7 @@ export function Assets({ slug }: { slug: string }) {
       <div className="flex flex-wrap items-center gap-1 border-b border-line pb-2">
         {ONGLETS.map(([k, l]) => (
           <button key={k} type="button" onClick={() => { setOnglet(k); setCat(""); setAvis(""); setFmt(""); setNb(80); }} className={cn("h-8 rounded-md px-3 text-[13px] font-medium transition-colors duration-100", onglet === k ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
-            {l} {k !== "demos" && <span className="font-mono text-[11px] opacity-70">{all.filter((a) => a.type === k && (a.app_slug === slug || !a.app_slug)).length}</span>}
+            {l} {k !== "demos" && <span className="font-mono text-[11px] opacity-70">{all.filter((a) => dansOnglet(a, k) && (a.app_slug === slug || !a.app_slug)).length}</span>}
           </button>
         ))}
       </div>
@@ -208,7 +211,7 @@ export function Assets({ slug }: { slug: string }) {
                 {formats.map((f) => <option key={f.id} value={f.id}>{f.nom}</option>)}
               </select>
             )}
-            <input ref={input} type="file" multiple accept={onglet === "son" ? "audio/*" : onglet === "video" ? "video/*" : "image/*"} className="sr-only" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
+            <input ref={input} type="file" multiple accept={onglet === "son" ? "audio/*" : type === "video" ? "video/*" : "image/*"} className="sr-only" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
             {onglet === "son" && (lien === null
               ? <button type="button" onClick={() => setLien("")} className={btn}><Link2 className="size-3.5" aria-hidden /> Depuis un lien</button>
               : <form onSubmit={(e) => { e.preventDefault(); void duLien(); }} className="flex items-center gap-1">
@@ -230,7 +233,7 @@ export function Assets({ slug }: { slug: string }) {
           </div>
 
           <div className="flex items-center justify-between text-[12px] text-muted-foreground">
-            <span><span className="font-mono">{list.length}</span> {onglet === "son" ? "sons" : onglet === "video" ? "vidéos" : "images"}</span>
+            <span><span className="font-mono">{list.length}</span> {onglet === "son" ? "sons" : onglet === "broll" ? "plans" : onglet === "video" ? "vidéos" : "images"}</span>
             {(q || cat || avis || fmt) && <button type="button" onClick={() => { setQ(""); setCat(""); setAvis(""); setFmt(""); }} className="hover:text-foreground">Effacer les filtres</button>}
           </div>
 
@@ -239,7 +242,7 @@ export function Assets({ slug }: { slug: string }) {
             <Sons list={shown} urls={urls} usage={usage} cats={CATEGORIES.son} onRemove={remove} />
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {shown.map((a) => <Carte key={a.id} a={a} url={urls[a.id]} formats={formats} cats={CATEGORIES[a.type]} onRemove={() => void remove(a)} />)}
+              {shown.map((a) => <Carte key={a.id} a={a} url={urls[a.id]} formats={formats} cats={onglet === "broll" ? cats : CATEGORIES[a.type]} onRemove={() => void remove(a)} />)}
             </div>
           )}
           {list.length > nb && <button type="button" onClick={() => setNb((n) => n + 80)} className={cn(btn, "self-center")}>Voir plus · {list.length - nb}</button>}
@@ -301,6 +304,7 @@ function Carte({ a, url, formats, cats, onRemove }: { a: AdsAsset; url?: string;
         <FormatSelect value={null} formats={formats.filter((f) => !(a.formats ?? []).includes(f.id))} onChange={(v) => v && void adsAssetsStore.update(a.id, { formats: [...(a.formats ?? []), v] })} className="w-full" />
         <div className="flex items-center gap-2 font-mono text-[10.5px] text-faint">
           <span>{size(a.taille)}</span>
+          {metaOf(a).secondes != null && <span>{mmss(metaOf(a).secondes)}</span>}
           <span className="flex-1" />
           {url && <a href={url} download={a.nom} className="hover:text-foreground" aria-label="Télécharger"><Download className="size-3.5" /></a>}
           <button type="button" onClick={onRemove} className="opacity-0 transition-opacity duration-100 group-hover:opacity-100 hover:text-bad" aria-label="Supprimer"><Trash2 className="size-3.5" /></button>

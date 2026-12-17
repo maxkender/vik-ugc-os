@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ImageOff, Languages, LayoutGrid, Rows3, Search } from "lucide-react";
-import { Traduire } from "@/components/pubs/generator";
+import { useSearchParams } from "next/navigation";
+import { CartesCreas, Traduire } from "@/components/pubs/generator";
 import { field, since } from "@/components/dev/ui";
 import { useSigned } from "@/components/pubs/signed";
 import { adsAccountsStore, adsAdsStore, adsDailyStore, genCreasStore, syncRunsStore } from "@/lib/data";
@@ -59,7 +60,7 @@ function etape(i: { ad: AdsAd | null; gen: GenCrea | null; statut: string; verdi
   if (i.verdict === "Couper" || i.statut === "DISAPPROVED") return "non_perf";
   return /^(ACTIVE|PENDING_REVIEW|IN_PROCESS|WITH_ISSUES|PREAPPROVED)$/.test(i.statut) ? "en_test" : "arretee";
 }
-const ETAPES = [["", "Toutes"], ["non_validee", "Non validées"], ["validee", "Validées"], ["en_test", "En test"], ["non_perf", "Non performantes"], ["arretee", "Arrêtées"], ["jetee", "Jetées"]] as const;
+const ETAPES = [["non_validee", "À valider"], ["validee", "Gardées"], ["en_test", "En test"], ["non_perf", "Non performantes"], ["arretee", "Arrêtées"], ["jetee", "Jetées"], ["", "Toutes"]] as const;
 export const ORIGINE_NOM: Record<string, string> = { nouveau: "Nouvelle", idee: "Depuis une idée", format: "Depuis un type", exemple: "Recréée", fidele: "Copie fidèle", iterer: "Itération", traduire: "Traduction" };
 /** Statut d'une créa du générateur qui n'est pas (encore) chez Meta. */
 const GEN_STATUT: Record<string, string> = { gardee: "PAS_LANCEE", rendu: "A_VALIDER", en_attente: "EN_RENDU", jetee: "JETEE", erreur: "ERREUR_RENDU" };
@@ -114,7 +115,9 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
   const choisir = (v: "grille" | "lignes") => { setVue(v); localStorage.setItem("os-creas-vue", v); };
   const [mode, setMode] = useState<"toutes" | "importees">("toutes");
   const [q, setQ] = useState("");
-  const [grp, setGrp] = useState("");
+  // L'étape choisie (lien « Voir dans Créas » : ?etape=…) ; sans choix, on ouvre sur À valider s'il y en a.
+  const params = useSearchParams();
+  const [grpChoisi, setGrp] = useState<string | null>(() => params.get("etape"));
   const [verd, setVerd] = useState("");
   const [orig, setOrig] = useState("");
   const [traduire, setTraduire] = useState<GenCrea | null>(null);
@@ -187,6 +190,7 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
   }), [items]);
 
   const base = useMemo(() => (origines ? items.filter((i) => origines.includes(i.gen?.origine ?? "format")) : items), [items, origines]);
+  const grp = grpChoisi ?? (base.some((i) => etape(i) === "non_validee") ? "non_validee" : "");
   const shown = useMemo(() => {
     const mots = q.trim().toLowerCase();
     const list = items.filter((i) => (!grp || etape(i) === grp) && (!orig || (i.gen?.origine ?? (i.gen ? "format" : "")) === orig) && (!origines || origines.includes(i.gen?.origine ?? "format")) && (!verd || i.verdict === verd) && (!camp || i.campagne === camp) && (!fmt || i.format === fmt) && (!lang || i.langue === lang) && (!depense || i.s.spend > 0)
@@ -294,7 +298,9 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
 
       {!shown.length && <p className="text-[13px] text-muted-foreground">Aucune créa.</p>}
 
-      {vue === "grille" ? (
+      {grp === "non_validee" ? (
+        <CartesCreas creas={shown.map((i) => i.gen).filter((g): g is GenCrea => Boolean(g)).sort((a, b) => b.created_at.localeCompare(a.created_at))} />
+      ) : vue === "grille" ? (
         <div className="grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {visible.map((i) => {
             const st = STATUTS[i.statut] ?? [i.statut, "bg-muted text-muted-foreground"];

@@ -63,7 +63,7 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
   const aValider = creas.filter((c) => c.statut === "rendu" || c.statut === "en_attente" || c.statut === "erreur");
   const gardees = creas.filter((c) => c.statut === "gardee");
   const enCours = creas.filter((c) => c.statut === "en_attente").length;
-  const voirCreas = () => router.replace(`/pubs?app=${slug}&onglet=creas`, { scroll: false });
+  const voirCreas = () => router.replace(`/pubs?app=${slug}&onglet=creas&etape=non_validee`, { scroll: false });
 
   async function run(action: string, extra: object = {}, label?: string) {
     setBusy(action);
@@ -106,16 +106,14 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
         <div className="mt-2"><ConsignesMonteur /></div>
       </Bloc>
 
-      <Bloc n={2} titre="À valider" compte={aValider.length} droite={
-        <span className="flex items-center gap-2 text-[12px] text-muted-foreground">
-          {enCours > 0 && <><Loader2 className="size-3.5 animate-spin" aria-hidden /> {enCours} en montage <button type="button" disabled={busy !== null} onClick={() => void run("rendre")} className={cn(btn, "h-7 px-2 text-[12px]")}><RefreshCw className="size-3" aria-hidden /> Relancer</button></>}
-          <button type="button" onClick={voirCreas} className={cn(btn, "h-7 px-2 text-[12px]")}>Gardées · <span className="font-mono">{gardees.length}</span> → Créas</button>
-        </span>
-      }>
-        {!aValider.length
-          ? <p className="rounded-xl border border-dashed border-line py-10 text-center text-[13px] text-muted-foreground">Rien à valider. Crée des vidéos au-dessus.</p>
-          : <Grid creas={aValider} formats={formats} assets={assets} onAction={(action, id, raison) => void run(action, { id, raison })} />}
-      </Bloc>
+      {/* Les vidéos faites ne restent pas ici : elles sont toutes dans Créas (un seul endroit, filtré par étape). */}
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 text-[13px]">
+        {enCours > 0 && <span className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="size-3.5 animate-spin" aria-hidden /><span className="font-mono">{enCours}</span> en montage</span>}
+        <span className="text-muted-foreground"><span className="font-mono text-foreground">{aValider.length - enCours}</span> à valider · <span className="font-mono text-foreground">{gardees.length}</span> gardées</span>
+        <span className="flex-1" />
+        {enCours > 0 && <button type="button" disabled={busy !== null} onClick={() => void run("rendre")} className={cn(btn, "h-8 px-2 text-[12px]")}><RefreshCw className="size-3" aria-hidden /> Relancer le montage</button>}
+        <button type="button" onClick={voirCreas} className={cn(btnMain, "h-8 px-3 text-[12.5px]")}>Voir dans Créas</button>
+      </div>
 
       <Sources slug={slug} langue={langue} hooks={hooks} assets={assets} busy={busy} run={run} />
     </div>
@@ -533,6 +531,19 @@ function MonteurInfo({ crea }: { crea: GenCrea }) {
       )}
     </div>
   );
+}
+
+/** Les cartes vidéo des créas du générateur (À valider) : lecture, Garder, modifier, itérer, traduire, jeter. Utilisé dans Créas. */
+export function CartesCreas({ creas }: { creas: GenCrea[] }) {
+  const formats = useFormats().filter((f) => f.recette);
+  const assets = useRows(adsAssetsStore);
+  async function agir(action: "garder" | "jeter", id: string, raison?: string) {
+    const res = (await post({ action, id, raison })) as { error?: string };
+    if (res.error) return void toast.error(res.error);
+    if (action === "garder") toast.success("Gardée");
+    void genCreasStore.load();
+  }
+  return <Grid creas={creas} formats={formats} assets={assets} onAction={(a, id, raison) => void agir(a, id, raison)} />;
 }
 
 function Grid({ creas, formats, assets, onAction }: { creas: GenCrea[]; formats: AdsFormat[]; assets: AdsAsset[]; onAction: (action: "garder" | "jeter", id: string, raison?: string) => void }) {

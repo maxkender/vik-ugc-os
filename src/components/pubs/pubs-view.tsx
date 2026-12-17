@@ -30,7 +30,7 @@ const BUCKET = "creas";
 const LANGUES: Record<string, string> = { en: "Anglais", fr: "Français", es: "Espagnol", de: "Allemand", it: "Italien", pt: "Portugais", nl: "Néerlandais", pl: "Polonais", tr: "Turc", ja: "Japonais", ko: "Coréen" };
 const chip = (on: boolean) => cn("h-7 rounded-md border px-2 text-[12px] font-medium transition-colors duration-100", on ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground");
 const PERIODS = [7, 14, 30, 90, 180, 365] as const;
-const TABS = [["creas", "Toutes les créas"], ["pilotage", "Pilotage"], ["campagnes", "Campagnes"], ["resultats", "Résultats"], ["bibliotheque", "Bibliothèque"], ["photos", "Photos"], ["createurs", "Créateurs"], ["tests", "Tests"], ["generateur", "Générateur"]] as const;
+const TABS = [["creas", "Créas"], ["pilotage", "Pilotage"], ["campagnes", "Campagnes"], ["resultats", "Résultats"], ["bibliotheque", "Bibliothèque"], ["photos", "Photos"], ["createurs", "Créateurs"], ["tests", "Tests"], ["generateur", "Générateur"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 type Sum = { spend: number; impressions: number; clicks: number; installs: number; essais: number; achats: number; revenus: number };
