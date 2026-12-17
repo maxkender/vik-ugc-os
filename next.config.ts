@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Version de l'OS dans la page, comparée à celle en ligne (voir NouvelleVersion).
+  env: { NEXT_PUBLIC_VERSION: process.env.VERCEL_GIT_COMMIT_SHA ?? "dev" },
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {

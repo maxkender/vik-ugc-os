@@ -2,6 +2,7 @@ import { Logo } from "@/components/logo";
 import { AppShell } from "@/components/app/shell";
 import { Dialogues } from "@/components/app/dialogues";
 import { SessionProvider } from "@/components/session-provider";
+import { NouvelleVersion } from "@/components/app/nouvelle-version";
 
 function Loading() {
   return (
@@ -15,7 +16,7 @@ function Loading() {
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <SessionProvider fallback={<Loading />}>
-      <AppShell extra={<Dialogues />}>{children}</AppShell>
+      <AppShell extra={<><Dialogues /><NouvelleVersion /></>}>{children}</AppShell>
     </SessionProvider>
   );
 }

@@ -199,3 +199,6 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Copie fidèle, écran verrouillé : un plan copié peut être refait en vrai écran verrouillé (`ecran: "lockscreen"` : heure, date,
   widget « Mot\nDéfinition ») sur un nouveau tableau, au lieu de l'image nue avec un petit texte. Bouton « Écran verrouillé » dans l'éditeur.
   Le monteur doit l'utiliser dès qu'il change le fond d'un plan d'écran verrouillé, et ne change que ce qui est demandé (apparence des plans gardée).
+- Page périmée : une page ouverte avant une mise en ligne gardait l'ancien code (bugs déjà corrigés, aperçu faux).
+  `NouvelleVersion` compare la version de la page à `/api/version` (commit Vercel) chaque minute et au retour sur l'onglet :
+  rechargement automatique si aucune fenêtre d'édition n'est ouverte, sinon bouton « Recharger ».
