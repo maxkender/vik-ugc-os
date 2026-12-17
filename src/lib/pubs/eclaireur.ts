@@ -112,7 +112,7 @@ export async function analyser(db: SupabaseClient, id: string) {
   try {
     await analyserUne(db, id);
   } catch (e) {
-    await db.from("ads_eclaireur").update({ statut: "erreur", erreur: (e as Error).message.slice(0, 300), updated_at: new Date().toISOString() }).eq("id", id);
+    await db.from("ads_eclaireur").update({ statut: "erreur", erreur: (e as Error).message.slice(0, 300), updated_at: new Date().toISOString() }).eq("id", id).eq("statut", "en_analyse");
   }
 }
 
@@ -196,7 +196,7 @@ Réponds en JSON, tout en français :
       note: Math.max(1, Math.min(10, Math.round(Number(o.note) || 1))), apps: (Array.isArray(o.apps) ? o.apps : []).map(String).filter((s) => slugs.has(s)),
       accroches: (Array.isArray(o.accroches) ? o.accroches : []).map(String).slice(0, 5), recette: clean(o.recette),
     };
-    await db.from("ads_eclaireur").update({ statut: fiche.nouveau ? "nouveau" : "connu", fiche, erreur: null, updated_at: new Date().toISOString() }).eq("id", id);
+    await db.from("ads_eclaireur").update({ statut: fiche.nouveau ? "nouveau" : "connu", fiche, erreur: null, updated_at: new Date().toISOString() }).eq("id", id).eq("statut", "en_analyse");
   } finally {
     if (gemFile) await fetch(`${FILES}/v1beta/${gemFile.name}`, { method: "DELETE", headers: { "x-goog-api-key": key } }).catch(() => {});
   }
