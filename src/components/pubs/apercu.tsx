@@ -77,7 +77,7 @@ export function Apercu({ id, brouillon, onDonnees, cible }: { id: string; brouil
     if (!base) return null;
     const p = appliquer(base.props, base.idx, brouillon);
     // Copie fidèle : les fonds du montage sont des références (« orig », « rec:id »…), remplacées ici par leurs liens.
-    const plans = appliquerMontage(p.plans, brouillon.montage, base.sources).map((x) => {
+    const plans = appliquerMontage(p.plans, brouillon.montage, base.sources).map((x) => (x.vignette && base.liens[x.vignette] ? { ...x, vignette: base.liens[x.vignette] } : x)).map((x) => {
       if (x.fond.type === "couleur" || (x.style !== "copie" && !/^(orig|rec:|asset:)/.test(x.fond.url))) return x;
       const u = base.liens[x.fond.url] ?? (/^https?:/.test(x.fond.url) ? x.fond.url : null);
       return { ...x, fond: u ? { ...x.fond, url: u } : { type: "couleur" as const, couleur: "#000" } };

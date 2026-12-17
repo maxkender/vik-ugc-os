@@ -65,7 +65,7 @@ function Widget({ o, label, w, h, k, zoom }: { o: Oeuvre; label: string; w: numb
 
 /**
  * Écran d'accueil réel : la capture d'un vrai iPhone (icônes, barre d'état, fond d'écran tels quels), calée en haut.
- * Seul l'intérieur du widget change : le tableau (fondu, léger zoom) et ses textes, dans la police du vrai widget.
+ * Seul l'intérieur du widget change, en coupe sèche : le tableau et ses textes, dans la police du vrai widget.
  */
 function HomeScreenReel({ plaque, frames, oeuvres, label }: { plaque: Plaque; frames: number; oeuvres: Oeuvre[]; label: string }) {
   const frame = useCurrentFrame();
@@ -76,9 +76,8 @@ function HomeScreenReel({ plaque, frames, oeuvres, label }: { plaque: Plaque; fr
   const per = Math.max(1, frames / Math.max(1, oeuvres.length));
   const idx = Math.min(oeuvres.length - 1, Math.floor(frame / per));
   const local = frame - idx * per;
-  const FONDU = 8;
-  const a = idx === 0 ? 1 : interpolate(local, [0, FONDU], [0, 1], { extrapolateRight: "clamp" });
-  const zoomOf = (l: number) => interpolate(l, [0, per + FONDU], [1.0, 1.06], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const a = 1;
+  const zoomOf = (_l: number) => 1;
   const layer = (o: Oeuvre, l: number, opacity: number, key: string) => (
     <div key={key} style={{ position: "absolute", inset: 0, opacity }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: w, height: hImg, overflow: "hidden" }}>
@@ -96,7 +95,6 @@ function HomeScreenReel({ plaque, frames, oeuvres, label }: { plaque: Plaque; fr
     <AbsoluteFill style={{ backgroundColor: "#000", overflow: "hidden" }}>
       <Img src={plaque.url} style={{ position: "absolute", left: 0, top: 0, width, height: plaque.h * s }} />
       <div style={{ position: "absolute", left: x0 * s, top: y0 * s, width: w, height: hImg + hTxt, borderRadius: r, overflow: "hidden", background: "#fff" }}>
-        {idx > 0 && oeuvres[idx - 1] && layer(oeuvres[idx - 1], local + per, 1, "prev")}
         {oeuvres[idx] && layer(oeuvres[idx], local, a, "cur")}
       </div>
     </AbsoluteFill>

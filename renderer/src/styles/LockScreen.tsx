@@ -1,4 +1,4 @@
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Img, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
 import type { Anim, Fond, Oeuvre } from "../../../src/lib/gen/recipe";
 import { Background } from "./Background";
 
@@ -23,7 +23,7 @@ function Camera({ size }: { size: number }) {
  * Style « écran de verrouillage iPhone » : la date du jour, l'heure en grand, et un widget
  * avec un mot en gras et sa définition courte. Le fond (un tableau) zoome lentement.
  */
-export function LockScreen({ fond, anim, frames, date, heure, mot, definition, oeuvres }: { fond: Fond; anim: Anim; frames: number; date: string; heure: string; mot: string; definition: string; oeuvres?: Oeuvre[] }) {
+export function LockScreen({ fond, anim, frames, date, heure, mot, definition, oeuvres, vignette }: { fond: Fond; anim: Anim; frames: number; date: string; heure: string; mot: string; definition: string; oeuvres?: Oeuvre[]; vignette?: string }) {
   const frame = useCurrentFrame();
   // Défilé : toutes les ~1,1 s l'heure avance d'une heure et le widget (et le fond) passe au chef-d'œuvre suivant.
   const n = oeuvres?.length ?? 0;
@@ -33,7 +33,7 @@ export function LockScreen({ fond, anim, frames, date, heure, mot, definition, o
   const { width, height } = useVideoConfig();
   const k = width / 1080;
   const top = height > 1500 ? 1 : 0.55; // en 1:1 et 4:5, tout remonte
-  const widgetIn = n ? 1 : interpolate(frame, [6, 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const widgetIn = n || vignette ? 1 : interpolate(frame, [6, 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const def = definition.length > 90 ? `${definition.slice(0, 88).replace(/\s+\S*$/, "")}…` : definition;
   const ui = { fontFamily: "Inter, sans-serif", color: "#fff", textShadow: shadow } as const;
   return (
@@ -54,13 +54,25 @@ export function LockScreen({ fond, anim, frames, date, heure, mot, definition, o
       {/* Widget : le mot du jour */}
       <div
         style={{
-          position: "absolute", top: 560 * k * top, left: 92 * k, width: 600 * k, padding: `${24 * k}px ${30 * k}px`, borderRadius: 34 * k,
+          position: "absolute", top: 560 * k * top, left: 92 * k, width: (vignette ? 760 : 600) * k, padding: `${24 * k}px ${30 * k}px`, borderRadius: 34 * k,
           background: "rgba(30,30,34,0.34)", backdropFilter: `blur(${30 * k}px) saturate(1.4)`, WebkitBackdropFilter: `blur(${30 * k}px) saturate(1.4)`, border: `${1.5 * k}px solid rgba(255,255,255,0.16)`,
           opacity: widgetIn, transform: `translateY(${(1 - widgetIn) * 14 * k}px)`,
         }}
       >
-        <div style={{ ...ui, textShadow: "none", fontSize: 46 * k, fontWeight: 700, lineHeight: 1.1 }}>{mot}</div>
-        <div style={{ ...ui, textShadow: "none", fontSize: 32 * k, fontWeight: 500, lineHeight: 1.28, marginTop: 8 * k, opacity: 0.95 }}>{def}</div>
+        {vignette ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 26 * k }}>
+            <Img src={vignette} style={{ width: 150 * k, height: 150 * k, objectFit: "cover", borderRadius: 20 * k, flexShrink: 0 }} />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ ...ui, textShadow: "none", fontSize: 42 * k, fontWeight: 700, lineHeight: 1.12 }}>{mot}</div>
+              <div style={{ ...ui, textShadow: "none", fontSize: 30 * k, fontWeight: 500, lineHeight: 1.28, marginTop: 8 * k, opacity: 0.9 }}>{def}</div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div style={{ ...ui, textShadow: "none", fontSize: 46 * k, fontWeight: 700, lineHeight: 1.1 }}>{mot}</div>
+            <div style={{ ...ui, textShadow: "none", fontSize: 32 * k, fontWeight: 500, lineHeight: 1.28, marginTop: 8 * k, opacity: 0.95 }}>{def}</div>
+          </>
+        )}
       </div>
       {/* Lampe, appareil photo et barre du bas */}
       {height > 1500 && (

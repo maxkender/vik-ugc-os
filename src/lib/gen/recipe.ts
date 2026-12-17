@@ -23,6 +23,7 @@ export type Plan = {
   /** Explainer illustré : les scènes et les mots de la voix-off. */ scenes?: Scene[]; mots?: Mot[];
   /** Statique : tout est affiché dès la 1re image. */ statique?: boolean;
   style: Style; fond: Fond; duree: number; anim: Anim; textes: Record<string, string>;
+  /** Écran verrouillé : l'image affichée dans le widget (le tableau du jour). */ vignette?: string;
   /** Écran d'accueil : les œuvres du widget, une par jour, le nom des jours, et l'app (nom, icône, titre du widget). */
   oeuvres?: Oeuvre[]; jours?: string[]; app?: { nom: string; icone: string | null; widget: string };
   /** Écran d'accueil réel : une capture de vrai iPhone ; seul l'intérieur du widget change (rectangle en px de la capture). */
@@ -45,7 +46,7 @@ export type Plan = {
 /** Une vidéo qu'on peut mettre dans un plan démo depuis l'éditeur : un enregistrement d'écran ou une démo filmée IRL. */
 export type SourceDemo = { id: string; kind: "ecran" | "irl"; nom: string; url: string; secondes: number | null };
 /** Le montage choisi à la main : la suite des plans, chacun repris d'un plan de base (index), avec ses réglages. */
-export type PlanMontage = { copie?: CopiePlan; /** Plan copié refait en écran de l'app (heure, date, widget) sur un nouveau fond, au lieu de l'image nue. */ ecran?: "lockscreen"; fond?: Fond; base: number; source?: string; duree?: number; debut?: number; vitesse?: number; texte?: string; y?: number; taille?: number; transition?: Transition };
+export type PlanMontage = { /** Écran verrouillé : l'image dans le widget (« asset:id »), le fond restant le même. */ vignette?: string; copie?: CopiePlan; /** Plan copié refait en écran de l'app (heure, date, widget) sur un nouveau fond, au lieu de l'image nue. */ ecran?: "lockscreen"; fond?: Fond; base: number; source?: string; duree?: number; debut?: number; vitesse?: number; texte?: string; y?: number; taille?: number; transition?: Transition };
 
 /** Applique le montage aux plans de base (même calcul dans l'aperçu du QG et au rendu final). */
 export function appliquerMontage(plans: Plan[], montage: PlanMontage[] | undefined, sources: SourceDemo[] = []): Plan[] {
@@ -60,7 +61,7 @@ export function appliquerMontage(plans: Plan[], montage: PlanMontage[] | undefin
     if (m.copie && m.ecran === "lockscreen") {
       // Écran verrouillé refait : notre tableau derrière, l'heure, la date et le widget (1re ligne = le mot, la suite = sa définition).
       const [mot = "", ...reste] = (m.texte ?? "").split("\n");
-      out.push({ style: "lockscreen", fond: m.fond ?? { type: "couleur", couleur: "#000" }, duree: Math.max(0.3, Math.min(60, m.duree ?? 2)), anim: "aucune", textes: { mot: mot.trim(), definition: reste.join(" ").trim() }, ...(m.transition ? { transition: m.transition } : {}) });
+      out.push({ style: "lockscreen", fond: m.fond ?? { type: "couleur", couleur: "#000" }, duree: Math.max(0.3, Math.min(60, m.duree ?? 2)), anim: "aucune", textes: { mot: mot.trim(), definition: reste.join(" ").trim() }, ...(m.vignette ? { vignette: m.vignette } : {}), ...(m.transition ? { transition: m.transition } : {}) });
       continue;
     }
     if (m.copie) {

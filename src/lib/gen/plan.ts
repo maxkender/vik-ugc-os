@@ -501,5 +501,14 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     // « #son » : même fichier que les plans gardés, mais servi à part au rendu (piste audio seule).
     if (fid?.son === "original" && fid.video && lien.get(fid.video)) musiqueFidele = `${lien.get(fid.video)}#son`;
   }
+  // Écran verrouillé : le tableau du widget (« asset:id ») en lien signé.
+  const vigIds = [...new Set(finaux.map((p) => p.vignette).filter((v): v is string => Boolean(v?.startsWith("asset:"))).map((v) => v.slice(6)))];
+  if (vigIds.length) {
+    const { data: rows } = await db.from("ads_assets").select("id, fichier").in("id", vigIds);
+    const paths = (rows ?? []).map((a) => a.fichier as string);
+    const { data: su } = paths.length ? await db.storage.from("creas").createSignedUrls(paths, 6 * 3600) : { data: [] };
+    const lien = new Map((rows ?? []).map((a, i) => [`asset:${a.id}`, su?.[i]?.signedUrl ?? ""]));
+    for (const p of finaux) if (p.vignette && lien.get(p.vignette)) { liens[p.vignette] = lien.get(p.vignette)!; p.vignette = lien.get(p.vignette); }
+  }
   return { nom: c.nom, base, sources, montage: montage ?? null, liens, props: { langue: c.langue, date: lockDate(c.langue), heure: needsApp || recipe.plans.some((p) => p.style === "montage") ? "9:41" : "06:00", musique: musiqueFidele ?? (c.musique ? urls.get(c.musique) ?? null : null), ...(musiqueFidele ? { musique_brute: true } : {}), voix: (ex ? exUrl.get(ex.voix) : null) || (voixUrl?.signedUrl ?? null), plans: finaux, texte: (c.props as { texte?: RenderProps["texte"] })?.texte }, idx: planIdx };
 }
