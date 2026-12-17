@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
+import { ChevronDown, Pause, Play } from "lucide-react";
 import { useSigned } from "@/components/pubs/signed";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { AdsAsset } from "@/lib/types";
@@ -107,6 +107,40 @@ export function ChoixMusique({ assets, cat, onCat, son, onSon }: { assets: AdsAs
         ))}
         {!liste.length && <li className="text-[12px] font-normal">Aucun morceau.</li>}
       </ul>
+    </div>
+  );
+}
+
+/** Consignes permanentes pour le monteur Claude : appliquées à chaque montage (ads_reglages « consignes_monteur »). */
+export function ConsignesMonteur() {
+  const [ouvert, setOuvert] = useState(false);
+  const [texte, setTexte] = useState<string | null>(null);
+  const [garde, setGarde] = useState("");
+  useEffect(() => {
+    void supabaseBrowser().from("ads_reglages").select("valeur").eq("cle", "consignes_monteur").maybeSingle().then(({ data }) => {
+      const t = ((data?.valeur as { texte?: string } | null)?.texte ?? "");
+      setTexte(t); setGarde(t);
+    });
+  }, []);
+  async function enregistrer() {
+    const t = (texte ?? "").trim().slice(0, 3000);
+    const { error } = await supabaseBrowser().from("ads_reglages").upsert({ cle: "consignes_monteur", valeur: { texte: t }, updated_at: new Date().toISOString() });
+    if (error) return void (await import("sonner")).toast.error(error.message);
+    setGarde(t);
+    (await import("sonner")).toast.success("Consignes enregistrées · Claude les suit à chaque montage");
+  }
+  const n = garde.split("\n").filter((l) => l.trim()).length;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <button type="button" onClick={() => setOuvert((o) => !o)} className="inline-flex items-center gap-1 self-start text-[12px] text-muted-foreground transition-colors duration-100 hover:text-foreground">
+        Consignes au monteur Claude{n ? ` · ${n} ligne${n > 1 ? "s" : ""}` : " · aucune"} <ChevronDown className={cn("size-3 transition-transform duration-100", ouvert && "rotate-180")} aria-hidden />
+      </button>
+      {ouvert && (
+        <div className="flex flex-col gap-1.5">
+          <textarea value={texte ?? ""} onChange={(e) => setTexte(e.target.value)} rows={4} placeholder={"Une consigne par ligne, suivie sur chaque créa. Ex. :\ntexte toujours en fond blanc, police Instagram classique\naccroche de 8 mots max, jamais de point final\ncoupes franches, pas de fondu"} className="min-h-24 w-full resize-y rounded-md border border-line bg-background px-2.5 py-2 text-[13px] field-sizing-content focus:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          <button type="button" disabled={texte === null || (texte ?? "").trim() === garde} onClick={() => void enregistrer()} className="h-8 self-end rounded-md bg-foreground px-3 text-[12.5px] font-medium text-background transition-opacity duration-100 disabled:opacity-40">Enregistrer</button>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import type { PlanMontage, Reglage as RecipeReglage } from "@/lib/gen/recipe";
+import { POLICES, type Police, type PlanMontage, type Reglage as RecipeReglage } from "@/lib/gen/recipe";
 import type { Brouillon, Donnees } from "./apercu";
 import { Timeline, montageDeBase } from "./timeline";
 
@@ -14,7 +14,7 @@ import { useMe } from "@/components/session-provider";
 import { lancerEnFond } from "@/components/app/en-fond";
 import { useFormats } from "@/components/pubs/library";
 import { useSigned } from "@/components/pubs/signed";
-import { ChoixMusique, ChoixReaction, type ChoixReactionVal } from "@/components/pubs/choix-serie";
+import { ChoixMusique, ChoixReaction, ConsignesMonteur, type ChoixReactionVal } from "@/components/pubs/choix-serie";
 import { adsAssetsStore, adsFormatsStore, adsImageCatsStore, adsVeilleStore, genCreasStore, genHooksStore } from "@/lib/data";
 import { LANGUES } from "@/lib/pubs/lang";
 import { newId, useRows } from "@/lib/store";
@@ -102,6 +102,7 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
             : mode === "iterer" ? <IterChoix gardees={gardees} onVoir={voirCreas} />
             : <Brief key={`${mode}-${idee?.id ?? ""}`} mode={mode} slug={slug} langue={langue} idee={mode === "nouveau" ? idee : undefined} />}
         </div>
+        <div className="mt-2"><ConsignesMonteur /></div>
       </Bloc>
 
       <Bloc n={2} titre="À valider" compte={aValider.length} droite={
@@ -535,7 +536,8 @@ function Grid({ creas, formats, assets, onAction }: { creas: GenCrea[]; formats:
 type Art = { slug: string; titre: string; artiste?: string; image: string };
 type Reglage = RecipeReglage;
 const DEMOS = [["ecran", "Screen recording"], ["filmee", "Démo IRL"]] as const;
-const STYLES_TEXTE = [["boite", "Boîte noire"], ["classique", "Blanc"], ["boite_blanche", "Boîte blanche"], ["contour", "Contour"]] as const;
+const STYLES_TEXTE = [["boite_blanche", "Fond blanc"], ["boite", "Fond noir"], ["classique", "Sans fond"], ["contour", "Contour"]] as const;
+const FAMILLES: Record<Police, string> = { classique: "Inter, sans-serif", moderne: "Oswald, sans-serif", fort: "'Archivo Black', sans-serif", machine: "'Courier Prime', monospace", editeur: "'Playfair Display', serif", neon: "Pacifico, cursive" };
 
 /** Édition à la main : accroche, musique, texte, œuvres et durées. Enregistrer relance le rendu. */
 function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: AdsFormat; assets: AdsAsset[]; onClose: () => void }) {
@@ -554,6 +556,9 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
   const [outroTexte, setOutroTexte] = useState(props.outro ? props.outro.texte ?? "" : "");
   const [outroSous, setOutroSous] = useState(props.outro ? props.outro.sous ?? "" : "");
   const [styleTexte, setStyleTexte] = useState<Reglage["style"]>(props.texte?.style);
+  const [police, setPolice] = useState<Reglage["police"]>(props.texte?.police);
+  const [interligne, setInterligne] = useState<number | undefined>(props.texte?.interligne);
+  const [lettres, setLettres] = useState<number | undefined>(props.texte?.lettres);
   const [demo, setDemo] = useState<string | undefined>(((crea.props ?? {}) as { demo?: string }).demo);
   const [apparition, setApparition] = useState<Reglage["apparition"]>(props.texte?.apparition ?? "tout");
   const [hautImage, setHautImage] = useState(props.texte?.image ?? 0.36);
@@ -606,11 +611,11 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
   const brouillon = useMemo<Brouillon>(() => ({
     accroche: crea.hook_texte ? { avant: crea.hook_texte, apres: accroche } : undefined,
     histoire: props.histoire ? { avant: props.histoire, apres: histoire } : undefined,
-    texte: { taille, ...(position ? { position } : {}), ...(styleTexte ? { style: styleTexte } : {}), ...(estHistoire ? { apparition, image: hautImage, rythme, accent } : {}) },
+    texte: { taille, ...(position ? { position } : {}), ...(styleTexte ? { style: styleTexte } : {}), ...(police ? { police } : {}), ...(interligne != null ? { interligne } : {}), ...(lettres != null ? { lettres } : {}), ...(estHistoire ? { apparition, image: hautImage, rythme, accent } : {}) },
     durees,
     points,
     ...(montage ? { montage } : {}),
-  }), [crea.hook_texte, accroche, props.histoire, histoire, taille, position, styleTexte, estHistoire, apparition, hautImage, rythme, accent, durees, points, montage]);
+  }), [crea.hook_texte, accroche, props.histoire, histoire, taille, position, styleTexte, police, interligne, lettres, estHistoire, apparition, hautImage, rythme, accent, durees, points, montage]);
   function move(k: number) { setOrdre((o) => { const n = [...o]; [n[k - 1], n[k]] = [n[k], n[k - 1]]; return n; }); }
   async function save() {
     const changes: Record<string, unknown> = {};
@@ -629,6 +634,8 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     else if (outroOn && (props.outro === false || outroTexte !== (props.outro ? props.outro.texte ?? "" : "") || outroSous !== (props.outro ? props.outro.sous ?? "" : ""))) changes.outro = { texte: outroTexte, sous: outroSous };
     if (demo && demo !== ((crea.props ?? {}) as { demo?: string }).demo) changes.demo = demo;
     if (styleTexte && styleTexte !== props.texte?.style) changes.texte = { ...((changes.texte as object | undefined) ?? {}), style: styleTexte };
+    const fin = { ...(police && police !== props.texte?.police ? { police } : {}), ...(interligne != null && interligne !== props.texte?.interligne ? { interligne } : {}), ...(lettres != null && lettres !== props.texte?.lettres ? { lettres } : {}) };
+    if (Object.keys(fin).length) changes.texte = { ...((changes.texte as object | undefined) ?? {}), ...fin };
     if (estHistoire) {
       const t: Reglage = {};
       if (apparition !== (props.texte?.apparition ?? "tout")) t.apparition = apparition;
@@ -685,6 +692,9 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
         </div>
         <div className="flex gap-1">{(["haut", "centre", "bas"] as const).map((p) => <button key={p} type="button" className={chip(position === p)} onClick={() => setPosition(position === p ? undefined : p)}>{p}</button>)}</div>
         <div className="flex flex-wrap gap-1">{STYLES_TEXTE.map(([v, l]) => <button key={v} type="button" className={chip((styleTexte ?? "boite") === v)} onClick={() => setStyleTexte(v)}>{l}</button>)}</div>
+        <div className="flex flex-wrap gap-1">{(Object.keys(POLICES) as Police[]).map((v) => <button key={v} type="button" style={{ fontFamily: FAMILLES[v] }} className={chip((police ?? "classique") === v)} onClick={() => setPolice(v)}>{POLICES[v]}</button>)}</div>
+        <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Interligne<input type="range" min={1} max={1.8} step={0.05} value={interligne ?? 1.28} onChange={(e) => setInterligne(Number(e.target.value))} className="flex-1 accent-foreground" /><span className="num w-9 text-right">{(interligne ?? 1.28).toFixed(2)}</span></label>
+        <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Lettres<input type="range" min={-0.05} max={0.2} step={0.01} value={lettres ?? 0} onChange={(e) => setLettres(Number(e.target.value))} className="flex-1 accent-foreground" /><span className="num w-9 text-right">{(lettres ?? 0).toFixed(2)}</span></label>
       </div>
       {estHistoire && (
         <div className="flex flex-col gap-1"><span className={label}>Histoire · mise en page</span>

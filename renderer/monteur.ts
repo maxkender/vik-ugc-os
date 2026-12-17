@@ -17,7 +17,7 @@ const CHANGEMENTS = `Les changements (fichier JSON pour « monter »), seulement
  "demo": "plein" | "main" | "coupes" | "zoom" | "filmee" | "ecran",
  "remplacer_oeuvres": [numéros], "retirer_oeuvres": [numéros], "ordre_oeuvres": [ordre complet],
  "durees": {"index du plan de la recette": secondes 1 à 15},
- "texte": {"taille": 0.6 à 1.6, "position": "haut"|"centre"|"bas", "style": "boite"|"classique"|"boite_blanche"|"contour", "apparition": "tout"|"progressif", "accent": "#rrggbb"},
+ "texte": {"taille": 0.6 à 1.6, "position": "haut"|"centre"|"bas", "style": "boite"|"classique"|"boite_blanche"|"contour", "apparition": "tout"|"progressif", "accent": "#rrggbb", "police": "classique" (Instagram, par défaut) | "moderne" | "fort" | "machine" | "editeur" | "neon", "interligne": 1 à 1.8, "lettres": -0.05 à 0.2},
  "histoire": paragraphes séparés par \\n, mots clés entre *astérisques*, "pseudo": pseudo du tweet,
  "points": [3 phrases courtes de la démo], "outro": {"texte": ..., "sous": ...} ou false,
  "voix": {"texte": ...} (seulement si la créa a déjà une voix-off) ou null,
@@ -42,6 +42,7 @@ Ce qui fait une bonne pub :
 - Le plan montre ce que dit le texte. La démo de l'app arrive tôt et montre la vraie valeur.
 - Rythme serré : pas de plan mou, 8 à 25 s au total sauf histoire. Transitions sobres (coupe surtout), jamais gadget.
 - Tout est dans la langue de la créa. Pas d'emoji. L'outro avec l'app reste à la fin.
+- Les « consignes_permanentes » de Max s'appliquent à CHAQUE créa (police, fond du texte, longueur, rythme…) : vérifie-les et mets-les en œuvre à chaque tour.
 - Une demande de Max ou d'Adrien (« demande ») passe avant tout : fais exactement ce qu'elle dit, dès ce tour. Si c'est impossible avec ces outils, ne change rien et dis-le dans conclure.
 - Respecte le type de créa. Tiens compte des leçons : ne refais pas ce qui a été jeté, inspire-toi de ce qui a été gardé.
 - Le contrôle Gemini (« controle_gemini ») signale des défauts possibles : vérifie-les sur les images.

@@ -116,6 +116,8 @@ export async function contexte(db: SupabaseClient, id: string) {
   ]);
   // Images utilisables comme fond d'un plan copié (« asset:<id> ») : les tableaux de l'app.
   const { data: images } = props.fidele ? await db.from("ads_assets").select("id, nom, tags").eq("type", "image").contains("tags", ["tableau"]).or(`app_slug.eq.${c.app_slug},app_slug.is.null`).limit(80) : { data: [] };
+  const { data: reg } = await db.from("ads_reglages").select("valeur").eq("cle", "consignes_monteur").maybeSingle();
+  const consignes = ((reg?.valeur as { texte?: string } | null)?.texte ?? "").trim();
   const recipe = fmt?.recette as Recipe | undefined;
   const rp = await renderProps(db, id).catch((e: unknown) => ({ erreur: e instanceof Error ? e.message : String(e) }));
   const ok = "base" in rp ? rp : null;
@@ -125,6 +127,7 @@ export async function contexte(db: SupabaseClient, id: string) {
       type_de_crea: fmt ? { id: fmt.id, nom: fmt.nom, description: (fmt as { description?: string }).description ?? null } : c.format_id,
       demande: props.monteur?.demande ?? null,
     },
+    consignes_permanentes: consignes || null,
     textes: {
       accroche: c.hook_texte, histoire: props.histoire ?? null, pseudo: props.pseudo ?? null, points: props.points ?? null,
       outro: props.outro ?? "par défaut", voix_off: props.voix?.texte ?? null, reglage_texte: props.texte ?? null,

@@ -54,7 +54,7 @@ function PlanView({ plan, props, first, start, suivante }: { plan: Plan; props: 
   // Taille du texte choisie pour ce plan dans l'éditeur, sinon celle de toute la créa.
   const rg = plan.texte_taille != null ? { ...(props.texte ?? {}), taille: plan.texte_taille } : props.texte;
   return (
-    <PlanCtx.Provider value={{ y: plan.texte_y, vitesse: plan.vitesse ?? 1 }}>
+    <PlanCtx.Provider value={{ y: plan.texte_y, vitesse: plan.vitesse ?? 1, police: props.texte?.police, interligne: props.texte?.interligne, lettres: props.texte?.lettres }}>
     <AbsoluteFill style={{ ...style, overflow: "hidden" }}>
       {plan.style === "centered_text" && <CenteredText fond={plan.fond} anim={plan.anim} frames={frames} texte={plan.textes.texte ?? ""} reglage={rg} />}
       {plan.style === "lockscreen" && <LockScreen fond={plan.fond} anim={plan.anim} frames={frames} date={props.date} heure={props.heure} mot={plan.textes.mot ?? ""} definition={plan.textes.definition ?? ""} oeuvres={plan.oeuvres} />}

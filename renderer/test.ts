@@ -74,6 +74,12 @@ const CAS: Record<string, RenderProps> = {
     { style: "copie", fond: { type: "image", url: u("tableau1.jpg") }, duree: 1.5, anim: "aucune", textes: { texte: "L'alternative pour celles et ceux qui réfléchissent vite." }, copie: { masques: [{ x0: 0.1, y0: 0.32, x1: 0.9, y1: 0.4, couleur: "flou" }], cadre: { x0: 0.1, y0: 0.32, x1: 0.9, y1: 0.4 }, style: "boite_blanche" } },
     { style: "copie", fond: { type: "video", url: u("ecran.mp4") }, duree: 2, anim: "aucune", debut: 3, textes: { texte: "Choisis une œuvre. Apprends vite avec Artura" }, copie: { masques: [], cadre: { x0: 0.1, y0: 0.7, x1: 0.9, y1: 0.8 }, style: "boite_noire" } },
   ] },
+  polices: { ...base, texte: { police: "moderne", interligne: 1.5, lettres: 0.05, style: "boite_blanche", taille: 1.4, position: "centre" }, outro: false, plans: [
+    { style: "reaction", fond: { type: "video", url: u("reaction.mp4") }, duree: 2, anim: "aucune", textes: { texte: "J'ai remplacé TikTok par un chef-d'œuvre par jour" } },
+  ] },
+  neon: { ...base, texte: { police: "neon", style: "classique", taille: 1.5, position: "centre" }, plans: [
+    { style: "reaction", fond: { type: "video", url: u("reaction.mp4") }, duree: 2, anim: "aucune", textes: { texte: "POV : tu deviens incollable en art" } },
+  ] },
   homescreen: { ...base, plans: [{ style: "homescreen", fond: { type: "image", url: u("tableau2.jpg") }, duree: 4, anim: "aucune", textes: {}, oeuvres, jours: ["L", "M", "M", "J"], app }] },
 };
 

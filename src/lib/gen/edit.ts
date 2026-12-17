@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callGemini } from "@/lib/assistant/gemini";
 import { drawArtworks, renderProps } from "@/lib/gen/plan";
-import type { PlanMontage, Recipe, Reglage } from "@/lib/gen/recipe";
+import { POLICES, type Police, type PlanMontage, type Recipe, type Reglage } from "@/lib/gen/recipe";
 
 type Art = { slug: string; titre: string; artiste: string; annee: string; texte: string; image: string };
 export type Changes = {
@@ -63,7 +63,7 @@ Réponds en JSON avec seulement les champs à changer :
  "retirer_oeuvres": [numéros à enlever],
  "ordre_oeuvres": [nouvel ordre complet des numéros],
  "durees": {"index du plan": secondes entre 1 et 15},
- "texte": {"taille": coefficient entre 0.6 et 1.6, "position": "haut"|"centre"|"bas", "style": "boite" (boîte noire Instagram) | "classique" (blanc simple) | "boite_blanche" | "contour"},
+ "texte": {"taille": coefficient entre 0.6 et 1.6, "position": "haut"|"centre"|"bas", "style": "boite" (boîte noire Instagram) | "classique" (blanc simple) | "boite_blanche" | "contour", "police": "classique"|"moderne"|"fort"|"machine"|"editeur"|"neon", "interligne": 1 à 1.8, "lettres": -0.05 à 0.2},
  "histoire": nouveau texte d'histoire (paragraphes séparés par \n, mots clés entre *astérisques*), "pseudo": nouveau pseudo du tweet,
  "points": [3 phrases courtes de la démo], "outro": {"texte": phrase de fin, "sous": petit bouton} ou false pour l'enlever,
  "voix": {"texte": nouveau texte de voix-off} (seulement si la créa a déjà une voix-off), ou null pour l'enlever,
@@ -116,6 +116,10 @@ async function applyChanges(db: SupabaseClient, c: Record<string, unknown> & { i
     if (ch.texte.apparition === "tout" || ch.texte.apparition === "progressif") t.apparition = ch.texte.apparition;
     if (ch.texte.image != null && Number.isFinite(Number(ch.texte.image))) t.image = Math.min(0.6, Math.max(0.2, Number(ch.texte.image)));
     if (ch.texte.rythme != null && Number.isFinite(Number(ch.texte.rythme))) t.rythme = Math.min(6, Math.max(0.5, Number(ch.texte.rythme)));
+    if (typeof ch.texte.police === "string" && ch.texte.police in POLICES) t.police = ch.texte.police as Police;
+    if (ch.texte.interligne != null && Number.isFinite(Number(ch.texte.interligne))) t.interligne = Math.min(1.8, Math.max(1, Number(ch.texte.interligne)));
+    if (ch.texte.lettres != null && Number.isFinite(Number(ch.texte.lettres))) t.lettres = Math.min(0.2, Math.max(-0.05, Number(ch.texte.lettres)));
+    if (ch.texte.style && ["boite", "classique", "boite_blanche", "contour"].includes(ch.texte.style)) t.style = ch.texte.style;
     if (typeof ch.texte.accent === "string" && /^#[0-9a-f]{6}$/i.test(ch.texte.accent)) t.accent = ch.texte.accent;
     next.texte = t;
   }

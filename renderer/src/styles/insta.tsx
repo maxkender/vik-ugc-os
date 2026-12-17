@@ -1,6 +1,6 @@
 import { AbsoluteFill } from "remotion";
 import { createContext, useContext, type CSSProperties, type ReactNode } from "react";
-import type { TexteStyle } from "../../../src/lib/gen/recipe";
+import type { Police, TexteStyle } from "../../../src/lib/gen/recipe";
 
 /**
  * Zones sûres Reels / TikTok (en px sur 1080 × 1920) : en haut les onglets, en bas la légende et la musique,
@@ -16,8 +16,23 @@ const fix = (t: string) => t.replace(/ (h|%|\?|!|:|;|»)(?=\s|$)/g, "\u00a0$1").
  * Le texte comme posé dans l'éditeur de stories Instagram : police « Classique », centrée,
  * dans une boîte noire arrondie (le plus courant chez GenK), en blanc simple, en boîte blanche, ou avec contour.
  */
+/** Les polices des stories Instagram, avec leurs équivalents libres. Gras : celui de la police pour les styles en gras. */
+const POLICE: Record<Police, { famille: string; poids: number; gras: number; css?: CSSProperties; lettres: number }> = {
+  classique: { famille: "Inter, -apple-system, Helvetica, sans-serif", poids: 500, gras: 800, lettres: -0.01 },
+  moderne: { famille: "Oswald, Inter, sans-serif", poids: 500, gras: 700, css: { textTransform: "uppercase" }, lettres: 0.02 },
+  fort: { famille: "'Archivo Black', Inter, sans-serif", poids: 400, gras: 400, css: { fontStyle: "italic", textTransform: "uppercase" }, lettres: -0.01 },
+  machine: { famille: "'Courier Prime', Courier, monospace", poids: 400, gras: 700, lettres: 0 },
+  editeur: { famille: "'Playfair Display', Georgia, serif", poids: 500, gras: 700, lettres: 0 },
+  neon: { famille: "Pacifico, cursive", poids: 400, gras: 400, lettres: 0 },
+};
+
 export function InstaText({ texte, size, variante = "boite", style }: { texte: string; size: number; variante?: TexteStyle; style?: CSSProperties }) {
-  const base: CSSProperties = { fontFamily: "Inter, -apple-system, Helvetica, sans-serif", fontWeight: 500, fontSize: size, lineHeight: 1.28, textAlign: "center", letterSpacing: -0.01 * size, whiteSpace: "pre-line", ...style };
+  const ctx = useContext(PlanCtx);
+  const p = POLICE[ctx.police ?? "classique"] ?? POLICE.classique;
+  const base: CSSProperties = { fontFamily: p.famille, fontWeight: p.poids, fontSize: size, lineHeight: ctx.interligne ?? (ctx.police === "neon" ? 1.45 : 1.28), textAlign: "center", letterSpacing: (ctx.lettres ?? p.lettres) * size, whiteSpace: "pre-line", ...p.css, ...style };
+  if (ctx.police === "neon" && variante !== "boite" && variante !== "boite_blanche") {
+    return <span style={{ ...base, color: "#fff", textShadow: `0 0 ${size * 0.12}px #ff4fd8, 0 0 ${size * 0.3}px #ff4fd8, 0 0 ${size * 0.6}px rgba(255,79,216,0.6)` }}>{fix(texte)}</span>;
+  }
   const t = fix(texte);
   if (variante === "boite" || variante === "boite_blanche") {
     const dark = variante === "boite";
@@ -26,16 +41,16 @@ export function InstaText({ texte, size, variante = "boite", style }: { texte: s
     );
   }
   if (variante === "contour") {
-    return <span style={{ ...base, fontWeight: 700, color: "#fff", WebkitTextStroke: `${size * 0.05}px #000`, paintOrder: "stroke fill", textShadow: `0 ${size * 0.04}px ${size * 0.12}px rgba(0,0,0,0.5)` }}>{t}</span>;
+    return <span style={{ ...base, fontWeight: Math.max(p.poids, Math.min(700, p.gras)), color: "#fff", WebkitTextStroke: `${size * 0.05}px #000`, paintOrder: "stroke fill", textShadow: `0 ${size * 0.04}px ${size * 0.12}px rgba(0,0,0,0.5)` }}>{t}</span>;
   }
   // Texte TikTok classique : blanc, gras, vrai contour noir épais (8 ombres autour de chaque lettre) et halo sombre.
   const w = Math.max(2, size * 0.055);
   const contour = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]].map(([x, y]) => `${x * w}px ${y * w}px 0 #000`).join(", ");
-  return <span style={{ ...base, fontWeight: 800, color: "#fff", textShadow: `${contour}, 0 0 ${size * 0.25}px rgba(0,0,0,0.75)` }}>{t}</span>;
+  return <span style={{ ...base, fontWeight: p.gras, color: "#fff", textShadow: `${contour}, 0 0 ${size * 0.25}px rgba(0,0,0,0.75)` }}>{t}</span>;
 }
 
 /** Réglages du plan en cours, posés par l'éditeur de montage : hauteur du texte (0 à 1) et vitesse des vidéos. */
-export const PlanCtx = createContext<{ y?: number; vitesse: number }>({ vitesse: 1 });
+export const PlanCtx = createContext<{ y?: number; vitesse: number; police?: Police; interligne?: number; lettres?: number }>({ vitesse: 1 });
 export const useVitesse = () => useContext(PlanCtx).vitesse;
 
 /** Place le texte dans la zone sûre, en haut, au centre ou en bas (ou à la hauteur choisie dans l'éditeur). */

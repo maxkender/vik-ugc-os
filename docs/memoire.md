@@ -149,6 +149,11 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Modifs : un seul champ « Demander une modif… » sur chaque carte. Monteur branché → c'est lui (demande prioritaire, ajoutée
   s'il travaille déjà, possible pendant le rendu) ; sinon Gemini comme avant. La dernière note du monteur est visible sur la carte.
   Pour une copie fidèle, il peut changer les fonds (`asset:<id>` d'`images_dispo`, les tableaux) et enlever le flou (`masques: []`).
+- Texte des vidéos (17/12, demande de Max) : réglage `police` (classique = façon Instagram, moderne, fort, machine, éditeur,
+  néon ; polices libres @fontsource dans renderer et aperçu), `interligne`, `lettres`, et le fond (« Fond blanc », « Fond noir »,
+  « Sans fond », « Contour »). Dans l'éditeur, appliqué à toute la créa. Tests renderer « polices » et « neon ».
+- Consignes permanentes au monteur Claude : champ « Consignes au monteur Claude » sous le bloc Créer (`ads_reglages`
+  « consignes_monteur »), envoyées dans son contexte (`consignes_permanentes`) et appliquées à chaque créa.
 
 ## Constats de la lecture du code (16 décembre 2026)
 

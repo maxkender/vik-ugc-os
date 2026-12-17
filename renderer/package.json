@@ -10,8 +10,13 @@
     "test": "tsx test.ts"
   },
   "dependencies": {
+    "@fontsource/archivo-black": "^5.3.1",
+    "@fontsource/courier-prime": "^5.3.1",
     "@fontsource/figtree": "^5.1.1",
-    "@fontsource/inter": "5.1.1",
+    "@fontsource/inter": "^5.1.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@fontsource/pacifico": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
     "@remotion/bundler": "4.0.547",
     "@remotion/renderer": "4.0.547",
     "lucide-react": "^0.468.0",
