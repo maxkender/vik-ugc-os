@@ -41,7 +41,7 @@ function ShotView({ shot, frames, i, prev, nb }: { shot: Shot; frames: number; i
 }
 
 /** Style « montage en rythme » : les œuvres s'enchaînent sur la musique (zoom, détail, glissé, flash), l'accroche par-dessus. */
-export function Montage({ oeuvres, frames, start, beats, texte, reglage, look }: { oeuvres: Oeuvre[]; frames: number; start: number; beats: number[]; texte: string; reglage?: { taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle; rythme?: number; photo?: PhotoCadre; fond_couleur?: string }; look?: "nb" | "diapo" }) {
+export function Montage({ oeuvres, frames, start, beats, texte, reglage, look }: { oeuvres: Oeuvre[]; frames: number; start: number; beats: number[]; texte: string; reglage?: { taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle; rythme?: number; photo?: PhotoCadre; fond_couleur?: string; voile?: number }; look?: "nb" | "diapo" }) {
   if (look === "diapo") return <Diapo oeuvres={oeuvres} frames={frames} texte={texte} reglage={reglage} />;
   const nb = look === "nb";
   const f = useCurrentFrame();
@@ -96,7 +96,7 @@ const RATIO: Record<Exclude<PhotoCadre, "plein">, number> = { "4:3": 4 / 3, "1:1
  * Style « défilé de photos » (façon TikTok esthétique) : les photos changent à rythme fixe, en coupes nettes,
  * dans un cadre (4:3, carré…) sur une couleur de fond, et l'accroche reste au centre, en gros, avec son contour.
  */
-function Diapo({ oeuvres, frames, texte, reglage }: { oeuvres: Oeuvre[]; frames: number; texte: string; reglage?: { taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle; rythme?: number; photo?: PhotoCadre; fond_couleur?: string } }) {
+function Diapo({ oeuvres, frames, texte, reglage }: { oeuvres: Oeuvre[]; frames: number; texte: string; reglage?: { taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle; rythme?: number; photo?: PhotoCadre; fond_couleur?: string; voile?: number } }) {
   const f = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const k = width / 1080;
@@ -109,6 +109,8 @@ function Diapo({ oeuvres, frames, texte, reglage }: { oeuvres: Oeuvre[]; frames:
   return (
     <AbsoluteFill style={{ backgroundColor: reglage?.fond_couleur ?? "#000", alignItems: "center", justifyContent: "center" }}>
       {o && <Img src={o.image} style={{ width: w, height: h, objectFit: "cover", display: "block" }} />}
+      {/* Voile noir sur les photos pour bien lire un long texte. */}
+      {texte && (reglage?.voile ?? 0) > 0 && <AbsoluteFill style={{ backgroundColor: `rgba(0,0,0,${Math.min(0.7, reglage!.voile!)})` }} />}
       {texte && (
         <AbsoluteFill style={{ alignItems: "center", justifyContent: reglage?.position === "haut" ? "flex-start" : reglage?.position === "bas" ? "flex-end" : "center", padding: `${(reglage?.position ? SAFE.top : 0) * k}px ${SAFE.left * k}px ${(reglage?.position ? SAFE.bottom : 0) * k}px`, display: "flex" }}>
           <div style={{ maxWidth: Math.min(w * 0.74, width - 2 * SAFE.left * k), textAlign: "center" }}>
