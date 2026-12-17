@@ -164,7 +164,7 @@ Réponds par un tableau JSON de chaînes.`;
   const out = (await res.json().catch(() => null)) as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null;
   try {
     const list = JSON.parse(out?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") || "[]") as unknown[];
-    return list.filter((x): x is string => typeof x === "string" && Boolean(x.trim())).map((x) => x.trim().slice(0, 160)).slice(0, n);
+    return list.filter((x): x is string => typeof x === "string" && Boolean(x.trim())).map((x) => x.trim().slice(0, 400)).slice(0, n);
   } catch { return []; }
 }
 
