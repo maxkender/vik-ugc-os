@@ -17,17 +17,23 @@ const NICHES = [
   "vocabulary app", "learn new words", "reading app", "book app", "art history app", "museum art app", "language learning app",
   "brain training app", "learn something new every day", "culture app", "philosophy app", "classical music app", "nutrition app", "quiz app",
 ];
+// Une pub d'app : lien vers un store, ou le texte parle d'app / de téléchargement. Les pubs catalogue ({{product.name}}) sont écartées.
+const STORE = /apps\.apple\.com|itunes\.apple|play\.google\.com|onelink|app\.link|adj\.st/i;
+const APP = /\b(app|apps|application|download|t[ée]l[ée]charge\w*|herunterladen|descarga\w*|scarica\w*|App Store|Google Play)\b/i;
+export const estUneApp = (texte: string, lien: string | null) => !/\{\{\s*product\./.test(texte) && (STORE.test(lien ?? "") || APP.test(texte));
+const SECTEURS_APP = /app|education|reading|book|game|news|learning|language|software|utilit|social|entertain|health|fitness|productiv/i;
 const pick = <T,>(xs: T[], n: number) => [...xs].sort(() => Math.random() - 0.5).slice(0, n);
 
 type Cand = { id: string; source: string; annonceur: string; texte: string; lien: string | null; media: string; media_url: string | null; cover_url: string | null; signaux: Record<string, unknown>; score: number; recherche: string };
 
 async function facebook(terms: string): Promise<Cand[]> {
-  const { ads, visuels } = await searchVisuals({ terms, actives: true, limit: 80 });
+  const { ads, visuels } = await searchVisuals({ terms, actives: true, limit: 100, exact: true });
   return ads.flatMap((a): Cand[] => {
     const v = visuels[a.id];
     if (!v || (!v.video && !v.image)) return [];
     // Une pub qui tourne depuis longtemps, ou déclinée en plusieurs versions, rapporte.
     if (a.jours < 21 && a.variantes < 3) return [];
+    if (!estUneApp(`${a.titre ?? ""} ${a.texte}`, a.lien)) return [];
     return [{
       id: `fb_${a.id}`, source: "facebook", annonceur: a.page_name || "?", texte: [a.titre, a.texte].filter(Boolean).join("\n").slice(0, 1200),
       lien: `https://www.facebook.com/ads/library/?id=${a.id}`, media: v.video ? "video" : "image", media_url: v.video ?? v.image, cover_url: v.image,
@@ -38,9 +44,10 @@ async function facebook(terms: string): Promise<Cand[]> {
 }
 
 async function tiktok(terms: string | undefined, pays: string): Promise<Cand[]> {
-  const { ads } = await searchTiktok({ terms, pays, periode: "30", tri: "impression" });
+  const { ads } = await searchTiktok({ terms: terms ?? "app", pays, periode: "30", tri: "impression" });
   return ads.flatMap((a): Cand[] => {
     if (!a.video) return [];
+    if (a.objectif !== "Installations" && !SECTEURS_APP.test(a.secteur ?? "")) return [];
     const ctr = a.ctr == null ? null : a.ctr > 1 ? a.ctr : a.ctr * 100;
     return [{
       id: `tt_${a.id.replace(/[^\w-]/g, "").slice(0, 60)}`, source: "tiktok", annonceur: a.annonceur, texte: a.titre, lien: a.lien, media: "video", media_url: a.video, cover_url: a.cover,
@@ -55,7 +62,7 @@ export async function chercher(db: SupabaseClient, q: { sources: string[]; terms
   const terms = q.terms?.trim().slice(0, 80) || undefined;
   const taches: Promise<Cand[]>[] = [];
   if (q.sources.includes("facebook")) for (const t of terms ? [terms] : pick(NICHES, 3)) taches.push(facebook(t));
-  if (q.sources.includes("tiktok")) taches.push(tiktok(terms, pick(["US", "GB", "FR", "DE"], 1)[0]));
+  if (q.sources.includes("tiktok")) for (const pays of pick(["US", "GB", "FR", "DE"], 2)) taches.push(tiktok(terms, pays));
   const res = await Promise.allSettled(taches);
   const erreurs = res.flatMap((r) => (r.status === "rejected" ? [String((r.reason as Error)?.message ?? r.reason)] : []));
   const tous = res.flatMap((r) => (r.status === "fulfilled" ? r.value : []));

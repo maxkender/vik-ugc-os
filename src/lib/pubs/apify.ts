@@ -28,11 +28,11 @@ function parse(item: Obj): [string, Visuel] | null {
 }
 
 /** Les visuels d'une recherche : même requête que la bibliothèque, faite par Apify. */
-export async function searchVisuals(q: { terms?: string; page_id?: string; pays?: string; actives?: boolean; limit?: number }): Promise<{ visuels: Record<string, Visuel>; ads: LibAd[] }> {
+export async function searchVisuals(q: { terms?: string; page_id?: string; pays?: string; actives?: boolean; limit?: number; exact?: boolean }): Promise<{ visuels: Record<string, Visuel>; ads: LibAd[] }> {
   if (!tok()) throw new Error("Visuels non branchés (APIFY_TOKEN).");
   const p = new URLSearchParams({ active_status: q.actives ? "active" : "all", ad_type: "all", country: q.pays && q.pays !== "EU" ? q.pays : "ALL", media_type: "all" });
   if (q.page_id) { p.set("view_all_page_id", q.page_id); p.set("search_type", "page"); }
-  else { p.set("q", (q.terms ?? "").trim().slice(0, 100)); p.set("search_type", "keyword_unordered"); }
+  else { p.set("q", (q.terms ?? "").trim().slice(0, 100)); p.set("search_type", q.exact ? "keyword_exact_phrase" : "keyword_unordered"); }
   const url = `https://www.facebook.com/ads/library/?${p}`;
   const res = await fetch(`https://api.apify.com/v2/acts/${ACTOR}/run-sync-get-dataset-items?timeout=240`, {
     method: "POST",
