@@ -9,6 +9,7 @@ import { Timeline, montageDeBase } from "./timeline";
 
 import { ArrowUp, Check, Copy, Languages, Lightbulb, Link2, ChevronDown, CornerDownLeft, Download, Loader2, Pencil, Plus, RefreshCw, Shuffle, Sparkles, Trash2, Upload, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
+import { confirmer } from "@/lib/dialogue";
 import { btn, btnMain, field } from "@/components/dev/ui";
 import { useMe } from "@/components/session-provider";
 import { lancerEnFond } from "@/components/app/en-fond";
@@ -730,7 +731,8 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     ...(musiqueUrl && musique !== crea.musique ? { musique: musiqueUrl } : {}),
   }), [musiqueUrl, musique, crea.musique, crea.hook_texte, accroche, props.histoire, histoire, taille, position, styleTexte, police, interligne, lettres, estHistoire, apparition, hautImage, rythme, accent, durees, points, montage]);
   function move(k: number) { setOrdre((o) => { const n = [...o]; [n[k - 1], n[k]] = [n[k], n[k - 1]]; return n; }); }
-  async function save() {
+  /** Ce qui a changé dans l'éditeur par rapport à la créa enregistrée. */
+  function changements() {
     const changes: Record<string, unknown> = {};
     if (accroche.trim() && accroche.trim() !== (crea.hook_texte ?? "")) changes.accroche = accroche.trim();
     if (musique && musique !== crea.musique) changes.musique = musique;
@@ -761,6 +763,10 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     else if (voixId && voixTexte.trim() && (voixId !== props.voix?.id || voixTexte.trim() !== props.voix?.texte)) changes.voix = { id: voixId, texte: voixTexte.trim() };
     if (photos.length && photos.join() !== crea.tableaux.join()) changes.tableaux = photos;
     if (touche.current && montage) changes.montage = montage;
+    return changes;
+  }
+  async function save() {
+    const changes = changements();
     if (!Object.keys(changes).length) return onClose();
     setBusy(true);
     const res = (await post({ action: "modifier", id: crea.id, changes })) as { error?: string; rendu?: string | null };
@@ -771,10 +777,17 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     void genCreasStore.load();
     onClose();
   }
+  /** Fermer sans « Re-rendre » perdait les changements (une musique choisie, par exemple) : on demande d'abord. */
+  async function fermer() {
+    if (busy) return;
+    if (!Object.keys(changements()).length) return onClose();
+    if (await confirmer("Tu as fait des changements (musique, texte…). Les garder et re-rendre la créa ?", { ok: "Re-rendre" })) void save();
+    else onClose();
+  }
 
   const label = "text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground";
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" onClick={() => void fermer()}>
     <div className="grid h-full max-h-full w-full max-w-[1020px] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden rounded-xl sm:grid-rows-[minmax(0,1fr)] border border-line bg-background p-3 shadow-xl sm:grid-cols-[minmax(0,330px)_1fr]" onClick={(e) => e.stopPropagation()}>
     <div className="mx-auto w-full max-w-[330px]"><Apercu id={crea.id} brouillon={brouillon} onDonnees={charge} cible={cible} /><p className="mt-1 text-center text-[10.5px] text-muted-foreground">Aperçu en direct</p></div>
     <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
@@ -871,7 +884,7 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
       )}
       <div className="sticky bottom-0 -mb-px flex gap-1 border-t border-line bg-background pt-2 pb-0.5">
         <button type="button" disabled={busy} onClick={() => void save()} className={cn(btnMain, "h-7 flex-1 px-2 text-[12px]")}>{busy ? "Envoi…" : "Re-rendre"}</button>
-        <button type="button" onClick={onClose} className={cn(btn, "h-7 px-2 text-[12px]")}>Annuler</button>
+        <button type="button" onClick={() => void fermer()} className={cn(btn, "h-7 px-2 text-[12px]")}>Annuler</button>
       </div>
     </div>
     </div>
