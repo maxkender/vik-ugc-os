@@ -11,6 +11,7 @@ import { Story } from "./styles/Story";
 import { Tweet } from "./styles/Tweet";
 import { Reaction } from "./styles/Reaction";
 import { Outro } from "./styles/Outro";
+import { Copie } from "./styles/Copie";
 import { PlanCtx } from "./styles/insta";
 
 const FADE = 8;
@@ -64,6 +65,7 @@ function PlanView({ plan, props, first, start, suivante }: { plan: Plan; props: 
       {plan.style === "tweet" && <Tweet fond={plan.fond} frames={frames} texte={plan.textes.texte ?? ""} pseudo={plan.pseudo ?? plan.textes.pseudo ?? ""} icone={plan.icone ?? null} />}
       {plan.style === "reaction" && <Reaction fond={plan.fond} debut={plan.debut ?? 0} frames={frames} texte={plan.textes.texte ?? ""} bulle={plan.bulle} position={rg?.position ?? plan.position} reglage={rg} />}
       {plan.style === "outro" && <Outro fond={plan.fond} oeuvres={plan.oeuvres ?? []} frames={frames} app={plan.app ?? { nom: "", icone: null }} texte={plan.textes.texte ?? ""} sous={plan.textes.sous ?? ""} />}
+      {plan.style === "copie" && plan.copie && <Copie fond={plan.fond} debut={plan.debut ?? 0} frames={frames} texte={plan.textes.texte ?? ""} copie={plan.copie} />}
       {plan.style === "image" && <Background fond={plan.fond} anim={plan.anim} frames={frames} />}
       {flash > 0 && <AbsoluteFill style={{ backgroundColor: "#fff", opacity: flash }} />}
     </AbsoluteFill>

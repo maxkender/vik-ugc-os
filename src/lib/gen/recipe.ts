@@ -4,7 +4,7 @@
  */
 export const FPS = 30;
 export type Fond = { type: "image"; url: string } | { type: "video"; url: string } | { type: "couleur"; couleur: string };
-export type Style = "centered_text" | "lockscreen" | "image" | "homescreen" | "montage" | "demo" | "story" | "tweet" | "reaction" | "outro";
+export type Style = "centered_text" | "lockscreen" | "image" | "homescreen" | "montage" | "demo" | "story" | "tweet" | "reaction" | "outro" | "copie";
 export type Anim = "zoom_lent" | "fondu" | "aucune";
 /** Entrée d'un plan, façon Deepstash : swipe vers le haut ou le côté, zoom punch, whip (filé), flash blanc, fondu, coupe franche. */
 export type Transition = "fondu" | "coupe" | "swipe_haut" | "swipe_gauche" | "zoom" | "whip" | "flash";
@@ -12,6 +12,10 @@ export const TRANSITIONS: [Transition, string][] = [["coupe", "Coupe"], ["fondu"
 /** Une œuvre montrée dans un widget (écran d'accueil Artura). */
 export type Plaque = { url: string; w: number; h: number; widget: [number, number, number, number]; coupe: number; rayon: number };
 export type Oeuvre = { image: string; titre: string; sous_titre: string; texte: string };
+/** Zone de l'image, en part de la largeur et de la hauteur (0 à 1). */
+export type Cadre = { x0: number; y0: number; x1: number; y1: number };
+/** Copie fidèle : le texte d'origine caché (couleur de sa boîte, ou flou), et notre texte posé au même endroit, dans le même style. */
+export type CopiePlan = { masques: (Cadre & { couleur: string })[]; cadre?: Cadre; style: "boite_blanche" | "boite_noire" | "blanc" | "blanc_contour" | "noir"; taille?: number };
 export type Plan = {
   style: Style; fond: Fond; duree: number; anim: Anim; textes: Record<string, string>;
   /** Écran d'accueil : les œuvres du widget, une par jour, le nom des jours, et l'app (nom, icône, titre du widget). */
@@ -28,13 +32,14 @@ export type Plan = {
   /** Démo : les petites phrases qui montrent l'intérêt de l'app, une par passage. */ points?: string[];
   /** Réglages du montage, plan par plan : vitesse des vidéos, hauteur du texte (0 = haut, 1 = bas), taille du texte. */
   vitesse?: number; texte_y?: number; texte_taille?: number;
+  /** Copie fidèle d'une pub : masques et cadre du texte. */ copie?: CopiePlan;
   /** Comment ce plan arrive après le précédent (fondu par défaut). */ transition?: Transition;
   /** Démo « écran » : plusieurs passages de l'enregistrement (s), montés à la suite en coupes franches. */ sequences?: number[];
 };
 /** Une vidéo qu'on peut mettre dans un plan démo depuis l'éditeur : un enregistrement d'écran ou une démo filmée IRL. */
 export type SourceDemo = { id: string; kind: "ecran" | "irl"; nom: string; url: string; secondes: number | null };
 /** Le montage choisi à la main : la suite des plans, chacun repris d'un plan de base (index), avec ses réglages. */
-export type PlanMontage = { base: number; source?: string; duree?: number; debut?: number; vitesse?: number; texte?: string; y?: number; taille?: number; transition?: Transition };
+export type PlanMontage = { copie?: CopiePlan; fond?: Fond; base: number; source?: string; duree?: number; debut?: number; vitesse?: number; texte?: string; y?: number; taille?: number; transition?: Transition };
 
 /** Applique le montage aux plans de base (même calcul dans l'aperçu du QG et au rendu final). */
 export function appliquerMontage(plans: Plan[], montage: PlanMontage[] | undefined, sources: SourceDemo[] = []): Plan[] {
@@ -45,6 +50,11 @@ export function appliquerMontage(plans: Plan[], montage: PlanMontage[] | undefin
     const b = m.base === -1 ? ({ style: "demo", fond: { type: "couleur", couleur: "#000" }, duree: 4, anim: "aucune", textes: {}, points: [] } as Plan) : plans[m.base];
     if (!b) continue;
     const p: Plan = { ...b, textes: { ...b.textes } };
+    // Copie fidèle : un plan d'origine (ou notre démo, ou une image refaite) en plein écran, avec notre texte à la place du sien.
+    if (m.copie) {
+      out.push({ style: "copie", fond: m.fond ?? { type: "couleur", couleur: "#000" }, duree: Math.max(0.3, Math.min(60, m.duree ?? 2)), anim: "aucune", textes: { texte: m.texte ?? "" }, copie: m.copie, debut: m.debut ?? 0, ...(m.transition ? { transition: m.transition } : {}) });
+      continue;
+    }
     const src = m.source ? sources.find((s) => s.id === m.source) : undefined;
     if (src && p.style === "demo") {
       if (src.kind === "irl") { p.variante = "filmee"; p.filmee = src.url; p.filmee_debut = m.debut ?? 0; p.video = p.video || src.url; }
@@ -67,7 +77,7 @@ export function appliquerMontage(plans: Plan[], montage: PlanMontage[] | undefin
   return out.length ? out : plans;
 }
 export type TexteStyle = "boite" | "classique" | "boite_blanche" | "contour";
-export type RenderProps = { langue: string; date: string; heure: string; musique: string | null; /** Voix-off ElevenLabs, par-dessus la musique baissée. */ voix?: string | null; plans: Plan[]; /** Temps forts de la musique (s), calculés au rendu. */ beats?: number[]; /** Réglages du texte demandés par commande. */ texte?: Reglage };
+export type RenderProps = { langue: string; date: string; heure: string; musique: string | null; /** Son d'origine d'une copie fidèle : gardé tel quel (pas de silence coupé), calé sur les plans. */ musique_brute?: boolean; /** Voix-off ElevenLabs, par-dessus la musique baissée. */ voix?: string | null; plans: Plan[]; /** Temps forts de la musique (s), calculés au rendu. */ beats?: number[]; /** Réglages du texte demandés par commande. */ texte?: Reglage };
 /** Réglages modifiables à la main sur une créa (aperçu en direct dans le QG). */
 export type Reglage = { taille?: number; position?: "haut" | "centre" | "bas"; style?: TexteStyle; /** Histoire : texte affiché d'un coup ou paragraphe par paragraphe. */ apparition?: "tout" | "progressif"; /** Histoire : part de la hauteur pour les images (0,2 à 0,6). */ image?: number; /** Couleur des mots surlignés. */ accent?: string; /** Histoire : secondes par image du défilé. */ rythme?: number };
 export type Ratio = "9:16" | "1:1" | "4:5";

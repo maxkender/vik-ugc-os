@@ -114,25 +114,36 @@ ${image ? "L'image jointe est la première image de la pub (l'accroche y est éc
  */
 export async function recreerFidele(db: SupabaseClient, q: { veille: string; app: string; who: string; langue?: string; consigne?: string; marque?: Marque }) {
   const langue = q.langue ?? "fr";
-  const { data: ad } = await db.from("ads_veille").select("id, page_name, video_url, media").eq("id", q.veille).single();
+  const { data: ad } = await db.from("ads_veille").select("id, page_name, video_url, media, format_id").eq("id", q.veille).single();
   if (!ad) throw new Error("Pub introuvable.");
   // Une image : pas de plans à copier, la recréation classique suffit.
   if (ad.media !== "video" || !ad.video_url) return recreate(db, q);
   const { copyVeilleVideo } = await import("@/lib/gen/sons");
-  const { decouper, squelette } = await import("@/lib/gen/fidele");
+  const { decouper, montageFidele } = await import("@/lib/gen/fidele");
   const path = await copyVeilleVideo(db, ad as { id: string; video_url: string });
-  // Découpage d'abord : la créa n'est créée qu'une fois le squelette connu.
-  const d = await decouper(db, { veille: ad.id as string, app: q.app, langue, path, page: ad.page_name as string | null });
-  const out = await recreate(db, q);
+  // Découpage d'abord : la créa n'est créée qu'une fois les plans connus.
+  const d = await decouper(db, { veille: ad.id as string, app: q.app, langue, path, page: ad.page_name as string | null, consigne: q.consigne });
+  if (!d) throw new Error("Découpage plan par plan impossible pour cette pub.");
+  const montage = await montageFidele(db, d, { app: q.app, langue, who: q.who });
+  // Le format ne sert qu'au nom : tous les plans sont remplacés par ceux de la pub d'origine.
+  const { data: fmts } = await db.from("ads_formats").select("id").order("sort_order").limit(50);
+  const format = (fmts ?? []).find((f) => f.id === ad.format_id)?.id ?? (fmts ?? []).find((f) => f.id === "reaction")?.id ?? (fmts ?? [])[0]?.id;
+  if (!format) throw new Error("Aucun format.");
+  const out = await prepare(db, { app: q.app, format, langue, n: 1, who: q.who, marque: q.marque });
   const id = out.creas[0]?.id;
-  if (!id || !d) return { ...out, reponse: [out.reponse, d ? "" : "Découpage plan par plan impossible : recréée sans le squelette exact."].filter(Boolean).join(" ") };
-  const { renderProps } = await import("@/lib/gen/plan");
-  const { modifier } = await import("@/lib/gen/edit");
-  const rp = await renderProps(db, id);
-  const montage = squelette(d, rp.base);
-  await modifier(db, { id, changes: { montage } });
+  if (!id) throw new Error("Créa pas créée.");
+  const { PRIORITE } = await import("@/lib/gen/edit");
   const { data: c } = await db.from("gen_creas").select("props").eq("id", id).single();
-  // L'original gardé à côté : comparaison plan par plan dans l'éditeur, et rien de verrouillé n'est re-tiré par l'IA.
-  await db.from("gen_creas").update({ props: { ...((c?.props as object) ?? {}), fidele: { veille: ad.id, video: path, plans: d.plans, duree: d.duree } } }).eq("id", id);
-  return { ...out, reponse: `Recréée fidèlement : ${d.plans.length} plans, ${d.duree.toFixed(1)} s, musique d'origine. Change les textes et les images dans l'éditeur.` };
+  const accroche = d.plans.find((p) => p.texte.trim())?.texte.trim() ?? null;
+  // L'original gardé à côté (comparaison plan par plan, son d'origine), pas d'outro ajoutée : la pub finit comme l'originale.
+  await db.from("gen_creas").update({
+    hook_texte: accroche,
+    props: { ...((c?.props as object) ?? {}), montage, outro: false, fidele: { veille: ad.id, video: path, plans: d.plans, duree: d.duree, son: "original" } },
+    updated_at: PRIORITE(),
+  }).eq("id", id);
+  await db.from("ads_veille").update({ statut: "recree", updated_at: new Date().toISOString() }).eq("id", ad.id);
+  const garde = montage.filter((m) => m.fond?.type === "video" && m.fond.url === "orig").length;
+  const demo = montage.filter((m) => m.fond?.type === "video" && m.fond.url.startsWith("rec:")).length;
+  const refaites = montage.filter((m) => m.fond?.type === "image").length;
+  return { ...out, reponse: `Copie fidèle : ${d.plans.length} plans, ${d.duree.toFixed(1)} s, son d'origine. ${garde} plan${garde > 1 ? "s" : ""} gardé${garde > 1 ? "s" : ""}, ${demo} en démo de notre app, ${refaites} image${refaites > 1 ? "s" : ""} refaite${refaites > 1 ? "s" : ""}.` };
 }

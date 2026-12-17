@@ -122,6 +122,13 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   `ads_jobs` (kind `generation`, statut en_cours → fini / erreur / annule) et travaille dans `after()` ; la page peut être quittée.
   Panneau « n générations en cours » en bas à droite sur toutes les pages (`src/components/app/en-fond.tsx`), avec Annuler et Voir.
   Annuler : job `annule` + créas du job (`props->>job`) jetées, sans leçon pour le monteur. Migration `generations_fond` (statut annule).
+- Copie fidèle refaite (la 1re version ne reprenait que le découpage : images, son et mise en page venaient d'un format).
+  Gemini (`decouper`, cache `.decoupe2.json`) juge chaque plan : `app` → notre démo (nos enregistrements, un passage différent par plan),
+  `reutilisable` → la vidéo d'origine au même moment, son texte caché (masque couleur de sa boîte, ou flou), `a_refaire` → image du même
+  genre via Pinterest (`imageSimilaire`, asset tag « fidele », droits à vérifier). Notre texte va dans la zone d'origine, même style, même taille.
+  Nouveau style de plan `copie` (renderer/src/styles/Copie.tsx), son d'origine de la pub (`props.fidele.son = "original"`, `musique_brute` :
+  pas de silence coupé, `#son` pour ne pas confondre avec la vidéo). Pas d'outro, pas de monteur (il réécrivait les textes).
+  Textes : la phrase d'origine, seul ce qui est propre au concurrent change. Test du moteur : cas `copie` ajouté (9/9).
 
 ## Constats de la lecture du code (16 décembre 2026)
 

@@ -6,7 +6,7 @@ import { TRANSITIONS, type Plan, type PlanMontage, type SourceDemo } from "@/lib
 import { field } from "@/components/dev/ui";
 import { cn } from "@/lib/utils";
 
-const NOM: Record<string, string> = { centered_text: "Accroche", lockscreen: "Écran verrouillé", image: "Image", homescreen: "Écran d'accueil", montage: "Montage", demo: "Démo", story: "Histoire", tweet: "Tweet", reaction: "Réaction", outro: "Fin" };
+const NOM: Record<string, string> = { copie: "Plan copié", centered_text: "Accroche", lockscreen: "Écran verrouillé", image: "Image", homescreen: "Écran d'accueil", montage: "Montage", demo: "Démo", story: "Histoire", tweet: "Tweet", reaction: "Réaction", outro: "Fin" };
 const chip = (on: boolean) => cn("h-6 shrink-0 rounded-md border px-1.5 text-[11px] font-medium transition-colors duration-100", on ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground");
 
 /** Le montage par défaut : les plans de la recette, dans l'ordre, sans réglage. */

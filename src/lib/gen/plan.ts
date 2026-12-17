@@ -439,5 +439,24 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
   const base = plans.slice();
   const montage = (c.props as { montage?: PlanMontage[] })?.montage;
   const finaux = appliquerMontage(base, montage, sources);
-  return { nom: c.nom, base, sources, montage: montage ?? null, props: { langue: c.langue, date: lockDate(c.langue), heure: needsApp || recipe.plans.some((p) => p.style === "montage") ? "9:41" : "06:00", musique: c.musique ? urls.get(c.musique) ?? null : null, voix: voixUrl?.signedUrl ?? null, plans: finaux, texte: (c.props as { texte?: RenderProps["texte"] })?.texte }, idx: planIdx };
+  // Copie fidèle : la vidéo d'origine (« orig »), nos enregistrements (« rec:id ») et les images refaites (« asset:id ») en liens signés, et le son d'origine.
+  const fid = (c.props as { fidele?: { video?: string; son?: string } })?.fidele;
+  let musiqueFidele: string | null = null;
+  const refs = [...new Set(finaux.filter((p) => p.style === "copie" && p.fond.type !== "couleur").map((p) => (p.fond as { url: string }).url))];
+  if (refs.length || (fid?.son === "original" && fid.video)) {
+    const ids = refs.filter((u) => /^(rec|asset):/.test(u)).map((u) => u.split(":")[1]);
+    const { data: rows } = ids.length ? await db.from("ads_assets").select("id, fichier").in("id", ids) : { data: [] };
+    const chemin = (u: string) => (u === "orig" ? fid?.video : (rows ?? []).find((a) => a.id === u.split(":")[1])?.fichier as string | undefined);
+    const paths = [...new Set([...refs.map(chemin), fid?.son === "original" ? fid.video : undefined].filter((x): x is string => Boolean(x)))];
+    const { data: su } = paths.length ? await db.storage.from("creas").createSignedUrls(paths, 6 * 3600) : { data: [] };
+    const lien = new Map(paths.map((x, i) => [x, su?.[i]?.signedUrl ?? ""]));
+    for (const p of finaux) {
+      if (p.style !== "copie" || p.fond.type === "couleur") continue;
+      const u = lien.get(chemin(p.fond.url) ?? "");
+      p.fond = u ? { ...p.fond, url: u } : { type: "couleur", couleur: "#000" };
+    }
+    // « #son » : même fichier que les plans gardés, mais servi à part au rendu (piste audio seule).
+    if (fid?.son === "original" && fid.video && lien.get(fid.video)) musiqueFidele = `${lien.get(fid.video)}#son`;
+  }
+  return { nom: c.nom, base, sources, montage: montage ?? null, props: { langue: c.langue, date: lockDate(c.langue), heure: needsApp || recipe.plans.some((p) => p.style === "montage") ? "9:41" : "06:00", musique: musiqueFidele ?? (c.musique ? urls.get(c.musique) ?? null : null), ...(musiqueFidele ? { musique_brute: true } : {}), voix: voixUrl?.signedUrl ?? null, plans: finaux, texte: (c.props as { texte?: RenderProps["texte"] })?.texte }, idx: planIdx };
 }

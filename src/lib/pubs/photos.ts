@@ -141,3 +141,28 @@ export async function similaires(db: SupabaseClient, q: { categorie: string; n: 
   }
   return { trouvees: pins.length, proposees, ecartees };
 }
+
+/**
+ * Copie fidèle : une image du même genre qu'un plan de la pub d'origine (recherche Pinterest),
+ * sans texte incrusté ni filigrane, gardée dans la bibliothèque (« fidele », droits à vérifier). Renvoie l'id de l'asset.
+ */
+export async function imageSimilaire(db: SupabaseClient, q: { recherche: string; description: string; app_slug: string | null; who: string }): Promise<string | null> {
+  const pins = toPins(await apify({ search: q.recherche, maxItems: 10, getDetails: false, endPage: 1 }).catch(() => [] as Obj[])).slice(0, 6);
+  const imgs: { p: Pin; img: { buf: Buffer; type: string } }[] = [];
+  for (const x of await Promise.all(pins.map(async (p) => ({ p, img: await download(p.url) })))) if (x.img) imgs.push({ p: x.p, img: x.img });
+  if (!imgs.length) return null;
+  const v = await gemini([
+    { text: `On cherche une image verticale de fond de pub qui ressemble à : « ${q.description} ». Voici ${imgs.length} images numérotées à partir de 0. Choisis la plus ressemblante. Écarte celles avec du texte incrusté, un filigrane, un logo, de la nudité ou de la violence. Réponds en JSON {"choix": numéro ou -1 si aucune ne va}.` },
+    ...imgs.map((x) => ({ inlineData: { mimeType: x.img.type, data: x.img.buf.toString("base64") } })),
+  ]);
+  const i = Number(v?.choix);
+  if (!Number.isInteger(i) || i < 0 || i >= imgs.length) return null;
+  const { p, img } = imgs[i];
+  const id = crypto.randomUUID();
+  const ext = img.type.includes("png") ? "png" : img.type.includes("webp") ? "webp" : "jpg";
+  const path = `assets/${q.app_slug ?? "commun"}/photos/${id}.${ext}`;
+  const { error } = await db.storage.from("creas").upload(path, img.buf, { contentType: img.type });
+  if (error) return null;
+  const { error: e2 } = await db.from("ads_assets").insert({ id, app_slug: q.app_slug, type: "image", nom: (p.titre || q.description || "Pinterest").slice(0, 160), fichier: path, taille: img.buf.length, tags: ["fidele"], formats: [], source: p.key, licence: LICENCE, meta: { lien: p.lien, auteur: p.auteur, origine: "pinterest", recherche: q.recherche }, created_by: q.who });
+  return e2 ? null : id;
+}

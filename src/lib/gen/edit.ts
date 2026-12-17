@@ -138,6 +138,9 @@ async function applyChanges(db: SupabaseClient, c: Record<string, unknown> & { i
       ...(num(x.y, 0, 1) != null ? { y: num(x.y, 0, 1) } : {}),
       ...(num(x.taille, 0.5, 2) != null ? { taille: num(x.taille, 0.5, 2) } : {}),
       ...(typeof x.texte === "string" ? { texte: x.texte.slice(0, 1600) } : {}),
+      // Copie fidèle : fond (vidéo d'origine, notre enregistrement, image refaite) et masques gardés tels quels.
+      ...(x.fond && typeof x.fond === "object" && ((x.fond.type === "couleur" && typeof x.fond.couleur === "string") || ((x.fond.type === "video" || x.fond.type === "image") && /^(orig|rec:[\w-]+|asset:[\w-]+)$/.test(String(x.fond.url)))) ? { fond: x.fond } : {}),
+      ...(x.copie && typeof x.copie === "object" && Array.isArray(x.copie.masques) ? { copie: x.copie } : {}),
       ...(typeof x.transition === "string" && ["fondu", "coupe", "swipe_haut", "swipe_gauche", "zoom", "whip", "flash"].includes(x.transition) ? { transition: x.transition } : {}),
     })).filter((x) => Number.isFinite(x.base));
     if (m.length) next.montage = m;
