@@ -101,7 +101,14 @@ export class TableStore<T extends Row> {
       .channel(`os:${this.table}`)
       .on("postgres_changes", { event: "*", schema: "public", table: this.table }, (payload) => {
         if (payload.eventType === "DELETE") this.rows.delete(this.key(payload.old as Row));
-        else this.rows.set(this.key(payload.new as Row), payload.new as T);
+        else {
+          // Une mise à jour en direct n'envoie pas les grosses colonnes inchangées (props, jsonb « TOAST ») :
+          // on garde celles de la ligne déjà là au lieu de les effacer.
+          const k = this.key(payload.new as Row);
+          const avant = this.rows.get(k) as Record<string, unknown> | undefined;
+          const neuf = payload.new as Record<string, unknown>;
+          this.rows.set(k, (avant ? { ...avant, ...Object.fromEntries(Object.entries(neuf).filter(([, v]) => v !== undefined)) } : neuf) as T);
+        }
         this.emit();
       })
       .subscribe((status) => {

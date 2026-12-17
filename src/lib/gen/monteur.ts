@@ -114,6 +114,8 @@ export async function contexte(db: SupabaseClient, id: string) {
     db.from("gen_creas").select("hook_texte, format_id, props").eq("app_slug", c.app_slug).eq("statut", "jetee").not("props->rejet", "is", null).order("updated_at", { ascending: false }).limit(15),
     db.from("gen_creas").select("hook_texte, format_id").eq("app_slug", c.app_slug).eq("statut", "gardee").order("updated_at", { ascending: false }).limit(10),
   ]);
+  // Images utilisables comme fond d'un plan copié (« asset:<id> ») : les tableaux de l'app.
+  const { data: images } = props.fidele ? await db.from("ads_assets").select("id, nom, tags").eq("type", "image").contains("tags", ["tableau"]).or(`app_slug.eq.${c.app_slug},app_slug.is.null`).limit(80) : { data: [] };
   const recipe = fmt?.recette as Recipe | undefined;
   const rp = await renderProps(db, id).catch((e: unknown) => ({ erreur: e instanceof Error ? e.message : String(e) }));
   const ok = "base" in rp ? rp : null;
@@ -138,6 +140,7 @@ export async function contexte(db: SupabaseClient, id: string) {
     } : { erreur: (rp as { erreur: string }).erreur },
     musique_actuelle: (sons ?? []).find((s) => s.id === c.musique)?.nom ?? c.musique,
     musiques: (sons ?? []).map((s) => ({ id: s.id, nom: s.nom })),
+    images_dispo: (images ?? []).map((x) => ({ id: x.id, nom: x.nom })),
     original_copie: props.fidele ? { plans: props.fidele.plans, duree: props.fidele.duree } : null,
     controle_gemini: props.qa ?? null,
     lecons: {
@@ -174,11 +177,16 @@ export async function demander(db: SupabaseClient, id: string, texte: string, wh
   if (!(await monteurActif(db))) throw new Error("Le monteur n'est pas branché (Railway).");
   const { data: c } = await db.from("gen_creas").select("statut, props").eq("id", id).single();
   if (!c) throw new Error("Créa introuvable.");
-  if (!["rendu", "gardee"].includes(c.statut as string)) throw new Error("Attends que la vidéo soit rendue.");
+  if (!["rendu", "gardee", "en_attente"].includes(c.statut as string)) throw new Error("Cette créa ne se modifie plus.");
   const props = (c.props ?? {}) as { monteur?: Monteur };
   const avant = props.monteur;
-  if (avant?.etat === "en_cours" || avant?.etat === "en_rendu") throw new Error("Le monteur travaille déjà dessus.");
   const le = new Date().toISOString();
+  // Il travaille déjà dessus : la demande s'ajoute, il la verra à son prochain tour.
+  if (avant && (avant.etat === "en_cours" || avant.etat === "en_rendu")) {
+    const m2: Monteur = { ...avant, fin: false, tours: Math.min(avant.tours, 1), demande: `Demande de ${who} : ${texte.slice(0, 600)}\n${avant.demande ?? ""}`.slice(0, 1500), journal: [...(avant.journal ?? []), { le, tour: avant.tours, note: `${who} : ${texte.slice(0, 300)}` }].slice(-12) };
+    await db.from("gen_creas").update({ props: { ...props, monteur: m2 } }).eq("id", id);
+    return m2;
+  }
   const m: Monteur = { etat: "a_revoir", tours: 0, demande: `Demande de ${who} : ${texte.slice(0, 600)}${avant?.demande ? `\nDemande d'origine : ${avant.demande}` : ""}`, le, journal: [...(avant?.journal ?? []), { le, tour: 0, note: `${who} : ${texte.slice(0, 300)}` }].slice(-12) };
   await db.from("gen_creas").update({ props: { ...props, monteur: m } }).eq("id", id);
   return m;

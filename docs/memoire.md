@@ -143,6 +143,12 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Format `ugc-texte` « UGC sans voix + gros texte » : 1 plan de réaction (7 s, coupé à la longueur du clip), texte centré
   taille 1,6 en contour, sans démo ni fin. La recette accepte `outro: false` et `texte` (réglage par défaut des créas).
 - Page qui plante après une mise en ligne (anciens morceaux de code disparus) : rechargement automatique une fois.
+- Vraie cause des plantages (17/12) : les mises à jour en direct (realtime) n'envoient pas `props` quand il n'a pas changé
+  (jsonb « TOAST ») ; le store remplaçait la ligne et `props` devenait vide → « reading 'traduction' ». Le store fusionne
+  maintenant avec la ligne déjà là, et les cartes lisent `props ?? {}`.
+- Modifs : un seul champ « Demander une modif… » sur chaque carte. Monteur branché → c'est lui (demande prioritaire, ajoutée
+  s'il travaille déjà, possible pendant le rendu) ; sinon Gemini comme avant. La dernière note du monteur est visible sur la carte.
+  Pour une copie fidèle, il peut changer les fonds (`asset:<id>` d'`images_dispo`, les tableaux) et enlever le flou (`masques: []`).
 
 ## Constats de la lecture du code (16 décembre 2026)
 

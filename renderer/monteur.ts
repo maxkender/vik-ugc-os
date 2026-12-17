@@ -21,7 +21,9 @@ const CHANGEMENTS = `Les changements (fichier JSON pour « monter »), seulement
  "histoire": paragraphes séparés par \\n, mots clés entre *astérisques*, "pseudo": pseudo du tweet,
  "points": [3 phrases courtes de la démo], "outro": {"texte": ..., "sous": ...} ou false,
  "voix": {"texte": ...} (seulement si la créa a déjà une voix-off) ou null,
- "montage": la liste COMPLÈTE des plans dans l'ordre, chacun {"base": index d'un plan de base (-1 pour une démo ajoutée), "duree": s, "texte": texte du plan, "source": une source de videos_demo, "debut": s dans la source, "vitesse": 0.25 à 4, "y": 0 (haut) à 1 (bas), "taille": 0.5 à 2, "transition": "coupe"|"fondu"|"swipe_haut"|"swipe_gauche"|"zoom"|"whip"|"flash"} ; l'outro reste à la fin ; null = montage de la recette}`;
+ "montage": la liste COMPLÈTE des plans dans l'ordre, chacun {"base": index d'un plan de base (-1 pour une démo ajoutée), "duree": s, "texte": texte du plan, "source": une source de videos_demo, "debut": s dans la source, "vitesse": 0.25 à 4, "y": 0 (haut) à 1 (bas), "taille": 0.5 à 2, "transition": "coupe"|"fondu"|"swipe_haut"|"swipe_gauche"|"zoom"|"whip"|"flash",
+   et pour un plan copié (copie fidèle, base -1 avec « copie ») : "fond": {"type": "image", "url": "asset:<id d'images_dispo>"} | {"type": "video", "url": "orig"} (la pub d'origine, avec "debut") | {"type": "couleur", "couleur": "#000"},
+   "copie": garde l'objet tel quel, sauf "masques" ([] = plus de flou ni de cache sur le texte d'origine ; inutile si le fond n'est plus "orig")} ; l'outro reste à la fin ; null = montage de la recette}`;
 
 function consigne(etape: "a_monter" | "a_revoir") {
   const debut = etape === "a_monter"
@@ -40,7 +42,8 @@ Ce qui fait une bonne pub :
 - Le plan montre ce que dit le texte. La démo de l'app arrive tôt et montre la vraie valeur.
 - Rythme serré : pas de plan mou, 8 à 25 s au total sauf histoire. Transitions sobres (coupe surtout), jamais gadget.
 - Tout est dans la langue de la créa. Pas d'emoji. L'outro avec l'app reste à la fin.
-- Respecte la demande (« demande ») et le type de créa. Tiens compte des leçons : ne refais pas ce qui a été jeté, inspire-toi de ce qui a été gardé.
+- Une demande de Max ou d'Adrien (« demande ») passe avant tout : fais exactement ce qu'elle dit, dès ce tour. Si c'est impossible avec ces outils, ne change rien et dis-le dans conclure.
+- Respecte le type de créa. Tiens compte des leçons : ne refais pas ce qui a été jeté, inspire-toi de ce qui a été gardé.
 - Le contrôle Gemini (« controle_gemini ») signale des défauts possibles : vérifie-les sur les images.
 
 Pour agir : écris les changements dans un fichier (Write, par ex. changes.json) puis node outil.mjs monter changes.json "ce que tu as changé et pourquoi, en une phrase". Mets TOUS les changements d'un tour dans un seul « monter » : il relance le rendu, et tu reviendras voir le résultat dans une prochaine session (au plus ${4} tours en tout, regarde « monteur.tours »).

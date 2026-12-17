@@ -48,6 +48,12 @@ export async function POST(request: NextRequest) {
       }
     }
     if (body.action === "commander" && body.id && body.ordre?.trim()) {
+      // Monteur Claude branché : c'est lui qui fait toutes les modifs (il voit la vidéo, il touche à tout, il dit ce qu'il a fait).
+      const mt = await import("@/lib/gen/monteur");
+      if (await mt.monteurActif(db)) {
+        await mt.demander(db, body.id, body.ordre.trim(), who);
+        return NextResponse.json({ monteur: true, reponse: "Le monteur s'en occupe : suis-le sur la carte (en file, au travail, rendu, puis ce qu'il a fait)." });
+      }
       await (await import("@/lib/gen/monteur")).reprisALaMain(db, body.id).catch(() => null);
       const out = await commander(db, { id: body.id, ordre: body.ordre.trim().slice(0, 500) });
       return NextResponse.json({ ...out, rendu: out.change ? await render() : null });

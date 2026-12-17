@@ -431,7 +431,7 @@ const RAISONS = ["Musique nulle", "Fait faux", "Texte illisible", "Mauvaise lang
 type QaVue = { ok: boolean; note: number; problemes: string[] };
 /** Le verdict du contrôle IA de la vidéo, ou le bouton pour le lancer. */
 function Controle({ crea }: { crea: GenCrea }) {
-  const qa = (crea.props as { qa?: QaVue }).qa;
+  const qa = ((crea.props ?? {}) as { qa?: QaVue }).qa;
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   if (!qa) return (
@@ -453,7 +453,7 @@ type MonteurVue = { etat: "prepa" | "a_monter" | "en_cours" | "en_rendu" | "a_re
 const MONTEUR_ETAT: Record<MonteurVue["etat"], string> = { prepa: "Monteur : en file", a_monter: "Monteur : en file", en_cours: "Monteur : au travail", en_rendu: "Monteur : rendu en cours", a_revoir: "Monteur : va revoir", fait: "Monteur" };
 /** Ce que le monteur Claude Code a fait sur la créa (tours, notes), dépliable. */
 function MonteurInfo({ crea }: { crea: GenCrea }) {
-  const m = (crea.props as { monteur?: MonteurVue }).monteur;
+  const m = ((crea.props ?? {}) as { monteur?: MonteurVue }).monteur;
   const [open, setOpen] = useState(false);
   if (!m) return null;
   const notes = m.journal ?? [];
@@ -462,6 +462,7 @@ function MonteurInfo({ crea }: { crea: GenCrea }) {
       <button type="button" onClick={() => setOpen((v) => !v)} className="inline-flex items-center gap-1 self-start rounded-md bg-muted px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground hover:text-foreground">
         {m.etat === "en_cours" ? <Loader2 className="size-3 animate-spin" aria-hidden /> : <Sparkles className="size-3" aria-hidden />} {MONTEUR_ETAT[m.etat]}{m.tours ? ` · ${m.tours} tour${m.tours > 1 ? "s" : ""}` : ""}
       </button>
+      {!open && (m.verdict || notes.length > 0) && <p className="line-clamp-2 text-[11.5px] text-muted-foreground">{m.etat === "fait" && m.verdict ? m.verdict : notes[notes.length - 1]?.note}</p>}
       {open && (
         <ul className="flex flex-col gap-0.5 pl-1 text-[11.5px] text-muted-foreground">
           {notes.map((n, i) => <li key={i}><span className="num text-faint">{n.tour}</span> {n.note}</li>)}
@@ -497,16 +498,15 @@ function Grid({ creas, formats, assets, onAction }: { creas: GenCrea[]; formats:
             </div>
             <div className="flex flex-col gap-1 p-2.5">
               <p className="truncate font-mono text-[11px] font-semibold" title={c.nom}>{c.nom}</p>
-              {(c.props as { traduction?: { nom: string } }).traduction && <p className="truncate text-[10.5px] text-muted-foreground">Traduction de {(c.props as { traduction: { nom: string } }).traduction.nom}</p>}
-              {(c.props as { iteration?: { nom: string; variable: string } }).iteration && <p className="truncate text-[10.5px] text-muted-foreground">Variante de {(c.props as { iteration: { nom: string } }).iteration.nom} · {(c.props as { iteration: { variable: string } }).iteration.variable}</p>}
-              {(c.props as { consigne?: string }).consigne && <p className="line-clamp-1 text-[10.5px] text-muted-foreground" title={(c.props as { consigne: string }).consigne}>Prompt : {(c.props as { consigne: string }).consigne}</p>}
+              {((c.props ?? {}) as { traduction?: { nom: string } }).traduction && <p className="truncate text-[10.5px] text-muted-foreground">Traduction de {((c.props ?? {}) as { traduction: { nom: string } }).traduction.nom}</p>}
+              {((c.props ?? {}) as { iteration?: { nom: string; variable: string } }).iteration && <p className="truncate text-[10.5px] text-muted-foreground">Variante de {((c.props ?? {}) as { iteration: { nom: string } }).iteration.nom} · {((c.props ?? {}) as { iteration: { variable: string } }).iteration.variable}</p>}
+              {((c.props ?? {}) as { consigne?: string }).consigne && <p className="line-clamp-1 text-[10.5px] text-muted-foreground" title={((c.props ?? {}) as { consigne: string }).consigne}>Prompt : {((c.props ?? {}) as { consigne: string }).consigne}</p>}
               {c.hook_texte && <p className="line-clamp-2 text-[12px]">{c.hook_texte}</p>}
               {c.mot && <p className="truncate text-[12px] text-muted-foreground"><span className="font-semibold text-foreground">{c.mot}</span> · {c.mot_def}</p>}
               {c.erreur && <p className="text-[11.5px] text-bad">{c.erreur}</p>}
               <MonteurInfo crea={c} />
               {c.statut !== "en_attente" && c.fichier && <Controle crea={c} />}
               {c.statut !== "jetee" && <Commande id={c.id} />}
-              {(c.statut === "rendu" || c.statut === "gardee") && <DemandeMonteur id={c.id} />}
               {edit === c.id && <Editor crea={c} format={formats.find((f) => f.id === c.format_id)} assets={assets} onClose={() => setEdit(null)} />}
               <div className="mt-1 flex flex-wrap gap-0.5">
                 {c.statut === "rendu" && <button type="button" onClick={() => onAction("garder", c.id)} className={cn(btnMain, "h-7 w-full px-2 text-[12px]")}><Check className="size-3" aria-hidden /> Garder</button>}
@@ -541,10 +541,10 @@ const STYLES_TEXTE = [["boite", "Boîte noire"], ["classique", "Blanc"], ["boite
 function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: AdsFormat; assets: AdsAsset[]; onClose: () => void }) {
   const sons = assets.filter((a) => a.type === "son");
   const fichiers = new Map(assets.map((a) => [a.id, a.fichier]));
-  const props = crea.props as { oeuvres?: Art[]; durees?: Record<string, number>; texte?: Reglage; voix?: { id: string; texte: string }; histoire?: string; pseudo?: string; points?: string[]; outro?: { texte?: string; sous?: string } | false };
+  const props = (crea.props ?? {}) as { oeuvres?: Art[]; durees?: Record<string, number>; texte?: Reglage; voix?: { id: string; texte: string }; histoire?: string; pseudo?: string; points?: string[]; outro?: { texte?: string; sous?: string } | false };
   const [histoire, setHistoire] = useState(props.histoire ?? "");
   const [pseudo, setPseudo] = useState(props.pseudo ?? "");
-  const reaction0 = (crea.props as { reaction?: string }).reaction;
+  const reaction0 = ((crea.props ?? {}) as { reaction?: string }).reaction;
   const [reaction, setReaction] = useState(reaction0);
   const tagReaction = ((format?.recette as { plans?: { fond?: string; tag?: string }[] } | undefined)?.plans ?? []).find((p) => p.fond === "reaction");
   const reactions = (tagReaction ? assets.filter((a) => (a.type === "video" || a.type === "image") && a.tags.includes(tagReaction.tag ?? "reaction") && (!a.app_slug || a.app_slug === crea.app_slug) && (a.meta as { statut?: string } | null)?.statut !== "proposee") : []).sort((x, y) => Number(y.id === reaction0) - Number(x.id === reaction0));
@@ -554,7 +554,7 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
   const [outroTexte, setOutroTexte] = useState(props.outro ? props.outro.texte ?? "" : "");
   const [outroSous, setOutroSous] = useState(props.outro ? props.outro.sous ?? "" : "");
   const [styleTexte, setStyleTexte] = useState<Reglage["style"]>(props.texte?.style);
-  const [demo, setDemo] = useState<string | undefined>((crea.props as { demo?: string }).demo);
+  const [demo, setDemo] = useState<string | undefined>(((crea.props ?? {}) as { demo?: string }).demo);
   const [apparition, setApparition] = useState<Reglage["apparition"]>(props.texte?.apparition ?? "tout");
   const [hautImage, setHautImage] = useState(props.texte?.image ?? 0.36);
   const [rythme, setRythme] = useState(props.texte?.rythme ?? 2.2);
@@ -627,7 +627,7 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     if (points.join("|") !== (props.points ?? ["", "", ""]).join("|")) changes.points = points;
     if (!outroOn && props.outro !== false) changes.outro = false;
     else if (outroOn && (props.outro === false || outroTexte !== (props.outro ? props.outro.texte ?? "" : "") || outroSous !== (props.outro ? props.outro.sous ?? "" : ""))) changes.outro = { texte: outroTexte, sous: outroSous };
-    if (demo && demo !== (crea.props as { demo?: string }).demo) changes.demo = demo;
+    if (demo && demo !== ((crea.props ?? {}) as { demo?: string }).demo) changes.demo = demo;
     if (styleTexte && styleTexte !== props.texte?.style) changes.texte = { ...((changes.texte as object | undefined) ?? {}), style: styleTexte };
     if (estHistoire) {
       const t: Reglage = {};
@@ -659,7 +659,7 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     <div className="mx-auto w-full max-w-[330px]"><Apercu id={crea.id} brouillon={brouillon} onDonnees={charge} cible={cible} /><p className="mt-1 text-center text-[10.5px] text-muted-foreground">Aperçu en direct · la musique change au rendu</p></div>
     <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
       {donnees && montage && <Timeline base={donnees.base} sources={donnees.sources} montage={montage} onChange={changeMontage} sel={Math.min(planSel, montage.length - 1)} onSel={setPlanSel} />}
-      {(crea.props as { fidele?: Fidele }).fidele && <Original f={(crea.props as { fidele: Fidele }).fidele} montage={montage ?? []} sel={planSel} onSel={setPlanSel} />}
+      {((crea.props ?? {}) as { fidele?: Fidele }).fidele && <Original f={((crea.props ?? {}) as { fidele: Fidele }).fidele} montage={montage ?? []} sel={planSel} onSel={setPlanSel} />}
       {crea.hook_texte !== null && <label className="flex flex-col gap-1"><span className={label}>Accroche</span><textarea value={accroche} onChange={(e) => setAccroche(e.target.value)} rows={2} className={cn(field, "h-auto py-1 text-[12px]")} /></label>}
       <div className="flex flex-col gap-1"><span className={label}>Musique</span>
         <select value={musique} onChange={(e) => setMusique(e.target.value)} aria-label="Musique" className={cn(field, "h-7 text-[12px]")}>
@@ -846,40 +846,19 @@ function Commande({ id }: { id: string }) {
     setBusy(false);
     if (res.error) return void toast.error(res.error);
     toast(res.reponse ?? "C'est fait.");
+    void genCreasStore.load();
     if (res.rendu) toast.error(`Rendu pas lancé : ${res.rendu}`);
     setOrdre("");
     void genCreasStore.load();
   }
   return (
     <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="relative">
-      <input value={ordre} onChange={(e) => setOrdre(e.target.value)} disabled={busy} placeholder={busy ? "Je m'en occupe…" : "Commander une modif…"} aria-label="Commander une modification" className={cn(field, "h-7 w-full pr-7 text-[12px]")} />
+      <input value={ordre} onChange={(e) => setOrdre(e.target.value)} disabled={busy} placeholder={busy ? "J'envoie…" : "Demander une modif…"} aria-label="Commander une modification" className={cn(field, "h-7 w-full pr-7 text-[12px]")} />
       <button type="submit" disabled={busy || !ordre.trim()} className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:opacity-40" aria-label="Envoyer"><CornerDownLeft className="size-3.5" /></button>
     </form>
   );
 }
 
-/** Une consigne pour le monteur Claude Code : il revoit la créa avec, corrige et relance le rendu. */
-function DemandeMonteur({ id }: { id: string }) {
-  const [texte, setTexte] = useState("");
-  const [busy, setBusy] = useState(false);
-  async function send() {
-    if (!texte.trim() || busy) return;
-    setBusy(true);
-    const res = (await post({ action: "monteur", id, texte })) as { error?: string };
-    setBusy(false);
-    if (res.error) return void toast.error(res.error);
-    toast("Le monteur s'en occupe.");
-    setTexte("");
-    void genCreasStore.load();
-  }
-  return (
-    <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="relative">
-      <Sparkles className="absolute top-1/2 left-2 size-3 -translate-y-1/2 text-faint" aria-hidden />
-      <input value={texte} onChange={(e) => setTexte(e.target.value)} disabled={busy} placeholder={busy ? "Envoi…" : "Demander au monteur…"} aria-label="Demander au monteur Claude Code" className={cn(field, "h-7 w-full pr-7 pl-6 text-[12px]")} />
-      <button type="submit" disabled={busy || !texte.trim()} className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:opacity-40" aria-label="Envoyer"><CornerDownLeft className="size-3.5" /></button>
-    </form>
-  );
-}
 
 function Hooks({ slug, langue, all }: { slug: string; langue: string; all: GenHook[] }) {
   const hooks = all.filter((h) => h.langue === langue);
