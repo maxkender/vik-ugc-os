@@ -131,6 +131,9 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   Textes : la phrase d'origine, seul ce qui est propre au concurrent change. Test du moteur : cas `copie` ajouté (9/9).
 - Choix de la pub (D'après une pub, Copie fidèle) : concurrents en pastilles, vignettes 9:16 lues au survol (les plus durables d'abord,
   toutes les pubs, 24 par 24), aperçu de la pub choisie avec le son (`ChoixPub` dans generator.tsx). Remplace la liste déroulante.
+- File de générations : une ligne `ads_jobs` kind `generation`, statut `file`, avec `resultat.demande` (corps de `/api/pubs/gen`)
+  est reprise par `/api/pubs/worker` (appelé par Railway) puis lancée en fond (`src/lib/gen/generation.ts`). Sert à relancer
+  une génération depuis la base sans passer par l'app.
 
 ## Constats de la lecture du code (16 décembre 2026)
 

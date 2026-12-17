@@ -1,5 +1,5 @@
 import { after, NextResponse, type NextRequest } from "next/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { executerGeneration, generer, GENERATIONS, jeterDuJob, titreGeneration } from "@/lib/gen/generation";
 import { callGemini } from "@/lib/assistant/gemini";
 import { commander, modifier, type Changes } from "@/lib/gen/edit";
 import { prepare, renderProps } from "@/lib/gen/plan";
@@ -10,17 +10,6 @@ import { requireMember } from "@/lib/sync/guard";
 import { supabaseServer } from "@/lib/supabase/server";
 
 export const maxDuration = 300;
-
-const GENERATIONS = ["preparer", "brief", "recreer", "recreer_fidele"];
-const titreGeneration = (b: { action?: string; app?: string; texte?: string; format?: string }) => {
-  const quoi = b.action === "recreer_fidele" ? "Copie fidèle" : b.action === "recreer" ? "D'après une pub" : b.action === "preparer" ? `Format ${b.format ?? ""}`.trim() : "Décrire";
-  const t = b.texte?.trim().replace(/\s+/g, " ").slice(0, 60);
-  return [quoi, t].filter(Boolean).join(" : ");
-};
-/** Une génération annulée : ses créas déjà écrites sont jetées (sans leçon pour le monteur). */
-async function jeterDuJob(db: SupabaseClient, job: string) {
-  await db.from("gen_creas").update({ statut: "jetee", updated_at: new Date().toISOString() }).eq("props->>job", job).in("statut", ["en_attente", "erreur", "rendu"]);
-}
 
 /** Générateur de créas : tirage, données de rendu, garder ou jeter. Rien n'est publié chez Meta. */
 export async function POST(request: NextRequest) {
@@ -34,31 +23,13 @@ export async function POST(request: NextRequest) {
   try {
     if (body.action === "tableaux") return NextResponse.json(await importPaintings(db, { themes: body.themes, parTheme: body.parTheme, who }));
     if (body.action === "musiques") return NextResponse.json(await importMusic(db, { who }));
-    // Le rendu part tout seul sur GitHub ; s'il ne peut pas partir, les créas restent en attente.
     // Chaque créa retient sa façon d'être créée (pages Créer et filtres de la bibliothèque).
     const tag = async <T extends { creas?: unknown }>(out: T, origine: string): Promise<T> => {
       const ids = Array.isArray(out.creas) ? (out.creas as { id?: string }[]).map((c) => c.id).filter((x): x is string => Boolean(x)) : [];
       if (ids.length) await db.from("gen_creas").update({ origine }).in("id", ids);
       return out;
     };
-    // Les nouvelles créas (pas les traductions, itérations ou variantes) sont montées par Claude Code s'il est branché.
-    const confier = async <T extends { creas?: unknown }>(out: T, demande?: string): Promise<T> => {
-      const ids = Array.isArray(out.creas) ? (out.creas as { id?: string }[]).map((c) => c.id).filter((x): x is string => Boolean(x)) : [];
-      await (await import("@/lib/gen/monteur")).confierAuMonteur(db, ids, demande).catch((e) => console.error("monteur", e));
-      return out;
-    };
-    // Marque posée dès l'insertion : si la requête est coupée (300 s), la créa garde son origine et le monteur la reprend.
-    const marque = async (origine: string, demande?: string, monteur = true) => ({ origine, job: jobId, monteur: monteur ? await (await import("@/lib/gen/monteur")).marqueMonteur(db, demande).catch(() => undefined) : undefined });
     const render = () => launchRender(db, { who }).then(() => null, (e: unknown) => (e instanceof Error ? e.message : String(e)));
-    // Créer, D'après une pub, Copie fidèle : lancées en fond (la page peut être quittée), suivies dans ads_jobs, annulables.
-    let jobId: string | undefined;
-    const generer = async (): Promise<{ creas?: { id: string }[]; reponse?: string } | null> => {
-      if (body.action === "preparer" && body.app && body.format && body.langue) return await confier(await tag(await prepare(db, { app: body.app, format: body.format, langue: body.langue, n: Number(body.n) || 5, who, fonds: body.fonds, musique: body.musique || undefined, voix: body.voix || undefined, consigne: body.texte?.trim().slice(0, 800) || undefined, marque: await marque("format", body.texte) }), "format"), body.texte);
-      if (body.action === "brief" && body.app && body.texte?.trim()) return await confier(await tag(await (await import("@/lib/gen/brief")).brief(db, { app: body.app, texte: body.texte.trim().slice(0, 800), who, langue: body.langue, marque: await marque(body.origine === "idee" ? "idee" : "nouveau", body.texte) }), body.origine === "idee" ? "idee" : "nouveau"), body.texte);
-      if (body.action === "recreer_fidele" && body.veille && body.app) return await tag(await (await import("@/lib/gen/brief")).recreerFidele(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400), marque: await marque("fidele", undefined, false) }), "fidele");
-      if (body.action === "recreer" && body.veille && body.app) return await confier(await tag(await (await import("@/lib/gen/brief")).recreate(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400), marque: await marque("exemple", ["D'après une pub concurrente : reprendre son idée et sa mécanique, avec notre propre montage.", body.texte].filter(Boolean).join(" ")) }), "exemple"), ["D'après une pub concurrente : reprendre son idée et sa mécanique, avec notre propre montage.", body.texte].filter(Boolean).join(" "));
-      return null;
-    };
     if (body.action === "annuler_gen" && body.id) {
       await db.from("ads_jobs").update({ statut: "annule", updated_at: new Date().toISOString() }).eq("id", body.id).eq("kind", "generation").eq("statut", "en_cours");
       await jeterDuJob(db, body.id);
@@ -66,27 +37,13 @@ export async function POST(request: NextRequest) {
     }
     if (GENERATIONS.includes(body.action ?? "")) {
       if (!body.fond) {
-        const out = await generer();
+        const out = await generer(db, body, who);
         if (out) return NextResponse.json({ ...out, rendu: await render() });
       } else {
-        const titre = titreGeneration(body);
-        const { data: job, error } = await db.from("ads_jobs").insert({ kind: "generation", statut: "en_cours", app_slug: body.app ?? null, langues: body.langue ? [body.langue] : [], token_hash: "-", created_by: who, resultat: { titre, action: body.action } }).select("id").single();
+        const { data: job, error } = await db.from("ads_jobs").insert({ kind: "generation", statut: "en_cours", app_slug: body.app ?? null, langues: body.langue ? [body.langue] : [], token_hash: "-", created_by: who, resultat: { titre: titreGeneration(body), action: body.action } }).select("id").single();
         if (error || !job) throw new Error(error?.message ?? "Lancement impossible.");
-        jobId = job.id as string;
-        const id = jobId;
-        const fin = (statut: string, resultat: object, erreur: string | null = null) => db.from("ads_jobs").update({ statut, resultat: { titre, action: body.action, ...resultat }, erreur, updated_at: new Date().toISOString() }).eq("id", id).eq("statut", "en_cours");
-        after(async () => {
-          try {
-            const out = await generer();
-            if (!out) return void (await fin("erreur", {}, "Demande incomplète."));
-            const { data: j } = await db.from("ads_jobs").select("statut").eq("id", id).single();
-            if (j?.statut === "annule") return void (await jeterDuJob(db, id));
-            const rendu = await render();
-            await fin("fini", { reponse: out.reponse ?? null, creas: (out.creas ?? []).map((c) => c.id), rendu });
-          } catch (e) {
-            await fin("erreur", {}, (e instanceof Error ? e.message : String(e)).slice(0, 500));
-          }
-        });
+        const id = job.id as string;
+        after(() => executerGeneration(db, body, who, id));
         return NextResponse.json({ job: id });
       }
     }
