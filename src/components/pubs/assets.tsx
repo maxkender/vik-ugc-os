@@ -25,7 +25,7 @@ const CATEGORIES: Record<AdsAsset["type"], string[]> = {
   image: ["tableau", "photo", "capture", "fond", "réaction"],
 };
 // Tags techniques, posés par les imports : jamais montrés comme catégories.
-const TECH = new Set(["musique", "musopen", "concurrent", "favori", "rejete", "extrait-remplace", "muet", "a-valider", "enregistrement", "fil", "filmee", "doublon-fichier-absent"]);
+const TECH = new Set(["musique", "musopen", "concurrent", "favori", "rejete", "extrait-remplace", "muet", "a-valider", "enregistrement", "fil", "oeuvre-du-jour", "lecon", "zoom", "recherche", "test-flash", "widget", "explorer", "filmee", "doublon-fichier-absent"]);
 const chip = (on: boolean) => cn("h-7 shrink-0 rounded-md border px-2 text-[12px] font-medium transition-colors duration-100", on ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground");
 const kindOf = (f: File): AdsAsset["type"] | null => (f.type.startsWith("image/") ? "image" : f.type.startsWith("video/") ? "video" : f.type.startsWith("audio/") ? "son" : null);
 const size = (n: number | null) => (n == null ? "" : n > 1e6 ? `${(n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo` : `${Math.round(n / 1e3)} Ko`);

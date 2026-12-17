@@ -19,13 +19,14 @@ const gh = (path: string, init?: RequestInit) => fetch(`https://api.github.com${
 });
 
 /** Crée un travail avec son jeton à usage unique et lance le workflow GitHub correspondant. */
-async function dispatch(db: SupabaseClient, q: { kind: string; app: string | null; workflow: string; langues?: string[]; who: string }) {
+async function dispatch(db: SupabaseClient, q: { kind: string; app: string | null; workflow: string; langues?: string[]; graine?: string; who: string }) {
   if (!process.env.GITHUB_TOKEN) throw new Error("GitHub non branché (GITHUB_TOKEN).");
   const token = randomBytes(24).toString("hex");
   const { data: job, error } = await db.from("ads_jobs").insert({ kind: q.kind, app_slug: q.app, langues: q.langues ?? [], token_hash: sha(token), created_by: q.who }).select("id").single();
   if (error) throw new Error(error.message);
   const inputs: Record<string, string> = { job: job.id, token, qg: QG_URL };
   if (q.langues) inputs.langues = q.langues.join(" ");
+  if (q.graine) inputs.graine = q.graine;
   const res = await gh(`/repos/${QG_REPO}/actions/workflows/${q.workflow}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs }) });
   if (res.status !== 204) {
     const msg = `GitHub refuse de lancer le travail (${res.status}) : ${(await res.text()).slice(0, 200)}`;
@@ -35,10 +36,13 @@ async function dispatch(db: SupabaseClient, q: { kind: string; app: string | nul
   return job.id as string;
 }
 
-export async function launchRecording(db: SupabaseClient, opts: { langues: string[]; who: string }) {
-  const langues = opts.langues.filter((l) => LANGUES_APP.includes(l)).slice(0, 12);
+export async function launchRecording(db: SupabaseClient, opts: { langues: string[]; who: string; graine?: number }) {
+  // Dix parcours par langue (~1 min chacun) : au-delà de 6 langues, le Mac dépasserait son temps.
+  const langues = opts.langues.filter((l) => LANGUES_APP.includes(l)).slice(0, 6);
   if (!langues.length) throw new Error("Aucune langue.");
-  const job = await dispatch(db, { kind: "enregistrement", app: "artura", workflow: "artura-demo.yml", langues, who: opts.who });
+  // Graine : change les œuvres et les recherches filmées. Par défaut, un nombre au hasard (une relance ne refilme pas la même chose).
+  const graine = String(opts.graine ?? Math.floor(Math.random() * 1000));
+  const job = await dispatch(db, { kind: "enregistrement", app: "artura", workflow: "artura-demo.yml", langues, graine, who: opts.who });
   return { job, langues };
 }
 
@@ -96,3 +100,9 @@ export async function sourceLink() {
 }
 
 export const clipPath = (job: string, langue: string, n: number) => `assets/artura/enregistrements/${job}/${langue}-${n}.mp4`;
+
+/** Langues filmées chaque semaine : français et anglais, plus une autre qui tourne. */
+export function languesDeLaSemaine(semaine: number) {
+  const tour = ["es", "de", "it", "pt-BR", "nl", "pl"];
+  return ["fr", "en", tour[semaine % tour.length]];
+}

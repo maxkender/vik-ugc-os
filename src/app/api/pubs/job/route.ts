@@ -3,11 +3,14 @@ import { adminDb } from "@/lib/sync/admin";
 import { prepare, renderProps } from "@/lib/gen/plan";
 import { checkJob, clipPath, sourceLink } from "@/lib/pubs/recording";
 
+/** Noms lisibles des parcours filmés (.github/maestro/parcours.py). */
+const PARCOURS: Record<string, string> = { "oeuvre-du-jour": "œuvre du jour", fil: "fil", lecon: "leçon", zoom: "leçon et zoom", recherche: "recherche", "test-flash": "test des cartes", widget: "widget", explorer: "explorer" };
+
 export const maxDuration = 300;
 
 /** Appelée par le Mac de GitHub, avec le jeton à usage unique de son travail (pas de session). */
 export async function POST(request: NextRequest) {
-  const body = (await request.json().catch(() => ({}))) as { job?: string; token?: string; action?: string; langue?: string; n?: number; clips?: { langue: string; n: number; secondes?: number }[]; erreur?: string; id?: string; fichier?: string; apercu?: string; ids?: string[] };
+  const body = (await request.json().catch(() => ({}))) as { job?: string; token?: string; action?: string; langue?: string; n?: number; clips?: { langue: string; n: number; parcours?: string; secondes?: number }[]; erreur?: string; id?: string; fichier?: string; apercu?: string; ids?: string[] };
   const db = adminDb();
   const job = await checkJob(db, body.job ?? "", body.token ?? "");
   if (!job) return NextResponse.json({ error: "Travail inconnu ou terminé." }, { status: 403 });
@@ -208,10 +211,15 @@ export async function POST(request: NextRequest) {
     }
     if (body.action === "fini") {
       const clips = (body.clips ?? []).filter((c) => job.langues.includes(c.langue)).slice(0, 120);
-      const rows = clips.map((c) => ({
-        app_slug: "artura", type: "video", nom: `Artura · ${c.n === 2 ? "fil" : `cours ${c.n === 1 ? 1 : c.n - 1}`} · ${c.langue}`, fichier: clipPath(job.id, c.langue, c.n), taille: null,
-        tags: ["enregistrement", c.langue, ...(c.n === 2 ? ["fil"] : [])], formats: ["9:16"], source: `simulateur:${job.id}:${c.langue}:${c.n}`, licence: "Notre app", meta: { job: job.id, langue: c.langue, secondes: c.secondes ?? null }, created_by: job.created_by,
-      }));
+      const rows = clips.map((c) => {
+        // Le parcours filmé (fil, leçon, recherche, widget…), donné par le Mac ; les anciens travaux n'en ont pas.
+        const parcours = typeof c.parcours === "string" && /^[a-z-]{2,30}$/.test(c.parcours) ? c.parcours : c.n === 2 ? "fil" : null;
+        const titre = parcours ? PARCOURS[parcours] ?? parcours : `cours ${c.n === 1 ? 1 : c.n - 1}`;
+        return {
+          app_slug: "artura", type: "video", nom: `Artura · ${titre} · ${c.langue}`, fichier: clipPath(job.id, c.langue, c.n), taille: null,
+          tags: ["enregistrement", c.langue, ...(parcours ? [parcours] : [])], formats: ["9:16"], source: `simulateur:${job.id}:${c.langue}:${c.n}`, licence: "Notre app", meta: { job: job.id, langue: c.langue, secondes: c.secondes ?? null, parcours }, created_by: job.created_by,
+        };
+      });
       if (rows.length) { const { error } = await db.from("ads_assets").insert(rows); if (error) throw new Error(error.message); }
       await db.from("ads_jobs").update({ statut: body.erreur && !rows.length ? "erreur" : "fini", erreur: body.erreur?.slice(0, 500) ?? null, resultat: { clips: rows.length }, updated_at: new Date().toISOString() }).eq("id", job.id);
       return NextResponse.json({ ok: true, clips: rows.length });

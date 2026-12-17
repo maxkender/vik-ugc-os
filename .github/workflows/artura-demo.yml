@@ -1,7 +1,7 @@
 name: Enregistrements Artura
 
 # Lancé par l’Ads OS (Pubs › Assets › « Enregistrer l'app »). Compile Artura pour le simulateur,
-# lit un cours dans chaque langue en filmant l'écran, et dépose les vidéos dans le stockage de l’OS.
+# filme plusieurs parcours dans chaque langue (.github/maestro/parcours.py), et dépose les vidéos dans le stockage de l’OS.
 # Aucune clé ici : l’OS donne un jeton à usage unique, un lien temporaire vers le code et des liens d'envoi.
 on:
   workflow_dispatch:
@@ -10,6 +10,7 @@ on:
       token: { description: "Jeton à usage unique", required: true }
       qg: { description: "Adresse de l’OS", required: true }
       langues: { description: "Langues", required: true, default: "fr" }
+      graine: { description: "Graine (change les œuvres et les recherches)", required: false, default: "" }
 
 concurrency:
   group: artura-demo
@@ -23,6 +24,7 @@ jobs:
       JOB: ${{ inputs.job }}
       QG: ${{ inputs.qg }}
       LANGUES: ${{ inputs.langues }}
+      GRAINE: ${{ inputs.graine }}
     steps:
       - uses: actions/checkout@v4
       - name: Jeton
@@ -66,51 +68,58 @@ jobs:
           xcrun simctl boot "$DEVICE"; xcrun simctl bootstatus "$DEVICE" -b >/dev/null
           xcrun simctl ui "$DEVICE" appearance light
           xcrun simctl status_bar "$DEVICE" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
-          xcrun simctl install "$DEVICE" "$APP"
           B=com.vikstudios.artura
-          ARGS="-demoProfile YES -noSplash YES -appearance light"
-          xcrun simctl launch "$DEVICE" $B $ARGS -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
-          maestro --device "$DEVICE" test .github/maestro/artura-permissions.yaml || true
-          xcrun simctl terminate "$DEVICE" $B
-          mkdir -p clips; CLIPS="[]"; ERR=""
-          # Par langue : n=2 le fil qui défile ; n=1, 3, 4… un cours chaque fois sur une œuvre différente
-          # (on descend dans le fil de k œuvres avant de toucher « Découvrir l'histoire »).
-          NL=$(echo $LANGUES | wc -w); COURS=$(( NL <= 2 ? 8 : NL <= 4 ? 4 : 2 ))
-          mkdir -p flows
+          BASE="-noSplash YES -appearance light"
+          # Réinstallation avant chaque parcours : l'app repart de zéro (la leçon gratuite du jour est libre),
+          # et les demandes d'autorisation sont réglées hors de la vidéo.
+          neuf() {
+            xcrun simctl uninstall "$DEVICE" $B >/dev/null 2>&1
+            xcrun simctl install "$DEVICE" "$APP"
+            xcrun simctl launch "$DEVICE" $B $BASE -demoProfile YES -AppleLanguages "(en)" -AppleLocale en_US >/dev/null
+            maestro --device "$DEVICE" test .github/maestro/artura-permissions.yaml < /dev/null >/dev/null 2>&1 || true
+            xcrun simctl terminate "$DEVICE" $B >/dev/null 2>&1
+          }
+          GRAINE="${GRAINE:-$(date +%V)}"; echo "Graine : $GRAINE"
+          mkdir -p clips dbg; CLIPS="[]"; ERR=""
           for L in $LANGUES; do
             LOC=$(echo "$L" | tr '-' '_'); case "$LOC" in *_*) ;; *) LOC="${LOC}_$(echo "$L" | tr a-z A-Z)";; esac
             [ "$L" = "en" ] && LOC=en_US
-            for N in $(seq 1 $((COURS + 1))); do
-              if [ $N = 2 ]; then FLOW=.github/maestro/artura-fil.yaml; MARK="80%"
-              else
-                K=$(( N == 1 ? 0 : N - 2 )); FLOW="flows/cours-$K.yaml"; MARK="74%"
-                python3 .github/maestro/cours.py "$K" > "$FLOW"
-              fi
+            python3 .github/maestro/parcours.py "$GRAINE" "flows/$L" > "plan-$L.tsv"
+            while IFS=$'\t' read -r -u 3 N NOM EXTRA FLOW; do
+              neuf
               V="clips/$L-$N.mp4"
               xcrun simctl io "$DEVICE" recordVideo --codec=h264 --force "$V" & REC=$!
               sleep 1.5
               T0=$(python3 -c 'import time; print(int(time.time() * 1000))')
-              xcrun simctl launch "$DEVICE" $B $ARGS -AppleLanguages "($L)" -AppleLocale "$LOC" >/dev/null
-              maestro --device "$DEVICE" test --debug-output "dbg/$L-$N" "$FLOW"; OK=$?
-              # L'instant du premier geste utile (journal de Maestro) : la vidéo commence 1 s avant.
-              TAP=$(find "dbg/$L-$N" -name 'commands-*.json' -exec cat {} + 2>/dev/null | jq -s --arg m "$MARK" '[.[][] | select((.command | tostring) | contains($m))][0].metadata.timestamp // empty' 2>/dev/null)
-              OFF=$(python3 -c "import sys; t='$TAP'; print(max(0.0, (int(t) - $T0) / 1000 - 1.0) if t else 0)")
-              echo "$FLOW : début à $OFF s"
+              xcrun simctl launch "$DEVICE" $B $BASE $EXTRA -AppleLanguages "($L)" -AppleLocale "$LOC" >/dev/null
+              maestro --device "$DEVICE" test --debug-output "dbg/$L-$N" "$FLOW" < /dev/null; OK=$?
+              # L'instant du repère « zzz_debut » (journal de Maestro) : la vidéo commence 1 s avant.
+              TAP=$(find "dbg/$L-$N" -name 'commands-*.json' -exec cat {} + 2>/dev/null | jq -s '[.[][] | select((.command | tostring) | contains("zzz_debut"))][0].metadata.timestamp // empty' 2>/dev/null)
+              OFF=$(python3 -c "t='$TAP'; print(max(0.0, (int(t) - $T0) / 1000 - 1.0) if t else 0)")
+              echo "$L-$N $NOM : début à $OFF s"
               kill -INT $REC; wait $REC
-              xcrun simctl terminate "$DEVICE" $B
-              if [ $OK -ne 0 ] || [ ! -s "$V" ]; then ERR="$ERR $L-$N"; continue; fi
+              xcrun simctl terminate "$DEVICE" $B >/dev/null 2>&1
+              if [ $OK -ne 0 ] || [ ! -s "$V" ]; then ERR="$ERR $L-$N($NOM)"; continue; fi
               ffmpeg -loglevel error -y -ss "$OFF" -i "$V" -vf "scale=720:-2,fps=30" -an -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p -movflags +faststart "clips/web.mp4" && mv "clips/web.mp4" "$V"
               SEC=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$V" 2>/dev/null || echo 0)
               UP=$(curl -s -X POST "$QG/api/pubs/job" -H 'Content-Type: application/json' -d "$(jq -nc --arg j "$JOB" --arg t "$TOKEN" --arg l "$L" --argjson n $N '{job:$j,token:$t,action:"envoi",langue:$l,n:$n}')" | jq -r .url)
               [ -z "$UP" ] || [ "$UP" = "null" ] && { echo "Pas de lien d'envoi"; ERR="$ERR $L-$N(lien)"; continue; }
               CODE=$(curl -s -o put.txt -w "%{http_code}" -X PUT "$UP" -H 'Content-Type: video/mp4' -H 'x-upsert: true' --data-binary "@$V")
               [ "$CODE" = "200" ] || { echo "Envoi refusé ($CODE) : $(head -c 300 put.txt)"; ERR="$ERR $L-$N(envoi $CODE)"; continue; }
-              CLIPS=$(echo "$CLIPS" | jq -c --arg l "$L" --arg s "$SEC" --argjson n $N '. + [{langue:$l,n:$n,secondes:($s|tonumber? // null)}]')
+              CLIPS=$(echo "$CLIPS" | jq -c --arg l "$L" --arg s "$SEC" --arg p "$NOM" --argjson n $N '. + [{langue:$l,n:$n,parcours:$p,secondes:($s|tonumber? // null)}]')
               echo "$L-$N : $SEC s"
-            done
+            done 3< "plan-$L.tsv"
           done
           MSG=""; [ -n "$ERR" ] && MSG="Échec :$ERR"
           curl -s --retry 3 -X POST "$QG/api/pubs/job" -H "Content-Type: application/json" -d "$(jq -nc --arg j "$JOB" --arg t "$TOKEN" --argjson c "$CLIPS" --arg e "$MSG" '{job:$j,token:$t,action:"fini",clips:$c,erreur:(if $e=="" then null else $e end)}')"
+      - name: Journal de Maestro (pour corriger un parcours)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-${{ inputs.job }}
+          path: dbg
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Échec
         if: failure()
         run: |

@@ -188,3 +188,9 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - [ ] Monteur Claude Code : sur ton ordi `claude setup-token`, puis Railway → service → Variables →
   `CLAUDE_CODE_OAUTH_TOKEN` = le jeton (jamais dans le chat). Optionnel : `MONTEUR_MODELE=sonnet` pour économiser le quota.
 - Éditeur : choix de la musique avec écoute (▶ sur chaque piste, par catégorie) ; la piste choisie joue dans l'aperçu en direct avant d'enregistrer.
+- Enregistrements d'Artura (Mac de GitHub, gratuit car dépôt public) : 10 parcours par langue écrits par `.github/maestro/parcours.py`
+  (œuvre du jour, fil, 3 leçons dont une avec zoom, 2 recherches d'artiste, test des cartes de l'accueil, widget, explorer).
+  Réinstallation avant chaque parcours (leçon gratuite du jour libre, pas de paywall). Graine = semaine : œuvres et recherches changent.
+  Tags d'asset = nom du parcours. Lancement auto chaque lundi (cron `/api/cron/demos`) : fr, en + une langue qui tourne.
+  Pas filmables sans Pro : quiz, jeux (il faudrait un drapeau Debug « -demoPro » dans Artura, à demander à Adrien).
+  Les fichiers Maestro n'avaient jamais été copiés du QG : le travail n'avait jamais tourné depuis l'OS.
