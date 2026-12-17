@@ -33,7 +33,7 @@ export function LockScreen({ fond, anim, frames, date, heure, mot, definition, o
   const { width, height } = useVideoConfig();
   const k = width / 1080;
   const top = height > 1500 ? 1 : 0.55; // en 1:1 et 4:5, tout remonte
-  const widgetIn = n || vignette ? 1 : interpolate(frame, [6, 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const widgetIn = n || vignette || anim === "aucune" ? 1 : interpolate(frame, [6, 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const def = definition.length > 90 ? `${definition.slice(0, 88).replace(/\s+\S*$/, "")}…` : definition;
   const ui = { fontFamily: "Inter, sans-serif", color: "#fff", textShadow: shadow } as const;
   return (

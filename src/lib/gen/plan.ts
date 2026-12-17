@@ -490,6 +490,15 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
   const base = plans.slice();
   const montage = (c.props as { montage?: PlanMontage[] })?.montage;
   const finaux = appliquerMontage(base, montage, sources);
+  // Écrans verrouillés refaits : même fond tout du long, seuls le jour et l'heure changent d'un écran à l'autre (un mot par jour).
+  {
+    const ecrans = montage?.length ? finaux.filter((p) => p.style === "lockscreen" && p.anim === "aucune") : [];
+    const HEURES = ["07:12", "06:58", "07:31", "08:04", "07:46", "06:39", "07:23", "08:17", "07:05", "06:51", "07:38", "08:26"];
+    ecrans.forEach((p, i) => {
+      if (i > 0) p.fond = ecrans[0].fond;
+      p.textes = { ...p.textes, date: lockDate(c.langue, new Date(Date.now() + i * 86400000)), heure: HEURES[i % HEURES.length] };
+    });
+  }
   // Copie fidèle : la vidéo d'origine (« orig »), nos enregistrements (« rec:id ») et les images refaites (« asset:id ») en liens signés, et le son d'origine.
   const fid = (c.props as { fidele?: { video?: string; son?: string } })?.fidele;
   let musiqueFidele: string | null = null;
