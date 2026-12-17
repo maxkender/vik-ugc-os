@@ -104,7 +104,7 @@ export async function fabriquerExplainer(db: SupabaseClient, q: { id: string; ap
   const ref = await personnage(db, { app: q.app, perso: q.perso?.trim() || script.perso, style, who: q.who, key, model, fixe: Boolean(q.perso?.trim()) });
   const [images, dit] = await Promise.all([
     parPaquets(script.scenes, 4, async (s, i) => {
-      const prompt = `${style}\nThe attached image is the main character: keep exactly the same character design, colors and drawing style.\nScene: ${s.image}\nVertical 9:16 frame, a real environment around the character (not an empty background), follow the framing described in the scene, keep the top quarter of the image calm for captions. No text, no letters, no captions.`;
+      const prompt = `${style}\nThe attached image is the main character: keep exactly the same character design, colors and drawing style.\nScene: ${s.image}\nVertical 9:16 frame, a real environment around the character (not an empty background), follow the framing described in the scene, the scene fills the whole frame edge to edge (no border, no blank band, no plain strip at the top or bottom); the top quarter is a calm, darker part of the same scene (wall, ceiling, night sky) for captions. The main character always looks exactly like the reference (same gender, hair, glasses, sweater). No text, no letters, no captions.`;
       let img: Img | null = null;
       for (let essai = 0; essai < 3 && !img; essai++) img = await one(key, model, prompt, [ref]).catch((e: unknown) => { if (essai === 2) throw e; return null; });
       if (!img) throw new Error(`Image de la scène ${i + 1} pas dessinée.`);

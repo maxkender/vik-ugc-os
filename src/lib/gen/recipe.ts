@@ -4,7 +4,7 @@
  */
 export const FPS = 30;
 export type Fond = { type: "image"; url: string } | { type: "video"; url: string } | { type: "couleur"; couleur: string };
-export type Style = "centered_text" | "lockscreen" | "image" | "homescreen" | "montage" | "demo" | "story" | "tweet" | "reaction" | "outro" | "copie" | "explainer";
+export type Style = "centered_text" | "lockscreen" | "image" | "homescreen" | "montage" | "demo" | "story" | "tweet" | "reaction" | "outro" | "copie" | "explainer" | "chat" | "notes";
 export type Anim = "zoom_lent" | "fondu" | "aucune";
 /** Entrée d'un plan, façon Deepstash : swipe vers le haut ou le côté, zoom punch, whip (filé), flash blanc, fondu, coupe franche. */
 export type Transition = "fondu" | "coupe" | "swipe_haut" | "swipe_gauche" | "zoom" | "whip" | "flash";

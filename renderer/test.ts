@@ -86,6 +86,15 @@ const CAS: Record<string, RenderProps> = {
   diapo: { ...base, texte: { style: "contour", couleur: "#ffffff", contour: "#ff5fa2", photo: "4:3", rythme: 0.5, taille: 1.15 }, outro: false, plans: [
     { style: "montage", fond: { type: "couleur", couleur: "#000" }, duree: 6, anim: "aucune", look: "diapo", textes: { texte: "Cette sensation quand tu réalises que tu peux tenir une vraie discussion sur n'importe quel sujet grâce à l'application Sophia" }, oeuvres },
   ] },
+  chat: { ...base, outro: false, plans: [
+    { style: "chat", fond: { type: "couleur", couleur: "#000" }, duree: 16, anim: "aucune", pseudo: "Lucas", textes: { texte: "C'est fini entre nous.\n> Quoi ?? Pourquoi ?\nT'es vraiment pusillanime hein. Sois courageux un peu.\n> Mdrr ça veut dire quoi pusillanime ? Pourquoi tu essaies d'être Molière\nJsp, utilise une app comme Bovary, ça t'aidera\n> Ok mec" } },
+  ] },
+  notes: { ...base, outro: false, plans: [
+    { style: "notes", fond: { type: "couleur", couleur: "#fff" }, duree: 5, anim: "aucune", textes: { texte: "les 4 mots à dire à ton ex pour lui montrer que t'es supérieur\n- magnanime : qui pardonne avec grandeur\n- pusillanime : qui manque de courage\n- laconique : qui dit beaucoup en peu de mots\n- sibyllin : mystérieux, difficile à comprendre\n\nc'est que des mots que j'ai trouvés sur l'appli Bovary, mon ex ne me voit plus pareil depuis que je les glisse dans mon discours" } },
+  ] },
+  tweet_seul: { ...base, outro: false, plans: [
+    { style: "tweet", fond: { type: "couleur", couleur: "#000" }, duree: 4, anim: "aucune", pseudo: "clémence", textes: { texte: "Mon ex m'a traitée de « pusillanime » quand je l'ai quitté, j'ai pas compris le mot et c'était humiliant mdrr. Améliorez votre vocabulaire les filles, utilisez une app comme Bovary" } },
+  ] },
   explainer: { ...base, outro: false, plans: [
     { style: "explainer", fond: { type: "couleur", couleur: "#000" }, duree: 7, anim: "aucune", textes: {}, scenes: [1, 2, 3, 4].map((i) => ({ image: u(`scene${i}.jpg`), debut: (i - 1) * 1.6, fin: i * 1.6 - 0.1 })), mots: "Les gens cultivés ne sont pas plus intelligents. Ils remplacent juste le scroll par une histoire par jour.".split(" ").map((m, i) => ({ m, d: i * 0.36, f: i * 0.36 + 0.3 })) },
   ] },

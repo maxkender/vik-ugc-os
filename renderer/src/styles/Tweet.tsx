@@ -14,9 +14,11 @@ export function Tweet({ fond, frames, texte, pseudo, icone }: { fond: Fond; fram
   const { width } = useVideoConfig();
   const k = width / 1080;
   const appear = interpolate(f, [0, 8], [0, 1], { extrapolateRight: "clamp" });
+  // Tweet sans image : centré, en plus gros, avec la ligne de la date et les compteurs.
+  const seul = fond.type !== "image";
   const handle = "@" + pseudo.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "").slice(0, 14);
   return (
-    <AbsoluteFill style={{ backgroundColor: "#000", padding: `${330 * k}px ${60 * k}px 0`, fontFamily: "Inter, sans-serif" }}>
+    <AbsoluteFill style={{ backgroundColor: "#000", padding: seul ? `0 ${60 * k}px ${180 * k}px` : `${330 * k}px ${60 * k}px 0`, justifyContent: seul ? "center" : undefined, fontFamily: "Inter, sans-serif" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 22 * k, opacity: appear }}>
         <div style={{ width: 96 * k, height: 96 * k, borderRadius: "50%", overflow: "hidden", background: "#333" }}>{icone && <Img src={icone} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}</div>
         <div>
@@ -24,7 +26,15 @@ export function Tweet({ fond, frames, texte, pseudo, icone }: { fond: Fond; fram
           <div style={{ color: "#71767b", fontSize: 32 * k }}>{handle}</div>
         </div>
       </div>
-      <p style={{ margin: `${34 * k}px 0 ${40 * k}px`, color: "#e7e9ea", fontSize: (texte.length > 90 ? 46 : 54) * k, lineHeight: 1.25, fontWeight: 500, opacity: appear }}><Highlight texte={texte} color="#e7e9ea" /></p>
+      <p style={{ margin: `${34 * k}px 0 ${40 * k}px`, color: "#e7e9ea", fontSize: (seul ? (texte.length > 160 ? 52 : 60) : texte.length > 90 ? 46 : 54) * k, lineHeight: 1.25, fontWeight: 500, opacity: appear }}><Highlight texte={texte} color="#e7e9ea" /></p>
+      {seul && (
+        <div style={{ opacity: appear, color: "#71767b", fontSize: 30 * k }}>
+          <div style={{ paddingBottom: 26 * k, borderBottom: `${2 * k}px solid #2f3336` }}>23:14 · 17 déc. 2026 · <b style={{ color: "#e7e9ea" }}>1,2 M</b> vues</div>
+          <div style={{ display: "flex", gap: 44 * k, padding: `${26 * k}px 0`, borderBottom: `${2 * k}px solid #2f3336` }}>
+            <span><b style={{ color: "#e7e9ea" }}>4 812</b> reposts</span><span><b style={{ color: "#e7e9ea" }}>1 093</b> citations</span><span><b style={{ color: "#e7e9ea" }}>38,6 k</b> j’aime</span>
+          </div>
+        </div>
+      )}
       {fond.type === "image" && (
         <div style={{ borderRadius: 32 * k, overflow: "hidden", border: `${2 * k}px solid #2f3336`, height: 900 * k, opacity: interpolate(f, [6, 14], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
           <Img src={fond.url} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${interpolate(f, [0, frames], [1, 1.08])})` }} />

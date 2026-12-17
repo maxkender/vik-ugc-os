@@ -168,20 +168,23 @@ Réponds par un tableau JSON de chaînes.`;
   } catch { return []; }
 }
 
-async function writeTexts(app: string, langue: string, n: number, histoire: boolean, consigne?: string): Promise<{ histoire?: string; pseudo?: string }[]> {
+async function writeTexts(app: string, langue: string, n: number, histoire: boolean, consigne?: string, genre?: "chat" | "notes"): Promise<{ histoire?: string; pseudo?: string }[]> {
   const key = (process.env.GEMINI_API_KEY_2 || process.env.GEMINI_API_KEY);
   if (!key) throw new Error("GEMINI_API_KEY absente.");
   const { callGemini } = await import("@/lib/assistant/gemini");
   const prompt = `${PITCH[app] ?? app}
 Écris ${n} textes de pub, en langue « ${langue} », différents les uns des autres. Pour chacun :
-${histoire ? `- "histoire" : comme les pubs GenK, COURT, tout doit tenir sur un écran : 4 paragraphes de 1 phrase chacun (séparés par \n), 55 à 75 mots AU TOTAL, phrases simples et directes. Ton de révélation : « En 2023, une historienne de l'art a remarqué que… ». 1) le constat (on scrolle des heures sans rien retenir), 2) l'idée et l'app nommée, 3) ce qu'elle fait (une œuvre et son histoire en 2 minutes par jour), 4) « Elle s'appelle Artura, et elle est gratuite sur l'App Store. » (adapte le nom de l'app). Mets 3 à 5 groupes de mots clés entre *astérisques*. Pas d'emoji, pas de chiffre inventé.
-` : ""}- "pseudo" : un pseudo de compte X drôle qui compare deux personnes (ex. « Génie>>>Elon M », « Vinci>>>Zuckerberg »).
+${histoire && genre === "chat" ? `- "histoire" : une conversation WhatsApp drôle et crédible (façon whatbrandonthinks), 5 à 8 messages courts écrits comme de vrais SMS (minuscules, « mdrr », pas de ponctuation parfaite), une ligne par message (séparés par \n). Les messages que J'ENVOIE commencent par « > », ceux que je reçois n'ont rien devant. Une vraie situation (rupture, dispute, drague, famille) où l'app se glisse naturellement à la fin (nommée une fois, sans ton pub), chute drôle. Pas d'emoji.
+- "pseudo" : le prénom du contact (un seul mot).
+` : histoire && genre === "notes" ? `- "histoire" : une note iPhone écrite par une vraie personne, en minuscules : 1re ligne = le titre (une liste ou un constat accrocheur), puis 3 à 5 lignes commençant par « - » (courtes, concrètes ; « mot : définition » si ce sont des mots), une ligne vide, puis 1 à 2 phrases de conclusion qui citent l'app naturellement. Séparés par \n. Pas d'emoji.
+` : histoire ? `- "histoire" : comme les pubs GenK, COURT, tout doit tenir sur un écran : 4 paragraphes de 1 phrase chacun (séparés par \n), 55 à 75 mots AU TOTAL, phrases simples et directes. Ton de révélation : « En 2023, une historienne de l'art a remarqué que… ». 1) le constat (on scrolle des heures sans rien retenir), 2) l'idée et l'app nommée, 3) ce qu'elle fait (une œuvre et son histoire en 2 minutes par jour), 4) « Elle s'appelle Artura, et elle est gratuite sur l'App Store. » (adapte le nom de l'app). Mets 3 à 5 groupes de mots clés entre *astérisques*. Pas d'emoji, pas de chiffre inventé.
+` : ""}${genre ? "" : `- "pseudo" : un pseudo de compte X drôle qui compare deux personnes (ex. « Génie>>>Elon M », « Vinci>>>Zuckerberg »).`}
 ${consigne ? `Consigne prioritaire, à suivre à la lettre : « ${consigne} »\n` : ""}Réponds par un tableau JSON d'objets.`;
   const res = await callGemini(key, "generateContent", { contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json", temperature: 0.9 } });
   const out = (await res.json().catch(() => null)) as { candidates?: { content?: { parts?: { text?: string }[] } }[] } | null;
   try {
     const list = JSON.parse(out?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") || "[]") as { histoire?: string; pseudo?: string }[];
-    return Array.isArray(list) ? list.map((x) => ({ histoire: typeof x.histoire === "string" ? x.histoire.slice(0, 700) : undefined, pseudo: typeof x.pseudo === "string" ? x.pseudo.slice(0, 40) : undefined })) : [];
+    return Array.isArray(list) ? list.map((x) => ({ histoire: typeof x.histoire === "string" ? x.histoire.slice(0, 1200) : undefined, pseudo: typeof x.pseudo === "string" ? x.pseudo.slice(0, 40) : undefined })) : [];
   } catch { return []; }
 }
 
@@ -253,7 +256,7 @@ export async function prepare(db: SupabaseClient, q: { app: string; format: stri
     const m = /^(.*)_v(\d+)$/.exec(r.nom as string);
     if (m) version.set(m[1], Math.max(version.get(m[1]) ?? 0, Number(m[2])));
   }
-  const textes = kinds.has("histoire") || kinds.has("pseudo") ? await writeTexts(q.app, q.langue, n, kinds.has("histoire"), consigne) : [];
+  const textes = kinds.has("histoire") || kinds.has("pseudo") ? await writeTexts(q.app, q.langue, n, kinds.has("histoire"), consigne, recipe.plans.some((p) => p.style === "chat") ? "chat" : recipe.plans.some((p) => p.style === "notes") ? "notes" : undefined) : [];
   const reactOrder = shuffle(reactionsOk);
   // Voix-off : un texte par créa, dit par la voix ElevenLabs choisie ; l'audio est généré au rendu.
   const voixTextes = q.voix && !explainer ? await (await import("@/lib/gen/voice")).writeVoiceScripts(PITCH[q.app] ?? q.app, q.langue, n, recipe.plans.reduce((s, p) => s + (p.optionnel ? 0 : p.duree), 0), Array.from({ length: n }, (_, i) => (hookOrder.length ? (hookOrder[i % hookOrder.length].texte as string) : null))) : [];
@@ -310,13 +313,16 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
   // Copie, et chemin de stockage retrouvé si un lien signé (périmé) a été enregistré à sa place.
   const oeuvres = ((c.props as { oeuvres?: ArtPick[] })?.oeuvres ?? []).map((o) => ({ ...o, image: /\/object\/sign\/creas\//.test(o.image) ? decodeURIComponent(o.image.split("/object/sign/creas/")[1].split("?")[0]) : o.image }));
   const needsApp = recipe.plans.some((p) => p.style === "homescreen" || p.style === "tweet");
-  const cp = (c.props ?? {}) as { histoire?: string; pseudo?: string; reaction?: string; voix?: { id: string; texte: string }; points?: string[]; outro?: { texte?: string; sous?: string } | false };
+  const cp = (c.props ?? {}) as { histoire?: string; /** Conversation ou note écrite à la main. */ pseudo?: string; reaction?: string; voix?: { id: string; texte: string }; points?: string[]; outro?: { texte?: string; sous?: string } | false };
   const lg = c.langue.slice(0, 2);
   // La voix-off est générée une seule fois par texte et par voix (le fichier porte leur empreinte).
   const voixPath = cp.voix?.id && cp.voix.texte?.trim() ? await (await import("@/lib/gen/voice")).speak(db, { voix: cp.voix.id, texte: cp.voix.texte.trim() }) : null;
   const { data: voixUrl } = voixPath ? await db.storage.from("creas").createSignedUrl(voixPath, 6 * 3600) : { data: null };
   const [icon, { data: appRow }] = needsApp || cp.outro !== false ? await Promise.all([appIcon(db, c.app_slug), db.from("apps").select("name").eq("slug", c.app_slug).maybeSingle()]) : [null, { data: null }];
   const { data: iconUrl } = icon ? await db.storage.from("creas").createSignedUrl(icon, 6 * 3600) : { data: null };
+  // Faux tweet ou conversation : la photo de profil de la personne (props.avatar, chemin du stockage), sinon l'icône de l'app pour le tweet.
+  const avatarPath = (c.props as { avatar?: string })?.avatar;
+  const avatarUrl = avatarPath ? (await db.storage.from("creas").createSignedUrl(avatarPath, 6 * 3600)).data?.signedUrl ?? null : null;
   // Écran d'accueil réel : la capture d'un vrai iPhone de l'app (dans la langue de la créa si on l'a), widget repéré dedans.
   const plaque = recipe.plans.some((p) => p.style === "homescreen") ? await plaqueAccueil(db, c.app_slug, lg) : null;
   const { data: artUrls } = oeuvres.length ? await db.storage.from("creas").createSignedUrls(oeuvres.map((o) => o.image), 6 * 3600) : { data: [] };
@@ -363,7 +369,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     recSources.push(...fv.map((v, i) => ({ id: `filmee:${v.id}`, fichier: v.fichier as string, kind: "irl" as const, nom: `IRL · ${i + 1}`, secondes: (v.meta as { secondes?: number } | null)?.secondes ?? null, moments: ((v.meta as { moments?: Moment[] } | null)?.moments ?? []) })));
     // Écran ou IRL : à peu près 4 créas sur 10 prennent la démo filmée IRL (toujours s'il n'y a pas d'enregistrement d'écran).
     const cm0 = (c.props as { moment?: { src: string } } | null)?.moment;
-    const irl = fv.length > 0 && (!clip || (cm0 ? cm0.src.startsWith("filmee:") : seed(c.id, 21) < 0.4));
+    const irl = fv.length > 0 && (!clip || (recipe as { demo?: string }).demo === "un_plan" || (c.props as { demo?: string })?.demo === "filmee" || (cm0 ? cm0.src.startsWith("filmee:") : seed(c.id, 21) < 0.4));
     if (irl) candidats.splice(0, candidats.length);
     if (irl) for (const v of fv) for (const m of (v.meta as { moments?: Moment[] } | null)?.moments ?? []) candidats.push({ ...m, src: `filmee:${v.id}` });
     const cm = (c.props as { moment?: { src: string } } | null)?.moment;
@@ -399,7 +405,9 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     legendes = await legendesDemo(c.app_slug, c.langue, (auto === "filmee" && moment ? [moment] : seqMoments).map((m) => m.quoi));
     if (legendes?.length) await db.from("gen_creas").update({ props: { ...(c.props ?? {}), ...(moment ? { moment } : {}), legendes } }).eq("id", c.id);
   }
-  const variante = cpd.demo && DEMOS.includes(cpd.demo) && (cpd.demo !== "filmee" || filmee) ? cpd.demo : auto;
+  // Format « un plan » : la démo filmée en physique d'un seul tenant, sinon l'enregistrement plein cadre sans coupe.
+  const unPlan = (recipe as { demo?: string }).demo === "un_plan" ? (filmee ? "filmee" : "plein") : null;
+  const variante = cpd.demo && DEMOS.includes(cpd.demo) && (cpd.demo !== "filmee" || filmee) ? cpd.demo : unPlan ?? auto;
   if (!cp.points && legendes?.length) points = legendes;
   const durees = (c.props as { durees?: Record<string, number> })?.durees ?? {};
   let t = 0;
@@ -420,7 +428,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
       style: p.style, duree: p.style === "explainer" && ex ? durees[pi] ?? ex.duree : p.fond === "reaction" && reactRow?.type === "video" && Number((reactRow.meta as { secondes?: unknown } | null)?.secondes) > 0 ? Math.min(durees[pi] ?? p.duree, Math.max(3, Number((reactRow.meta as { secondes?: unknown }).secondes) - 0.1)) : durees[pi] ?? p.duree, anim: p.anim,
       fond: url ? { type: p.fond === "reaction" && reactRow?.type === "video" ? "video" : "image", url } : { type: "couleur", couleur: "#111" },
       ...(p.look ? { look: p.look } : {}), ...(p.style === "explainer" && ex ? { scenes: ex.scenes.map((x) => ({ image: exUrl.get(x.image) ?? "", debut: x.debut, fin: x.fin })), mots: ex.mots } : {}), ...(p.bulle ? { bulle: true } : {}), ...(p.position ? { position: p.position } : {}),
-      ...(p.style === "tweet" ? { pseudo: fill.pseudo || appRow?.name || c.app_slug, icone: iconUrl?.signedUrl ?? null } : {}),
+      ...(p.style === "tweet" || p.style === "chat" ? { pseudo: fill.pseudo || appRow?.name || c.app_slug, icone: avatarUrl ?? (p.style === "tweet" ? iconUrl?.signedUrl ?? null : null) } : {}),
       textes: Object.fromEntries(Object.entries(p.textes ?? {}).map(([k, v]) => [k, fill[v] ?? ""])),
       ...(photos ? { oeuvres: photos } : p.style === "montage" ? { oeuvres: oeuvres.map((o) => ({ image: o.image, titre: o.titre, sous_titre: [o.artiste, o.annee].filter(Boolean).join(" · "), texte: o.texte })) } : {}),
       ...(p.style === "demo" && (clip || filmee) ? { video: clip ?? filmee?.url ?? "", fil: clipFil, variante, ...(variante === "ecran" && sequences ? { sequences } : {}), debut: moment && !moment.src.startsWith("filmee:") ? moment.debut : variante === "zoom" ? 0.6 : MOMENTS[Math.floor(seed(c.id, 3) * MOMENTS.length)], points, ...(variante === "filmee" && filmee ? { filmee: filmee.url, filmee_debut: moment?.src.startsWith("filmee:") ? moment.debut : filmee.secondes ? Math.round(seed(c.id, 13) * Math.max(0, filmee.secondes - (durees[pi] ?? p.duree) - 1) * 10) / 10 : 0 } : {}) } : {}),
@@ -438,6 +446,11 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
   for (const [i, pl] of plans.entries()) {
     if (durees[planIdx[i]] != null) continue;
     const txt = Object.entries(pl.textes).filter(([k]) => k !== "pseudo").map(([, v]) => v).join(" ");
+    // Conversation : chaque bulle arrive après le temps de lire la précédente (même calcul que Chat.tsx).
+    const msgs = pl.style === "chat" ? (pl.textes.texte ?? "").split("\n").map((l) => l.trim()).filter(Boolean) : [];
+    const chat = msgs.reduce((t, m, i) => { const w = m.replace(/^[<>]\s*/, "").split(/\s+/).length; return t + (i ? 0.55 + w * 0.07 + (m.startsWith(">") ? 0 : 0.7) : 0.4) + w * 0.24; }, 1.2);
+    if (pl.style === "chat") { if (chat > pl.duree) pl.duree = Math.round(chat * 10) / 10; continue; }
+    if (pl.style === "notes") { const n = Math.min(12, lecture(txt) * 0.6 + 1.5); if (n > pl.duree) pl.duree = Math.round(n * 10) / 10; continue; }
     const need = pl.style === "story" ? Math.min(16, lecture(txt) * 0.55 + 2) : pl.style === "demo" ? (pl.points ?? []).reduce((s, x) => s + lecture(x), 0) : pl.style === "montage" ? lecture(txt) + 1 : lecture(txt);
     if (need > pl.duree) pl.duree = Math.round(need * 10) / 10;
   }
