@@ -46,6 +46,20 @@ export async function pubDepuisLien(db: SupabaseClient, q: { lien: string; app: 
     texte = s(it.text);
     video = url(...(Array.isArray(it.mediaUrls) ? it.mediaUrls : []), vm.downloadAddr, vm.playAddr);
     image = url(vm.coverUrl, vm.originalCoverUrl, it.covers);
+    // Post photo (carrousel) : toutes les images et le son, copiés à côté (veille/<id>-<n>.jpg, veille/<id>.mp3).
+    const slides = (Array.isArray(it.slideshowImageLinks) ? it.slideshowImageLinks : []).map((x) => url(o(x).downloadLink, o(x).tiktokLink, x)).filter(Boolean) as string[];
+    if (slides.length) {
+      video = null;
+      image = slides[0];
+      for (const [i, src] of slides.slice(0, 20).entries()) {
+        const r = await fetch(src, { cache: "no-store", signal: AbortSignal.timeout(60_000) }).catch(() => null);
+        if (r?.ok) await db.storage.from("creas").upload(`veille/${id}-${i + 1}.jpg`, Buffer.from(await r.arrayBuffer()), { contentType: r.headers.get("content-type") ?? "image/jpeg", upsert: true });
+      }
+      const son = url(o(it.musicMeta).playUrl);
+      const r = son ? await fetch(son, { cache: "no-store", signal: AbortSignal.timeout(60_000) }).catch(() => null) : null;
+      if (r?.ok) await db.storage.from("creas").upload(`veille/${id}.mp3`, Buffer.from(await r.arrayBuffer()), { contentType: "audio/mpeg", upsert: true });
+      texte = [texte, `(carrousel de ${slides.length} images : veille/${id}-1.jpg…)`].filter(Boolean).join("\n");
+    }
   } else if (/^https:\/\/(www\.)?instagram\.com\/(reel|reels|p)\//.test(lien)) {
     plateformes = ["instagram"];
     const items = await actor("apify~instagram-scraper", { directUrls: [lien], resultsType: "posts", resultsLimit: 1, addParentData: false });
