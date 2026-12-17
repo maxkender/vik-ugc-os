@@ -194,3 +194,5 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   Tags d'asset = nom du parcours. Lancement auto chaque lundi (cron `/api/cron/demos`) : fr, en + une langue qui tourne.
   Pas filmables sans Pro : quiz, jeux (il faudrait un drapeau Debug « -demoPro » dans Artura, à demander à Adrien).
   Les fichiers Maestro n'avaient jamais été copiés du QG : le travail n'avait jamais tourné depuis l'OS.
+- Éditeur, copie fidèle : chaque plan copié montre son texte d'origine (la timeline les appelait « Démo écran » avec un champ vide).
+  Le changer cache l'original sous un masque (couleur de sa boîte ou flou) ; le remettre à l'identique enlève le masque.

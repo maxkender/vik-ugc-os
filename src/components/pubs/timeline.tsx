@@ -12,8 +12,25 @@ const chip = (on: boolean) => cn("h-6 shrink-0 rounded-md border px-1.5 text-[11
 /** Le montage par défaut : les plans de la recette, dans l'ordre, sans réglage. */
 export const montageDeBase = (base: Plan[]): PlanMontage[] => base.map((_, i) => ({ base: i }));
 
+/** Un plan de la pub d'origine (copie fidèle) : son texte d'origine et la zone où il est écrit. */
+export type PlanOrigine = { type?: string; debut: number; duree: number; texte_original?: string; zone?: { x0: number; x1: number; y0: number; y1: number }; derriere?: string };
+
+const memeTexte = (a: string, b: string) => { const n = (t: string) => t.replace(/[’']/g, "'").replace(/\s+/g, " ").trim().toLowerCase(); return n(a) === n(b); };
+
+/** Le plan d'origine sous un plan copié (celui qui contient son départ dans la vidéo d'origine). */
+function origine(m: PlanMontage, plans?: PlanOrigine[]) {
+  if (!m.copie || !plans?.length) return null;
+  const t = (m.debut ?? 0) + 0.05;
+  return plans.find((p) => t >= p.debut && t < p.debut + p.duree) ?? null;
+}
+
 /** Le plan tel qu'il sortira (durée, texte, source), pour l'afficher dans la timeline. */
-function vu(base: Plan[], m: PlanMontage, sources: SourceDemo[]) {
+function vu(base: Plan[], m: PlanMontage, sources: SourceDemo[], plans?: PlanOrigine[]) {
+  if (m.copie) {
+    // Plan copié : texte vide = le texte d'origine reste à l'écran tel quel.
+    const o = origine(m, plans);
+    return { style: "copie", nom: o?.type === "accroche" ? "Accroche" : "Plan copié", duree: m.duree ?? 2, texte: m.texte || o?.texte_original || "", video: true, secondes: null, debut: m.debut ?? 0 };
+  }
   const b = m.base === -1 ? null : base[m.base];
   const style = b?.style ?? "demo";
   const src = m.source ? sources.find((s) => s.id === m.source) : null;
@@ -26,12 +43,25 @@ function vu(base: Plan[], m: PlanMontage, sources: SourceDemo[]) {
 }
 
 /** Timeline façon logiciel de montage : chaque plan se coupe, se raccourcit, s'accélère, se déplace ; on en ajoute. */
-export function Timeline({ base, sources, montage, onChange, sel, onSel }: { base: Plan[]; sources: SourceDemo[]; montage: PlanMontage[]; onChange: (m: PlanMontage[]) => void; sel: number; onSel: (i: number) => void }) {
-  const rows = montage.map((m) => vu(base, m, sources));
+export function Timeline({ base, sources, montage, onChange, sel, onSel, plans }: { base: Plan[]; sources: SourceDemo[]; montage: PlanMontage[]; onChange: (m: PlanMontage[]) => void; sel: number; onSel: (i: number) => void; plans?: PlanOrigine[] }) {
+  const rows = montage.map((m) => vu(base, m, sources, plans));
   const total = rows.reduce((s, r) => s + r.duree, 0);
   const barre = useRef<HTMLDivElement>(null);
   const set = (i: number, patch: Partial<PlanMontage>) => onChange(montage.map((m, k) => (k === i ? { ...m, ...patch } : m)));
   const demoBase = base.findIndex((p) => p.style === "demo");
+
+  /** Nouveau texte d'un plan. Plan copié : le texte d'origine est caché dès qu'il change, et revient tel quel s'il est remis. */
+  function ecrire(i: number, texte: string) {
+    const m = montage[i];
+    if (!m.copie) return set(i, { texte });
+    const o = origine(m, plans);
+    if (o?.texte_original && memeTexte(texte, o.texte_original)) return set(i, { texte: "", copie: { ...m.copie, masques: [] } });
+    const cadre = o?.zone ?? m.copie.cadre;
+    const st = m.copie.style;
+    const couleur = st === "boite_blanche" ? "#fff" : st === "boite_noire" ? "#000" : o?.derriere === "noir" ? "#000" : o?.derriere === "blanc" ? "#fff" : "flou";
+    const masques = m.copie.masques.length || !cadre ? m.copie.masques : [{ ...cadre, couleur }];
+    set(i, { texte, copie: { ...m.copie, masques } });
+  }
 
   // Tirer le bord droit d'un plan pour le raccourcir ou l'allonger.
   function tirer(i: number, e: React.PointerEvent) {
@@ -87,14 +117,14 @@ export function Timeline({ base, sources, montage, onChange, sel, onSel }: { bas
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Durée<input type="range" min={0.3} max={20} step={0.1} value={r.duree} onChange={(e) => set(sel, { duree: Number(e.target.value) })} className="flex-1 accent-foreground" /><span className="w-10 text-right font-mono">{r.duree.toFixed(1)} s</span></label>
           {r.video && <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Départ<input type="range" min={0} max={Math.max(5, r.secondes ?? 60)} step={0.1} value={r.debut} onChange={(e) => set(sel, { debut: Number(e.target.value) })} className="flex-1 accent-foreground" /><span className="w-10 text-right font-mono">{r.debut.toFixed(1)} s</span></label>}
           {r.video && <div className="flex items-center gap-1 text-[11px] text-muted-foreground">Vitesse {[0.5, 0.75, 1, 1.25, 1.5, 2].map((v) => <button key={v} type="button" className={chip((m.vitesse ?? 1) === v)} onClick={() => set(sel, { vitesse: v })}>×{v}</button>)}</div>}
-          {r.style === "demo" && sources.length > 0 && (
+          {r.style === "demo" && !m.copie && sources.length > 0 && (
             <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">Vidéo
               <button type="button" className={chip(!m.source)} onClick={() => set(sel, { source: undefined, debut: undefined })}>Auto</button>
               {sources.map((s) => <button key={s.id} type="button" className={chip(m.source === s.id)} onClick={() => set(sel, { source: s.id, debut: 0 })}>{s.nom}</button>)}
             </div>
           )}
           {sel > 0 && <div className="flex flex-wrap items-center gap-1 text-[11px] text-muted-foreground">Transition {TRANSITIONS.map(([k, l]) => <button key={k} type="button" className={chip((m.transition ?? "fondu") === k)} onClick={() => set(sel, { transition: k === "fondu" ? undefined : k })}>{l}</button>)}</div>}
-          {r.style !== "outro" && <textarea value={r.texte} onChange={(e) => set(sel, { texte: e.target.value })} rows={r.style === "story" ? 5 : 2} placeholder={r.style === "demo" ? "Une phrase par passage (une par ligne)" : "Texte de ce plan"} className={cn(field, "h-auto py-1 text-[12px]")} />}
+          {r.style !== "outro" && <textarea value={r.texte} onChange={(e) => ecrire(sel, e.target.value)} rows={r.style === "story" || r.style === "copie" ? 3 : 2} placeholder={r.style === "demo" ? "Une phrase par passage (une par ligne)" : "Texte de ce plan"} className={cn(field, "h-auto py-1 text-[12px]")} />}
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Hauteur du texte<input type="range" min={0} max={1} step={0.01} value={m.y ?? 0} onChange={(e) => set(sel, { y: Number(e.target.value) })} className="flex-1 accent-foreground" /><button type="button" className={chip(m.y == null)} onClick={() => set(sel, { y: undefined })}>auto</button></label>
           <label className="flex items-center gap-2 text-[11px] text-muted-foreground">Taille du texte<input type="range" min={0.5} max={2} step={0.05} value={m.taille ?? 1} onChange={(e) => set(sel, { taille: Number(e.target.value) })} className="flex-1 accent-foreground" /><span className="w-10 text-right font-mono">×{(m.taille ?? 1).toFixed(2)}</span></label>
         </div>
