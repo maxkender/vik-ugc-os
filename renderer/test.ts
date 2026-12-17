@@ -89,6 +89,9 @@ const CAS: Record<string, RenderProps> = {
   chat: { ...base, outro: false, plans: [
     { style: "chat", fond: { type: "couleur", couleur: "#000" }, duree: 16, anim: "aucune", pseudo: "Lucas", textes: { texte: "C'est fini entre nous.\n> Quoi ?? Pourquoi ?\nT'es vraiment pusillanime hein. Sois courageux un peu.\n> Mdrr ça veut dire quoi pusillanime ? Pourquoi tu essaies d'être Molière\nJsp, utilise une app comme Bovary, ça t'aidera\n> Ok mec" } },
   ] },
+  chat_statique: { ...base, musique: null, outro: false, plans: [
+    { style: "chat", statique: true, fond: { type: "couleur", couleur: "#000" }, duree: 3, anim: "aucune", pseudo: "Camille", textes: { texte: "Je crois que c'est fini entre nous\n> sérieux ?? après 2 ans ?\nTes messages sont devenus tellement laconiques\n> laconiques ?? c'est une insulte ?\nÇa veut dire que tu réponds en 3 mots. Comme maintenant.\n> ok.\nTélécharge Bovary, tu me remercieras" } },
+  ] },
   notes: { ...base, outro: false, plans: [
     { style: "notes", fond: { type: "couleur", couleur: "#fff" }, duree: 5, anim: "aucune", textes: { texte: "les 4 mots à dire à ton ex pour lui montrer que t'es supérieur\n- magnanime : qui pardonne avec grandeur\n- pusillanime : qui manque de courage\n- laconique : qui dit beaucoup en peu de mots\n- sibyllin : mystérieux, difficile à comprendre\n\nc'est que des mots que j'ai trouvés sur l'appli Bovary, mon ex ne me voit plus pareil depuis que je les glisse dans mon discours" } },
   ] },

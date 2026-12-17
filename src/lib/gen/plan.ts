@@ -427,7 +427,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
       ...(p.fond === "reaction" && reactRow?.type === "video" && Number((reactRow.meta as { secondes?: unknown } | null)?.secondes) > 0 ? { clip_secondes: Number((reactRow.meta as { secondes?: unknown }).secondes) } : {}),
       style: p.style, duree: p.style === "explainer" && ex ? durees[pi] ?? ex.duree : p.fond === "reaction" && reactRow?.type === "video" && Number((reactRow.meta as { secondes?: unknown } | null)?.secondes) > 0 ? Math.min(durees[pi] ?? p.duree, Math.max(3, Number((reactRow.meta as { secondes?: unknown }).secondes) - 0.1)) : durees[pi] ?? p.duree, anim: p.anim,
       fond: url ? { type: p.fond === "reaction" && reactRow?.type === "video" ? "video" : "image", url } : { type: "couleur", couleur: "#111" },
-      ...(p.look ? { look: p.look } : {}), ...(p.style === "explainer" && ex ? { scenes: ex.scenes.map((x) => ({ image: exUrl.get(x.image) ?? "", debut: x.debut, fin: x.fin })), mots: ex.mots } : {}), ...(p.bulle ? { bulle: true } : {}), ...(p.position ? { position: p.position } : {}),
+      ...(p.look ? { look: p.look } : {}), ...(p.statique ? { statique: true } : {}), ...(p.style === "explainer" && ex ? { scenes: ex.scenes.map((x) => ({ image: exUrl.get(x.image) ?? "", debut: x.debut, fin: x.fin })), mots: ex.mots } : {}), ...(p.bulle ? { bulle: true } : {}), ...(p.position ? { position: p.position } : {}),
       ...(p.style === "tweet" || p.style === "chat" ? { pseudo: fill.pseudo || appRow?.name || c.app_slug, icone: avatarUrl ?? (p.style === "tweet" ? iconUrl?.signedUrl ?? null : null) } : {}),
       textes: Object.fromEntries(Object.entries(p.textes ?? {}).map(([k, v]) => [k, fill[v] ?? ""])),
       ...(photos ? { oeuvres: photos } : p.style === "montage" ? { oeuvres: oeuvres.map((o) => ({ image: o.image, titre: o.titre, sous_titre: [o.artiste, o.annee].filter(Boolean).join(" · "), texte: o.texte })) } : {}),
@@ -449,6 +449,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     // Conversation : chaque bulle arrive après le temps de lire la précédente (même calcul que Chat.tsx).
     const msgs = pl.style === "chat" ? (pl.textes.texte ?? "").split("\n").map((l) => l.trim()).filter(Boolean) : [];
     const chat = msgs.reduce((t, m, i) => { const w = m.replace(/^[<>]\s*/, "").split(/\s+/).length; return t + (i ? 0.55 + w * 0.07 + (m.startsWith(">") ? 0 : 0.7) : 0.4) + w * 0.24; }, 1.2);
+    if (pl.style === "chat" && pl.statique) continue;
     if (pl.style === "chat") { if (chat > pl.duree) pl.duree = Math.round(chat * 10) / 10; continue; }
     if (pl.style === "notes") { const n = Math.min(12, lecture(txt) * 0.6 + 1.5); if (n > pl.duree) pl.duree = Math.round(n * 10) / 10; continue; }
     const need = pl.style === "story" ? Math.min(16, lecture(txt) * 0.55 + 2) : pl.style === "demo" ? (pl.points ?? []).reduce((s, x) => s + lecture(x), 0) : pl.style === "montage" ? lecture(txt) + 1 : lecture(txt);

@@ -21,6 +21,7 @@ export type Scene = { image: string; debut: number; fin: number };
 export type Mot = { m: string; d: number; f: number };
 export type Plan = {
   /** Explainer illustré : les scènes et les mots de la voix-off. */ scenes?: Scene[]; mots?: Mot[];
+  /** Statique : tout est affiché dès la 1re image. */ statique?: boolean;
   style: Style; fond: Fond; duree: number; anim: Anim; textes: Record<string, string>;
   /** Écran d'accueil : les œuvres du widget, une par jour, le nom des jours, et l'app (nom, icône, titre du widget). */
   oeuvres?: Oeuvre[]; jours?: string[]; app?: { nom: string; icone: string | null; widget: string };
@@ -100,5 +101,5 @@ export const SIZES: Record<Ratio, { width: number; height: number }> = { "9:16":
 export const totalFrames = (p: RenderProps) => Math.max(1, Math.round(p.plans.reduce((s, x) => s + x.duree, 0) * FPS));
 
 /** La recette stockée dans ads_formats.recette : les plans à remplir par le tirage. */
-export type RecipePlan = { style: Style; fond: "tableau" | "oeuvre" | "capture" | "couleur" | "enregistrement" | "reaction"; duree: number; anim: Anim; textes?: Record<string, "accroche" | "mot" | "definition" | "cta" | "histoire" | "pseudo">; oeuvres?: number; look?: "nb" | "diapo"; bulle?: boolean; position?: "haut" | "centre" | "bas"; optionnel?: boolean; /** Étiquette des vidéos de fond pour « reaction » (par défaut « reaction », ex. « doomscroll »). */ tag?: string };
+export type RecipePlan = { style: Style; fond: "tableau" | "oeuvre" | "capture" | "couleur" | "enregistrement" | "reaction"; duree: number; anim: Anim; textes?: Record<string, "accroche" | "mot" | "definition" | "cta" | "histoire" | "pseudo">; oeuvres?: number; look?: "nb" | "diapo"; bulle?: boolean; position?: "haut" | "centre" | "bas"; optionnel?: boolean; /** Statique : tout est affiché dès la 1re image (conversation complète). */ statique?: boolean; /** Étiquette des vidéos de fond pour « reaction » (par défaut « reaction », ex. « doomscroll »). */ tag?: string };
 export type Recipe = { duree_max?: number; son?: "musique" | null; plans: RecipePlan[]; /** false : pas de plan de fin ajouté. */ outro?: false; /** Réglage du texte par défaut des créas de ce format. */ texte?: Reglage };

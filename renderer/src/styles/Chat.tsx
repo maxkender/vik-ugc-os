@@ -24,13 +24,14 @@ export function horaires(msgs: Msg[], duree: number) {
  * Style « conversation WhatsApp » (façon whatbrandonthinks) : l'écran d'une discussion sur iPhone,
  * les messages arrivent un par un, « écrit… » s'affiche avant chaque message reçu.
  */
-export function Chat({ texte, nom, avatar, frames, heure }: { texte: string; nom: string; avatar: string | null; frames: number; heure: string }) {
+export function Chat({ texte, nom, avatar, frames, heure, statique }: { texte: string; nom: string; avatar: string | null; frames: number; heure: string; statique?: boolean }) {
   const f = useCurrentFrame();
   const { width, height } = useVideoConfig();
   const k = width / 1080;
   const msgs = lireChat(texte);
   const t = horaires(msgs, frames / FPS);
-  const now = f / FPS;
+  // Statique : la conversation entière dès la 1re image.
+  const now = statique ? 1e6 : f / FPS;
   const vus = msgs.map((_, i) => now >= t[i]);
   const ecrit = msgs.findIndex((m, i) => !m.moi && i > 0 && now >= t[i] - 0.75 && now < t[i]);
   // Heures des messages : une minute de plus toutes les deux bulles.

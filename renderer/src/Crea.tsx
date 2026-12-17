@@ -69,7 +69,7 @@ function PlanView({ plan, props, first, start, suivante }: { plan: Plan; props: 
       {plan.style === "reaction" && <Reaction fond={plan.fond} debut={plan.debut ?? 0} clip={plan.clip_secondes} frames={frames} texte={plan.textes.texte ?? ""} bulle={plan.bulle} position={rg?.position ?? plan.position} reglage={rg} />}
       {plan.style === "outro" && <Outro fond={plan.fond} oeuvres={plan.oeuvres ?? []} frames={frames} app={plan.app ?? { nom: "", icone: null }} texte={plan.textes.texte ?? ""} sous={plan.textes.sous ?? ""} />}
       {plan.style === "copie" && plan.copie && <Copie fond={plan.fond} debut={plan.debut ?? 0} frames={frames} texte={plan.textes.texte ?? ""} copie={plan.copie} />}
-      {plan.style === "chat" && <Chat texte={plan.textes.texte ?? ""} nom={plan.pseudo ?? plan.textes.pseudo ?? ""} avatar={plan.icone ?? null} frames={frames} heure={plan.textes.heure || "23:47"} />}
+      {plan.style === "chat" && <Chat texte={plan.textes.texte ?? ""} nom={plan.pseudo ?? plan.textes.pseudo ?? ""} avatar={plan.icone ?? null} frames={frames} heure={plan.textes.heure || "23:47"} statique={plan.statique} />}
       {plan.style === "notes" && <Notes texte={plan.textes.texte ?? ""} date={plan.textes.date || `${props.date.charAt(0).toLowerCase()}${props.date.slice(1)} à 01:47`} frames={frames} />}
       {plan.style === "explainer" && <Explainer scenes={plan.scenes ?? []} mots={plan.mots ?? []} start={start} />}
       {plan.style === "image" && <Background fond={plan.fond} anim={plan.anim} frames={frames} />}
