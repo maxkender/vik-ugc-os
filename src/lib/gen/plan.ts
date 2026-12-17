@@ -447,7 +447,9 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
   let musiqueFidele: string | null = null;
   // Les références résolues, pour l'aperçu de l'éditeur (qui réapplique le montage brut dans le navigateur).
   const liens: Record<string, string> = {};
-  const refs = [...new Set(finaux.filter((p) => p.style === "copie" && p.fond.type !== "couleur").map((p) => (p.fond as { url: string }).url))];
+  // Plan à référence : un plan copié, ou un écran refait (verrouillé) sur une image « asset:id ».
+  const aRef = (p: (typeof finaux)[number]) => p.fond.type !== "couleur" && (p.style === "copie" || /^(orig|rec:|asset:)/.test(String((p.fond as { url?: string }).url)));
+  const refs = [...new Set(finaux.filter(aRef).map((p) => (p.fond as { url: string }).url))];
   if (refs.length || (fid?.son === "original" && fid.video)) {
     const ids = refs.filter((u) => /^(rec|asset):/.test(u)).map((u) => u.split(":")[1]);
     const { data: rows } = ids.length ? await db.from("ads_assets").select("id, fichier").in("id", ids) : { data: [] };
@@ -456,7 +458,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     const { data: su } = paths.length ? await db.storage.from("creas").createSignedUrls(paths, 6 * 3600) : { data: [] };
     const lien = new Map(paths.map((x, i) => [x, su?.[i]?.signedUrl ?? ""]));
     for (const p of finaux) {
-      if (p.style !== "copie" || p.fond.type === "couleur") continue;
+      if (!aRef(p) || p.fond.type === "couleur") continue;
       const u = lien.get(chemin(p.fond.url) ?? "");
       if (u) liens[p.fond.url] = u;
       p.fond = u ? { ...p.fond, url: u } : { type: "couleur", couleur: "#000" };
