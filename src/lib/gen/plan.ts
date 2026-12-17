@@ -192,7 +192,7 @@ ${consigne ? `Consigne prioritaire, à suivre à la lettre : « ${consigne} »\n
 /** Posé dès l'insertion : la façon dont la créa a été créée, et le monteur s'il doit la reprendre. */
 export type Marque = { origine?: string; job?: string; monteur?: import("@/lib/gen/monteur").Monteur };
 
-export async function prepare(db: SupabaseClient, q: { app: string; format: string; langue: string; n: number; who: string; fonds?: string; musique?: string; voix?: string; son?: string; accroches?: string[]; texte?: RenderProps["texte"]; consigne?: string; marque?: Marque }) {
+export async function prepare(db: SupabaseClient, q: { app: string; format: string; langue: string; n: number; who: string; fonds?: string; musique?: string; voix?: string; son?: string; accroches?: string[]; texte?: RenderProps["texte"]; consigne?: string; marque?: Marque; /** Réactions : étiquettes exigées (émotion, femme/homme) ou un clip précis. */ reaction_tags?: string[]; reaction?: string }) {
   const n = Math.max(1, Math.min(50, q.n));
   const consigne = q.consigne?.trim() || undefined;
   const [{ data: fmt }, { data: hooks }, { data: used }, { data: tableauxRaw }, { data: sons }, { data: captures }, { data: names }] = await Promise.all([
@@ -216,11 +216,13 @@ export async function prepare(db: SupabaseClient, q: { app: string; format: stri
   const needsArt = recipe.plans.some((p) => p.fond === "oeuvre" || p.style === "homescreen" || (p.style === "montage" && p.fond !== "tableau"));
   const kinds = new Set(recipe.plans.flatMap((p) => Object.values(p.textes ?? {})));
   const { data: reactions } = recipe.plans.some((p) => p.fond === "reaction")
-    ? await db.from("ads_assets").select("id, meta").contains("tags", [recipe.plans.find((p) => p.fond === "reaction")?.tag ?? "reaction"]).or(`app_slug.eq.${q.app},app_slug.is.null`)
+    ? q.reaction
+      ? await db.from("ads_assets").select("id, meta").eq("id", q.reaction)
+      : await db.from("ads_assets").select("id, meta").contains("tags", [recipe.plans.find((p) => p.fond === "reaction")?.tag ?? "reaction", ...(q.reaction_tags ?? []).filter((t) => /^[\w-]{1,30}$/.test(t)).slice(0, 4)]).or(`app_slug.eq.${q.app},app_slug.is.null`)
     : { data: [] as { id: string; meta: unknown }[] };
   // Les photos de réaction encore « à valider » dans Photos ne servent pas.
   const reactionsOk = (reactions ?? []).filter((r) => (r.meta as { statut?: string } | null)?.statut !== "proposee");
-  if (recipe.plans.some((p) => p.fond === "reaction" && !p.optionnel) && !reactionsOk.length) throw new Error("Aucune réaction : garde des photos dans Photos › Réactions (UGC), ou ajoute des vidéos dans Assets avec l'étiquette « reaction ».");
+  if (recipe.plans.some((p) => p.fond === "reaction" && !p.optionnel) && !reactionsOk.length) throw new Error(q.reaction_tags?.length ? `Aucune réaction avec : ${q.reaction_tags.join(", ")}.` : "Aucune réaction : garde des photos dans Photos › Réactions (UGC), ou ajoute des vidéos dans Assets avec l'étiquette « reaction ».");
   const perCrea = Math.max(3, ...recipe.plans.map((p) => p.oeuvres ?? 0));
   // Un prompt donné à la génération : les accroches sont écrites pour lui.
   if (consigne && needsHook && !q.accroches?.length) {
@@ -269,7 +271,7 @@ export async function prepare(db: SupabaseClient, q: { app: string; format: stri
       id: crypto.randomUUID(), app_slug: q.app, format_id: q.format, nom: `${base}_v${v}`, langue: q.langue,
       hook_id: hook?.id ?? null, hook_texte: hook?.texte ?? null, mot: word?.lemma ?? null, mot_def: word?.definition ?? null,
       tableaux: pics, musique: son, statut: "en_attente", lot, created_by: q.who, ...(q.marque?.origine ? { origine: q.marque.origine } : {}),
-      props: { ...(q.marque?.monteur ? { monteur: q.marque.monteur } : {}), ...(q.marque?.job ? { job: q.marque.job } : {}), capture, ...(art ? { oeuvres: art } : {}), ...(textes[i] ?? {}), ...(reactOrder.length ? { reaction: reactOrder[i % reactOrder.length].id } : {}), ...(q.voix ? { voix: { id: q.voix, texte: voixTextes[i % voixTextes.length] } } : {}), ...(q.texte ? { texte: q.texte } : {}), ...(consigne ? { consigne } : {}) },
+      props: { ...(q.marque?.monteur ? { monteur: q.marque.monteur } : {}), ...(q.marque?.job ? { job: q.marque.job } : {}), capture, ...(art ? { oeuvres: art } : {}), ...(textes[i] ?? {}), ...(reactOrder.length ? { reaction: reactOrder[i % reactOrder.length].id } : {}), ...(q.voix ? { voix: { id: q.voix, texte: voixTextes[i % voixTextes.length] } } : {}), ...(q.texte ?? recipe.texte ? { texte: q.texte ?? recipe.texte } : {}), ...(recipe.outro === false ? { outro: false } : {}), ...(consigne ? { consigne } : {}) },
     });
   }
   const { error } = await db.from("gen_creas").insert(rows);
@@ -306,7 +308,7 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
   const { data: artUrls } = oeuvres.length ? await db.storage.from("creas").createSignedUrls(oeuvres.map((o) => o.image), 6 * 3600) : { data: [] };
   for (const [i, o] of oeuvres.entries()) o.image = artUrls?.[i]?.signedUrl ?? o.image;
   const urls = await sign(db, [...c.tableaux, ...(c.musique ? [c.musique] : []), ...(capture ? [capture] : []), ...(cp.reaction ? [cp.reaction] : [])]);
-  const { data: reactRow } = cp.reaction ? await db.from("ads_assets").select("type").eq("id", cp.reaction).maybeSingle() : { data: null };
+  const { data: reactRow } = cp.reaction ? await db.from("ads_assets").select("type, meta").eq("id", cp.reaction).maybeSingle() : { data: null };
   const fill = { accroche: c.hook_texte ?? "", mot: c.mot ?? "", definition: c.mot_def ?? "", cta: CTA[c.langue.slice(0, 2)] ?? CTA.en, histoire: cp.histoire ?? "", pseudo: cp.pseudo ?? "" } as Record<string, string>;
   // La vraie app filmée sur le simulateur, dans la langue de la créa (la plus récente).
   let clip: string | null = null;
@@ -393,7 +395,8 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     const url = photos ? photos[0]?.image : p.fond === "reaction" ? urls.get(cp.reaction!) : p.fond === "tableau" ? urls.get(c.tableaux[t++]) : p.fond === "oeuvre" || p.fond === "enregistrement" ? oeuvres[0]?.image : p.fond === "capture" && capture ? urls.get(capture) : undefined;
     planIdx.push(pi);
     plans.push({
-      style: p.style, duree: durees[pi] ?? p.duree, anim: p.anim,
+      // Une réaction vidéo plus courte que son plan : le plan s'arrête avec la vidéo (pas d'image figée), 3 s au moins.
+      style: p.style, duree: p.fond === "reaction" && reactRow?.type === "video" && Number((reactRow.meta as { secondes?: unknown } | null)?.secondes) > 0 ? Math.min(durees[pi] ?? p.duree, Math.max(3, Number((reactRow.meta as { secondes?: unknown }).secondes) - 0.1)) : durees[pi] ?? p.duree, anim: p.anim,
       fond: url ? { type: p.fond === "reaction" && reactRow?.type === "video" ? "video" : "image", url } : { type: "couleur", couleur: "#111" },
       ...(p.look ? { look: p.look } : {}), ...(p.bulle ? { bulle: true } : {}), ...(p.position ? { position: p.position } : {}),
       ...(p.style === "tweet" ? { pseudo: fill.pseudo || appRow?.name || c.app_slug, icone: iconUrl?.signedUrl ?? null } : {}),

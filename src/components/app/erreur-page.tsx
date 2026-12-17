@@ -10,6 +10,13 @@ const texte = (e: unknown) => (e instanceof Error ? `${e.name}: ${e.message}` : 
 export function ErreurPage({ error, retry }: { error: unknown; retry: () => void }) {
   useEffect(() => {
     console.error(error);
+    // Nouvelle version mise en ligne pendant que la page était ouverte : les anciens morceaux de code n'existent plus.
+    // On recharge une fois, tout seul, au lieu d'afficher une erreur.
+    if (/ChunkLoadError|Loading chunk|dynamically imported module|Importing a module script|Failed to load chunk|Server Action/i.test(texte(error)) && !sessionStorage.getItem("recharge-auto")) {
+      sessionStorage.setItem("recharge-auto", "1");
+      return void location.reload();
+    }
+    sessionStorage.removeItem("recharge-auto");
     const pile = error instanceof Error ? (error.stack ?? "").slice(0, 2500) : "";
     void supabaseBrowser().from("ads_reglages").upsert({ cle: "erreur_page", valeur: { erreur: texte(error), pile, page: location.pathname + location.search, le: new Date().toISOString() }, updated_at: new Date().toISOString() });
   }, [error]);

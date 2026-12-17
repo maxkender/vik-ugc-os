@@ -137,6 +137,12 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Page qui plante (17/12) : `src/app/(app)/error.tsx` et `src/app/global-error.tsx` affichent l'erreur exacte et la gardent
   dans `ads_reglages` (clé `erreur_page` : message, pile, page). Cause trouvée : l'aperçu de l'éditeur réappliquait le montage
   d'une copie fidèle avec des fonds « orig » / « rec:id » non résolus ; `renderProps` renvoie maintenant `liens` (référence → lien signé).
+- Depuis un type (17/12, demande de Max) : pour les formats à réaction, choix de l'émotion (amazed, shocked, excited, sad-wtf,
+  happy, crying), de la personne (femme/homme) et d'un clip précis (`reaction_tags` / `reaction` → `prepare`). Musique : catégories
+  en pastilles + liste des morceaux à écouter (▶) et à imposer (`son`). `src/components/pubs/choix-serie.tsx`.
+- Format `ugc-texte` « UGC sans voix + gros texte » : 1 plan de réaction (7 s, coupé à la longueur du clip), texte centré
+  taille 1,6 en contour, sans démo ni fin. La recette accepte `outro: false` et `texte` (réglage par défaut des créas).
+- Page qui plante après une mise en ligne (anciens morceaux de code disparus) : rechargement automatique une fois.
 
 ## Constats de la lecture du code (16 décembre 2026)
 

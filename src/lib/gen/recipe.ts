@@ -86,4 +86,4 @@ export const totalFrames = (p: RenderProps) => Math.max(1, Math.round(p.plans.re
 
 /** La recette stockée dans ads_formats.recette : les plans à remplir par le tirage. */
 export type RecipePlan = { style: Style; fond: "tableau" | "oeuvre" | "capture" | "couleur" | "enregistrement" | "reaction"; duree: number; anim: Anim; textes?: Record<string, "accroche" | "mot" | "definition" | "cta" | "histoire" | "pseudo">; oeuvres?: number; look?: "nb"; bulle?: boolean; position?: "haut" | "centre" | "bas"; optionnel?: boolean; /** Étiquette des vidéos de fond pour « reaction » (par défaut « reaction », ex. « doomscroll »). */ tag?: string };
-export type Recipe = { duree_max?: number; son?: "musique" | null; plans: RecipePlan[] };
+export type Recipe = { duree_max?: number; son?: "musique" | null; plans: RecipePlan[]; /** false : pas de plan de fin ajouté. */ outro?: false; /** Réglage du texte par défaut des créas de ce format. */ texte?: Reglage };
