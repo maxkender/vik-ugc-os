@@ -120,7 +120,9 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
   const [traduire, setTraduire] = useState<GenCrea | null>(null);
   const [camp, setCamp] = useState("");
   const [fmt, setFmt] = useState("");
-  const [lang, setLang] = useState("");
+  // La langue choisie est retenue par app (on revient souvent sur la même).
+  const [lang, setLangBrut] = useState(() => (typeof window !== "undefined" ? localStorage.getItem(`os-creas-langue-${slug}`) ?? "" : ""));
+  const setLang = (l: string) => { setLangBrut(l); try { localStorage.setItem(`os-creas-langue-${slug}`, l); } catch {} };
   const [depense, setDepense] = useState(false);
   const [tri, setTri] = useState<{ k: string; desc: boolean }>({ k: "spend", desc: true });
   const [nb, setNb] = useState(60);
@@ -247,7 +249,7 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5">
-        {ETAPES.map(([k, label]) => <button key={k || "tous"} type="button" className={chip(grp === k)} onClick={() => setGrp(k)}>{label} <span className="font-mono opacity-70">{base.filter((i) => !k || etape(i) === k).length}</span></button>)}
+        {ETAPES.map(([k, label]) => { const n = base.filter((i) => (!k || etape(i) === k) && (!lang || i.langue === lang)).length; return !k || n > 0 || grp === k ? <button key={k || "tous"} type="button" className={chip(grp === k)} onClick={() => setGrp(k)}>{label} <span className="font-mono opacity-70">{n}</span></button> : null; })}
         <span className="mx-1 h-4 w-px bg-line" aria-hidden />
         {!origines && (
           <select value={orig} onChange={(e) => setOrig(e.target.value)} aria-label="Façon de créer" className={cn(field, "h-7 text-[12px]")}>
@@ -255,10 +257,12 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
             {Object.entries(ORIGINE_NOM).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         )}
-        <select value={verd} onChange={(e) => setVerd(e.target.value)} aria-label="Verdict" className={cn(field, "h-7 text-[12px]")}>
-          <option value="">Tous verdicts</option>
-          {["Doubler", "Garder", "À surveiller", "Couper", "Trop tôt"].map((v) => <option key={v} value={v}>{v}</option>)}
-        </select>
+        {(items.some((i) => i.ad) || verd) && (
+          <select value={verd} onChange={(e) => setVerd(e.target.value)} aria-label="Verdict" className={cn(field, "h-7 text-[12px]")}>
+            <option value="">Tous verdicts</option>
+            {["Doubler", "Garder", "À surveiller", "Couper", "Trop tôt"].map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+        )}
         {options.campagnes.length > 0 && (
           <select value={camp} onChange={(e) => setCamp(e.target.value)} aria-label="Campagne" className={cn(field, "h-7 max-w-[220px] text-[12px]")}>
             <option value="">Toutes campagnes</option>
@@ -271,16 +275,17 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
             {options.formats.map((f) => <option key={f} value={f}>{f}</option>)}
           </select>
         )}
-        {options.langues.length > 1 && (
-          <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label="Langue" className={cn(field, "h-7 text-[12px]")}>
-            <option value="">Toutes langues</option>
-            {options.langues.map((l) => <option key={l} value={l}>{l.toUpperCase()}</option>)}
-          </select>
-        )}
-        <button type="button" className={chip(depense)} onClick={() => setDepense((v) => !v)}>Avec dépense</button>
+        {(items.some((i) => i.s.spend > 0) || depense) && <button type="button" className={chip(depense)} onClick={() => setDepense((v) => !v)}>Avec dépense</button>}
         {filtres > 0 && <button type="button" className="text-[12px] text-muted-foreground underline-offset-2 hover:underline" onClick={() => { setGrp(""); setVerd(""); setOrig(""); setCamp(""); setFmt(""); setLang(""); setQ(""); setDepense(false); }}>Effacer</button>}
         {importees && <button type="button" className="ml-auto text-[12px] text-muted-foreground underline-offset-2 hover:underline" onClick={() => setMode("importees")}>Créas importées</button>}
       </div>
+
+      {(options.langues.length > 1 || lang) && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Langue">
+          <button type="button" className={chip(!lang)} onClick={() => setLang("")}>Toutes langues</button>
+          {options.langues.map((l) => <button key={l} type="button" className={chip(lang === l)} onClick={() => setLang(lang === l ? "" : l)}><span className="font-mono font-semibold">{l.toUpperCase()}</span> <span className="font-mono opacity-70">{base.filter((i) => i.langue === l && (!grp || etape(i) === grp)).length}</span></button>)}
+        </div>
+      )}
 
       <p className="text-[12px] text-muted-foreground">
         <span className="num">{shown.length}</span> créas · <span className="num">{eur(tot.spend)}</span> dépensés · CTR <span className="num">{pctTxt(per(tot.clicks, tot.impressions))}</span> · <span className="num">{int(tot.installs)}</span> installs · ROAS <span className="num">{roasTxt(per(tot.revenus, tot.spend))}</span>
@@ -301,6 +306,7 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
                   {video ? <video src={video} poster={poster} controls preload="none" className="aspect-[4/5] w-full bg-muted object-contain" />
                     : <Vignette src={poster} className="aspect-[4/5] w-full bg-muted object-cover" />}
                   <span className={cn("absolute top-1.5 left-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold", st[1])}>{st[0]}</span>
+                  {i.langue && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-black/60 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-white">{i.langue.toUpperCase()}</span>}
                   {i.verdict !== "–" && <span className={cn("absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-semibold", VERDICTS[i.verdict])}>{i.verdict}</span>}
                 </div>
                 <div className="flex flex-1 flex-col gap-1.5 p-2.5">

@@ -155,7 +155,7 @@ function Pubs({ slug, saved }: { slug: string; saved: AdsVeille[] }) {
   const statiques = formats.filter((f) => f.type === "statique");
   const videos = formats.filter((f) => f.type === "video");
   const fchip = (f: { id: string; nom: string }) => (
-    <button key={f.id} type="button" className={chip(format === f.id)} onClick={() => setFormat(format === f.id ? "" : f.id)}>{f.nom} <span className="font-mono opacity-60">{count(f.id)}</span></button>
+    count(f.id) > 0 || format === f.id ? <button key={f.id} type="button" className={chip(format === f.id)} onClick={() => setFormat(format === f.id ? "" : f.id)}>{f.nom} <span className="font-mono opacity-60">{count(f.id)}</span></button> : null
   );
   const filtres = [page, format, media, statut, langue, q.trim(), duree ? "d" : "", actives ? "a" : ""].filter(Boolean).length;
   const reset = () => { setPage(""); setFormat(""); setMedia(""); setStatut(""); setLangue(""); setQ(""); setDuree(0); setActives(false); };
@@ -186,6 +186,13 @@ function Pubs({ slug, saved }: { slug: string; saved: AdsVeille[] }) {
           {videos.map(fchip)}
           {count("?") > 0 && fchip({ id: "?", nom: "Sans format" })}
         </div>
+        {langs.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="w-[62px] shrink-0 text-[11.5px] font-medium text-muted-foreground">Langue</span>
+            <button type="button" className={chip(!langue)} onClick={() => setLangue("")}>Toutes</button>
+            {langs.map((l) => <button key={l} type="button" className={chip(langue === l)} onClick={() => setLangue(langue === l ? "" : l)} title={LANGUES[l]}><span className="font-mono font-semibold">{l.toUpperCase()}</span> <span className="font-mono opacity-60">{saved.filter((s) => s.langue === l).length}</span></button>)}
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="w-[62px] shrink-0 text-[11.5px] font-medium text-muted-foreground">Filtres</span>
           {(["", "video", "image"] as const).map((m) => <button key={m || "tous"} type="button" className={chip(media === m)} onClick={() => setMedia(m)}>{m === "" ? "Tout" : m === "image" ? "Images" : "Vidéos"}</button>)}
@@ -197,12 +204,6 @@ function Pubs({ slug, saved }: { slug: string; saved: AdsVeille[] }) {
             <option value="">Tous statuts</option>
             {(Object.keys(STATUTS) as AdsVeille["statut"][]).map((k) => <option key={k} value={k}>{STATUTS[k][0]} · {saved.filter((s) => s.statut === k).length}</option>)}
           </select>
-          {langs.length > 0 && (
-            <select value={langue} onChange={(e) => setLangue(e.target.value)} aria-label="Langue" className={cn(field, "h-7 text-[12px]")}>
-              <option value="">Toutes langues</option>
-              {langs.map((l) => <option key={l} value={l}>{LANGUES[l] ?? l.toUpperCase()} · {saved.filter((s) => s.langue === l).length}</option>)}
-            </select>
-          )}
           <span className="ml-auto font-mono text-[12px] text-muted-foreground">{list.length} pub{list.length > 1 ? "s" : ""}</span>
           {filtres > 0 && <button type="button" onClick={reset} className="text-[12px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">Effacer les filtres</button>}
         </div>
