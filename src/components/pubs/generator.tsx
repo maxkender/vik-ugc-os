@@ -63,7 +63,7 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
   const aValider = creas.filter((c) => c.statut === "rendu" || c.statut === "en_attente" || c.statut === "erreur");
   const gardees = creas.filter((c) => c.statut === "gardee");
   const enCours = creas.filter((c) => c.statut === "en_attente").length;
-  const voirCreas = () => router.replace(`/pubs?app=${slug}&onglet=creas&etape=non_validee`, { scroll: false });
+  const voirCreas = (etape = "non_validee") => router.replace(`/pubs?app=${slug}&onglet=creas&etape=${etape}`, { scroll: false });
 
   async function run(action: string, extra: object = {}, label?: string) {
     setBusy(action);
@@ -74,7 +74,7 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
     if (res.job) { lancerEnFond(); toast("Lancé en fond · tu peux changer de page, suivi en bas à droite"); return res; }
     if (res.rendu) toast.error(`Rendu pas lancé : ${res.rendu}`);
     if (label) toast(label.replace("{n}", String(res.ajoutes ?? (Array.isArray(res.creas) ? res.creas.length : res.creas) ?? 0)) + (res.refuses ? ` · ${res.refuses} écartés (nudité ou violence)` : ""));
-    if (action === "garder") toast.success("Gardée · rangée dans Créas", { action: { label: "Voir", onClick: voirCreas } });
+    if (action === "garder") toast.success("Gardée · rangée dans Créas", { action: { label: "Voir", onClick: () => voirCreas("validee") } });
     void adsAssetsStore.load();
     void genCreasStore.load();
     return res;
@@ -100,7 +100,7 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
         </div>
         <div className="mt-2 rounded-xl border border-line bg-background/40 p-3">
           {mode === "format" ? <Serie slug={slug} langue={langue} formats={formats} assets={assets} busy={busy} run={run} />
-            : mode === "iterer" ? <IterChoix gardees={gardees} onVoir={voirCreas} />
+            : mode === "iterer" ? <IterChoix gardees={gardees} onVoir={() => voirCreas("validee")} />
             : <Brief key={`${mode}-${idee?.id ?? ""}`} mode={mode} slug={slug} langue={langue} idee={mode === "nouveau" ? idee : undefined} />}
         </div>
         <div className="mt-2"><ConsignesMonteur /></div>
@@ -109,10 +109,12 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
       {/* Les vidéos faites ne restent pas ici : elles sont toutes dans Créas (un seul endroit, filtré par étape). */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 text-[13px]">
         {enCours > 0 && <span className="flex items-center gap-1.5 text-muted-foreground"><Loader2 className="size-3.5 animate-spin" aria-hidden /><span className="font-mono">{enCours}</span> en montage</span>}
-        <span className="text-muted-foreground"><span className="font-mono text-foreground">{aValider.length - enCours}</span> à valider · <span className="font-mono text-foreground">{gardees.length}</span> gardées</span>
+        <button type="button" onClick={() => voirCreas("non_validee")} className="rounded-md px-1.5 py-0.5 text-muted-foreground transition-colors duration-100 hover:bg-muted hover:text-foreground"><span className="font-mono text-foreground">{aValider.length - enCours}</span> à valider</button>
+        <span className="text-muted-foreground">·</span>
+        <button type="button" onClick={() => voirCreas("validee")} className="rounded-md px-1.5 py-0.5 text-muted-foreground transition-colors duration-100 hover:bg-muted hover:text-foreground"><span className="font-mono text-foreground">{gardees.length}</span> gardées</button>
         <span className="flex-1" />
         {enCours > 0 && <button type="button" disabled={busy !== null} onClick={() => void run("rendre")} className={cn(btn, "h-8 px-2 text-[12px]")}><RefreshCw className="size-3" aria-hidden /> Relancer le montage</button>}
-        <button type="button" onClick={voirCreas} className={cn(btnMain, "h-8 px-3 text-[12.5px]")}>Voir dans Créas</button>
+        <button type="button" onClick={() => voirCreas()} className={cn(btnMain, "h-8 px-3 text-[12.5px]")}>Voir dans Créas</button>
       </div>
 
       <Sources slug={slug} langue={langue} hooks={hooks} assets={assets} busy={busy} run={run} />

@@ -118,6 +118,9 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
   // L'étape choisie (lien « Voir dans Créas » : ?etape=…) ; sans choix, on ouvre sur À valider s'il y en a.
   const params = useSearchParams();
   const [grpChoisi, setGrp] = useState<string | null>(() => params.get("etape"));
+  const etapeUrl = params.get("etape");
+  const [etapeVue, setEtapeVue] = useState(etapeUrl);
+  if (etapeUrl !== etapeVue) { setEtapeVue(etapeUrl); if (etapeUrl !== null) setGrp(etapeUrl); }
   const [verd, setVerd] = useState("");
   const [orig, setOrig] = useState("");
   const [traduire, setTraduire] = useState<GenCrea | null>(null);
