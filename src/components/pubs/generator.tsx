@@ -77,11 +77,7 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
 
   return (
     <div className="flex flex-col gap-6">
-      <Bloc n={1} titre="Créer" droite={
-        <select value={langue} onChange={(e) => setLangue(e.target.value)} aria-label="Langue" className={cn(field, "h-8 text-[12.5px]")}>
-          {langs.map((l) => <option key={l} value={l}>{LANGUES[l] ?? l.toUpperCase()}</option>)}
-        </select>
-      }>
+      <Bloc n={1} titre="Créer">
         {!fixe && <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="Façon de créer">
           {MODES.map(([m, titre, sous, Icon]) => (
             <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn("flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-colors duration-100", mode === m ? "border-foreground bg-foreground text-background" : "border-line hover:border-line-strong")}>
@@ -91,7 +87,13 @@ export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; ide
             </button>
           ))}
         </div>}
-        <div className={cn("rounded-xl border border-line bg-background/40 p-3", !fixe && "mt-3")}>
+        <div className={cn("flex flex-wrap items-center gap-1 rounded-xl border border-line bg-background/40 px-3 py-2", !fixe && "mt-3")} role="group" aria-label="Langue">
+          <span className="mr-1 text-[11px] font-medium text-muted-foreground">Langue</span>
+          {[...new Set([...langs, ...Object.keys(LANGUES)])].map((l) => (
+            <button key={l} type="button" aria-pressed={langue === l} onClick={() => setLangue(l)} title={LANGUES[l] ?? l} className={cn("h-7 rounded-md border px-2 text-[12px] font-medium transition-colors duration-100", langue === l ? "border-foreground bg-foreground text-background" : "border-line text-muted-foreground hover:text-foreground")}>{LANGUES[l] ?? l.toUpperCase()}</button>
+          ))}
+        </div>
+        <div className="mt-2 rounded-xl border border-line bg-background/40 p-3">
           {mode === "format" ? <Serie slug={slug} langue={langue} formats={formats} assets={assets} busy={busy} run={run} />
             : mode === "iterer" ? <IterChoix gardees={gardees} onVoir={voirCreas} />
             : <Brief key={`${mode}-${idee?.id ?? ""}`} mode={mode} slug={slug} langue={langue} idee={mode === "nouveau" ? idee : undefined} />}
@@ -134,7 +136,7 @@ type Run = (action: string, extra?: object, label?: string) => Promise<unknown>;
 /** Mode « Depuis un format » : une série tirée au hasard d'une recette (images × accroches × musiques). */
 function Serie({ slug, langue, formats, assets, busy, run }: { slug: string; langue: string; formats: AdsFormat[]; assets: AdsAsset[]; busy: string | null; run: Run }) {
   const [format, setFormat] = useState("");
-  const [n, setN] = useState(5);
+  const [n, setN] = useState(3);
   const cats = useRows(adsImageCatsStore).filter((c) => c.usage !== "ads").sort((a, b) => a.sort_order - b.sort_order);
   const [fonds, setFonds] = useState("tableau");
   const [sonCat, setSonCat] = useState("");
@@ -175,7 +177,7 @@ function Serie({ slug, langue, formats, assets, busy, run }: { slug: string; lan
         </select>
       </label>
       <div className={lab}>Combien
-        <div className="flex h-9 items-center gap-1">{[5, 10, 20].map((v) => <button key={v} type="button" className={chip(n === v)} onClick={() => setN(v)}>{v}</button>)}</div>
+        <div className="flex h-9 items-center gap-1">{[1, 2, 3, 4, 5].map((v) => <button key={v} type="button" className={chip(n === v)} onClick={() => setN(v)}>{v}</button>)}</div>
       </div>
     </div>
       <label className={lab}>

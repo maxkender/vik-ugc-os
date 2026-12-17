@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 export const MODES_PAGE: Record<Mode, { titre: string; origines: string[] }> = {
   nouveau: { titre: "Nouvelle pub", origines: ["nouveau", "idee"] },
   format: { titre: "Depuis un type", origines: ["format"] },
-  exemple: { titre: "Recréer une pub", origines: ["exemple"] },
+  exemple: { titre: "D'après une pub", origines: ["exemple"] },
   fidele: { titre: "Copie fidèle", origines: ["fidele"] },
   iterer: { titre: "Itérer", origines: ["iterer", "traduire"] },
 };

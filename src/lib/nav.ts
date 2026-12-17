@@ -17,7 +17,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/creer/nouvelle", label: "Nouvelle", icon: Sparkles, key: "3" },
       { href: "/creer/type", label: "Depuis un type", icon: Wand2, key: "4" },
-      { href: "/creer/recreer", label: "Recréer", icon: Repeat2, key: "5" },
+      { href: "/creer/recreer", label: "D'après une pub", icon: Repeat2, key: "5" },
       { href: "/creer/copie", label: "Copie fidèle", icon: Copy, key: "6" },
       { href: "/creer/iterer", label: "Itérer", icon: Shuffle, key: "7" },
       { href: "/types", label: "Types de créa", icon: Shapes },
