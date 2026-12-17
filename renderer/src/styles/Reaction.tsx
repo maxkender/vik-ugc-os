@@ -4,7 +4,7 @@ import { InstaText, SafeText, textSize, useVitesse } from "./insta";
 import { FPS } from "../../../src/lib/gen/recipe";
 
 /** Style « réaction » : une personne (vidéo ou photo) plein écran, la légende par-dessus, léger zoom avant. */
-export function Reaction({ fond, debut = 0, clip, frames, texte, bulle, position, reglage }: { fond: Fond; debut?: number; clip?: number; frames: number; texte: string; bulle?: boolean; position?: "haut" | "centre" | "bas"; reglage?: { taille?: number; style?: TexteStyle } }) {
+export function Reaction({ fond, debut = 0, clip, frames, texte, bulle, position, reglage }: { fond: Fond; debut?: number; clip?: number; frames: number; texte: string; bulle?: boolean; position?: "haut" | "centre" | "bas"; reglage?: { taille?: number; style?: TexteStyle; voile?: number } }) {
   const f = useCurrentFrame();
   const vitesse = useVitesse();
   const { width } = useVideoConfig();
@@ -17,6 +17,7 @@ export function Reaction({ fond, debut = 0, clip, frames, texte, bulle, position
         {fond.type === "video" && <Clip url={fond.url} debut={debut} clip={clip} frames={frames} vitesse={vitesse} />}
         {fond.type === "image" && <Img src={fond.url} style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
       </AbsoluteFill>
+      {texte && (reglage?.voile ?? 0) > 0 && <AbsoluteFill style={{ backgroundColor: `rgba(0,0,0,${Math.min(0.6, reglage!.voile!)})` }} />}
       {texte && <SafeText k={k} position={position ?? "haut"} opacity={appear}><InstaText texte={texte} size={textSize(texte, k, reglage?.taille)} variante={reglage?.style ?? "boite_blanche"} /></SafeText>}
     </AbsoluteFill>
   );

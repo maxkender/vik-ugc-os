@@ -116,6 +116,7 @@ async function applyChanges(db: SupabaseClient, c: Record<string, unknown> & { i
     if (ch.texte.apparition === "tout" || ch.texte.apparition === "progressif") t.apparition = ch.texte.apparition;
     if (ch.texte.image != null && Number.isFinite(Number(ch.texte.image))) t.image = Math.min(0.6, Math.max(0.2, Number(ch.texte.image)));
     if (ch.texte.rythme != null && Number.isFinite(Number(ch.texte.rythme))) t.rythme = Math.min(6, Math.max(0.5, Number(ch.texte.rythme)));
+    if (ch.texte.voile != null && Number.isFinite(Number(ch.texte.voile))) t.voile = Math.min(0.6, Math.max(0, Number(ch.texte.voile)));
     if (typeof ch.texte.police === "string" && ch.texte.police in POLICES) t.police = ch.texte.police as Police;
     if (ch.texte.interligne != null && Number.isFinite(Number(ch.texte.interligne))) t.interligne = Math.min(1.8, Math.max(1, Number(ch.texte.interligne)));
     if (ch.texte.lettres != null && Number.isFinite(Number(ch.texte.lettres))) t.lettres = Math.min(0.2, Math.max(-0.05, Number(ch.texte.lettres)));
