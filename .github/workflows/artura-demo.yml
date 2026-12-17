@@ -51,12 +51,17 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -n 20
       - name: Maestro
+        timeout-minutes: 25
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_CLEANUP: "1"
+          HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
         run: |
           export JAVA_HOME="${JAVA_HOME_17_arm64:-$JAVA_HOME_17_X64}"
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
           echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
-          brew install ffmpeg >/dev/null 2>&1 || brew install ffmpeg
+          command -v ffmpeg >/dev/null || brew install ffmpeg
           ffmpeg -version | head -n 1
       - name: Enregistrements
         run: |
