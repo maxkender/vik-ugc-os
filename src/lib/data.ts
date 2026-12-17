@@ -3,7 +3,7 @@
 import type { Competitor, DevAppSettings } from "@/lib/dev/types";
 import { TableStore } from "@/lib/store";
 import type {
-  AdsAccount, AdsAd, AdsIdee, AdsAsset, AdsConcurrent, AdsCrea, AdsDaily, AdsFormat, AdsImageCat, AdsJob, AdsPlan, AdsSetup,
+  AdsAccount, AdsAd, AdsEclaireur, AdsIdee, AdsAsset, AdsConcurrent, AdsCrea, AdsDaily, AdsFormat, AdsImageCat, AdsJob, AdsPlan, AdsSetup,
   AdsTest, AdsVeille, AppRow, GenCrea, GenHook, Profile, RcDaily, SyncRun,
 } from "@/lib/types";
 
@@ -30,6 +30,7 @@ export const adsJobsStore = new TableStore<AdsJob>("ads_jobs", "id");
 export const adsAssetsStore = new TableStore<AdsAsset>("ads_assets", "id");
 export const adsIdeesStore = new TableStore<AdsIdee>("ads_idees", "id");
 export const adsVeilleStore = new TableStore<AdsVeille>("ads_veille", "id");
+export const adsEclaireurStore = new TableStore<AdsEclaireur>("ads_eclaireur", "id");
 
 // Concurrents et réglages des apps (pitch, langues) lus par le générateur.
 export const devSettingsStore = new TableStore<DevAppSettings>("dev_app_settings", "app_slug");

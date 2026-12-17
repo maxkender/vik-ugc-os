@@ -343,3 +343,15 @@ export type GenCrea = {
 export type Origine = "nouveau" | "format" | "exemple" | "fidele" | "iterer" | "traduire" | "idee";
 /** Une idée de pub ou un brief, par app. */
 export type AdsIdee = { id: string; app_slug: string; titre: string; texte: string; type: string | null; statut: "idee" | "brief" | "lancee" | "abandonnee"; sort_order: number; created_by: string | null; created_at: string; updated_at: string };
+
+/** Éclaireur de formats : une pub qui marche (Facebook, TikTok), et ce que Gemini en a tiré. */
+export type EclaireurFiche = {
+  nom: string; description: string; structure: string[]; accroche: string; pourquoi: string; nouveau: boolean; proche: string | null;
+  note: number; apps: string[]; accroches: string[]; recette: unknown;
+};
+export type AdsEclaireur = {
+  id: string; source: "facebook" | "tiktok"; annonceur: string | null; texte: string | null; lien: string | null; media: string | null;
+  media_url: string | null; cover_url: string | null; fichier: string | null; signaux: Record<string, unknown>; score: number; recherche: string | null;
+  statut: "a_analyser" | "en_analyse" | "nouveau" | "connu" | "ajoute" | "ecarte" | "erreur"; fiche: EclaireurFiche | null; format_id: string | null;
+  erreur: string | null; created_by: string | null; created_at: string; updated_at: string;
+};

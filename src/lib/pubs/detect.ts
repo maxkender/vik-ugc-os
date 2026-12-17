@@ -4,7 +4,7 @@ import { callGemini } from "@/lib/assistant/gemini";
 import type { Recipe, RecipePlan } from "@/lib/gen/recipe";
 
 /** Ce que le Générateur sait fabriquer : Gemini compose les nouveaux formats avec ces briques seulement. */
-const BRIQUES = `Styles de plan disponibles (style → fonds possibles → textes) :
+export const BRIQUES = `Styles de plan disponibles (style → fonds possibles → textes) :
 - centered_text : accroche centrée sur une image plein écran. fond: oeuvre|tableau. textes {"texte":"accroche"}
 - montage : images qui s'enchaînent sur les temps forts de la musique (zoom, détail, glissé). fond: oeuvre (œuvres de l'app) | tableau (photos d'une catégorie). textes {"texte":"accroche"}. options: "oeuvres" (nombre d'images, 6-14), "look":"nb" (noir et blanc, grain, les photos montent).
 - story : image en haut, long texte en paragraphes sur fond noir, mots clés en orange. fond: oeuvre|tableau. textes {"texte":"histoire"}
@@ -19,7 +19,7 @@ const STYLES: Record<string, string[]> = { centered_text: ["oeuvre", "tableau"],
 const TEXTES = new Set(["accroche", "histoire", "pseudo", "cta", "mot", "definition"]);
 
 /** Garde d'une recette proposée par Gemini seulement ce que le rendu sait faire. */
-function clean(r: unknown): Recipe | null {
+export function clean(r: unknown): Recipe | null {
   const plans = ((r as { plans?: unknown[] })?.plans ?? []).flatMap((x): RecipePlan[] => {
     const p = x as Record<string, unknown>;
     const style = String(p.style ?? "");
@@ -38,7 +38,7 @@ function clean(r: unknown): Recipe | null {
   return { duree_max: Math.ceil(plans.reduce((s, p) => s + p.duree, 0)), son: "musique", plans };
 }
 
-const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+export const slug = (s: string) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 
 /**
  * Regarde toutes les pubs gardées d'un concurrent (aperçus + textes), les regroupe par format avec Gemini,
