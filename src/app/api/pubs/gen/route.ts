@@ -45,6 +45,9 @@ export async function POST(request: NextRequest) {
       const out = await commander(db, { id: body.id, ordre: body.ordre.trim().slice(0, 500) });
       return NextResponse.json({ ...out, rendu: out.change ? await render() : null });
     }
+    if (body.action === "monteur" && body.id && body.texte?.trim()) {
+      return NextResponse.json({ monteur: await (await import("@/lib/gen/monteur")).demander(db, body.id, body.texte.trim(), who) });
+    }
     if (body.action === "modifier" && body.id && body.changes && typeof body.changes === "object") {
       await (await import("@/lib/gen/monteur")).reprisALaMain(db, body.id).catch(() => null);
       const out = await modifier(db, { id: body.id, changes: body.changes });

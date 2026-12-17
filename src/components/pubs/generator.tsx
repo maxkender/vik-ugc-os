@@ -445,6 +445,7 @@ function Grid({ creas, formats, assets, onAction }: { creas: GenCrea[]; formats:
               <MonteurInfo crea={c} />
               {c.statut !== "en_attente" && c.fichier && <Controle crea={c} />}
               {c.statut !== "jetee" && <Commande id={c.id} />}
+              {(c.statut === "rendu" || c.statut === "gardee") && <DemandeMonteur id={c.id} />}
               {edit === c.id && <Editor crea={c} format={formats.find((f) => f.id === c.format_id)} assets={assets} onClose={() => setEdit(null)} />}
               <div className="mt-1 flex flex-wrap gap-0.5">
                 {c.statut === "rendu" && <button type="button" onClick={() => onAction("garder", c.id)} className={cn(btnMain, "h-7 w-full px-2 text-[12px]")}><Check className="size-3" aria-hidden /> Garder</button>}
@@ -792,6 +793,29 @@ function Commande({ id }: { id: string }) {
     <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="relative">
       <input value={ordre} onChange={(e) => setOrdre(e.target.value)} disabled={busy} placeholder={busy ? "Je m'en occupe…" : "Commander une modif…"} aria-label="Commander une modification" className={cn(field, "h-7 w-full pr-7 text-[12px]")} />
       <button type="submit" disabled={busy || !ordre.trim()} className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:opacity-40" aria-label="Envoyer"><CornerDownLeft className="size-3.5" /></button>
+    </form>
+  );
+}
+
+/** Une consigne pour le monteur Claude Code : il revoit la créa avec, corrige et relance le rendu. */
+function DemandeMonteur({ id }: { id: string }) {
+  const [texte, setTexte] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function send() {
+    if (!texte.trim() || busy) return;
+    setBusy(true);
+    const res = (await post({ action: "monteur", id, texte })) as { error?: string };
+    setBusy(false);
+    if (res.error) return void toast.error(res.error);
+    toast("Le monteur s'en occupe.");
+    setTexte("");
+    void genCreasStore.load();
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="relative">
+      <Sparkles className="absolute top-1/2 left-2 size-3 -translate-y-1/2 text-faint" aria-hidden />
+      <input value={texte} onChange={(e) => setTexte(e.target.value)} disabled={busy} placeholder={busy ? "Envoi…" : "Demander au monteur…"} aria-label="Demander au monteur Claude Code" className={cn(field, "h-7 w-full pr-7 pl-6 text-[12px]")} />
+      <button type="submit" disabled={busy || !texte.trim()} className="absolute top-1/2 right-1.5 -translate-y-1/2 text-muted-foreground hover:text-foreground disabled:opacity-40" aria-label="Envoyer"><CornerDownLeft className="size-3.5" /></button>
     </form>
   );
 }

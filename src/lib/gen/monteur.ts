@@ -76,10 +76,10 @@ export async function reprisALaMain(db: SupabaseClient, id: string) {
 
 /** La prochaine créa pour le monteur : d'abord celles à monter, puis celles à revoir. Réservée tout de suite. */
 export async function prochaine(db: SupabaseClient) {
-  const { data, error } = await db.from("gen_creas").select("id, props, statut, updated_at").in("statut", ["en_attente", "rendu"]).not("props->monteur", "is", null).in("props->monteur->>etat", ["a_monter", "a_revoir", "en_cours"]).gt("updated_at", new Date(Date.now() - 7 * 86_400_000).toISOString()).order("updated_at").limit(100);
+  const { data, error } = await db.from("gen_creas").select("id, props, statut, updated_at").in("statut", ["en_attente", "rendu", "gardee"]).not("props->monteur", "is", null).in("props->monteur->>etat", ["a_monter", "a_revoir", "en_cours"]).gt("updated_at", new Date(Date.now() - 7 * 86_400_000).toISOString()).order("updated_at").limit(100);
   if (error) throw new Error(error.message);
   const rows = (data ?? []).map((r) => ({ id: r.id as string, statut: r.statut as string, m: (r.props as { monteur: Monteur }).monteur }));
-  const libres = rows.filter((r) => (r.m.etat === "a_monter" && r.statut === "en_attente") || (r.m.etat === "a_revoir" && r.statut === "rendu") || (r.m.etat === "en_cours" && Date.now() - Date.parse(r.m.le) > PERIME));
+  const libres = rows.filter((r) => (r.m.etat === "a_monter" && r.statut === "en_attente") || (r.m.etat === "a_revoir" && (r.statut === "rendu" || r.statut === "gardee")) || (r.m.etat === "en_cours" && Date.now() - Date.parse(r.m.le) > PERIME));
   libres.sort((a, b) => Number(b.m.etat === "a_monter") - Number(a.m.etat === "a_monter"));
   for (const r of libres) {
     const le = new Date().toISOString();
@@ -135,7 +135,7 @@ export async function contexte(db: SupabaseClient, id: string) {
       gardees: (gardees ?? []).map((g) => ({ accroche: g.hook_texte, type: g.format_id })),
     },
     monteur: { tours: props.monteur?.tours ?? 0, tours_max: TOURS_MAX, journal: props.monteur?.journal ?? [] },
-    videos: { rendu: c.statut === "rendu" ? await signer(db, c.fichier as string | null) : null, original: await signer(db, props.fidele?.video) },
+    videos: { rendu: c.statut === "rendu" || c.statut === "gardee" ? await signer(db, c.fichier as string | null) : null, original: await signer(db, props.fidele?.video) },
   };
 }
 
@@ -157,4 +157,19 @@ export async function conclure(db: SupabaseClient, id: string, verdict: string) 
 /** Fin de session du monteur : une créa restée « en cours » (session coupée, rien décidé) est rendue telle quelle. */
 export async function liberer(db: SupabaseClient, id: string, raison: string) {
   return maj(db, id, (x) => (x.etat !== "en_cours" ? x : x.avant === "a_monter" && x.tours === 0 ? { ...x, etat: "fait", le: new Date().toISOString(), verdict: `Montage de base gardé (${raison}).` } : { ...x, etat: "fait", le: new Date().toISOString(), verdict: x.verdict ?? raison }));
+}
+
+/** Max ou Adrien demande quelque chose au monteur sur une créa déjà rendue : elle repasse dans sa file, avec 4 nouveaux tours. */
+export async function demander(db: SupabaseClient, id: string, texte: string, who: string) {
+  if (!(await monteurActif(db))) throw new Error("Le monteur n'est pas branché (Railway).");
+  const { data: c } = await db.from("gen_creas").select("statut, props").eq("id", id).single();
+  if (!c) throw new Error("Créa introuvable.");
+  if (!["rendu", "gardee"].includes(c.statut as string)) throw new Error("Attends que la vidéo soit rendue.");
+  const props = (c.props ?? {}) as { monteur?: Monteur };
+  const avant = props.monteur;
+  if (avant?.etat === "en_cours" || avant?.etat === "en_rendu") throw new Error("Le monteur travaille déjà dessus.");
+  const le = new Date().toISOString();
+  const m: Monteur = { etat: "a_revoir", tours: 0, demande: `Demande de ${who} : ${texte.slice(0, 600)}${avant?.demande ? `\nDemande d'origine : ${avant.demande}` : ""}`, le, journal: [...(avant?.journal ?? []), { le, tour: 0, note: `${who} : ${texte.slice(0, 300)}` }].slice(-12) };
+  await db.from("gen_creas").update({ props: { ...props, monteur: m } }).eq("id", id);
+  return m;
 }

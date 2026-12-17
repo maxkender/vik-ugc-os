@@ -79,7 +79,9 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - `props.monteur` : a_monter → en_cours → en_rendu → a_revoir → … → fait ; 4 tours max. Une créa « a_monter » ne part pas
   au rendu (`attendLeMonteur`), sauf oubliée depuis 20 min. Monteur absent (pas de signe de vie depuis 5 min, table
   `ads_reglages`) : les créas sont rendues comme avant. Une modif à la main arrête le monteur sur la créa.
-- Carte de la créa : badge « Monteur · n tours » avec ses notes. Gemini garde le contrôle qualité (indices pour Claude).
+- Carte de la créa : badge « Monteur · n tours » avec ses notes, et champ « Demander au monteur… » (créa rendue ou gardée :
+  elle repasse dans sa file avec la consigne et 4 nouveaux tours ; action `monteur` de `/api/pubs/gen`).
+- 17/12 : jeton mis par Max, monteur en ligne. 1er test réel : créa revue en 40 s (fondus → coupes, accroche plus longue). Gemini garde le contrôle qualité (indices pour Claude).
 - Testé en local (réservation, contexte, images, monter sans changement, conclure, fin) ; pas encore avec la vraie CLI.
 - Test local : lancer `next dev` avec `NODE_USE_ENV_PROXY=1 NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt
   SUPABASE_SECRET_KEY=sb_secret_dummy` (le proxy met la vraie clé ; la clé de `.env.local` est périmée).
