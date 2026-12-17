@@ -126,7 +126,8 @@ export async function recreerFidele(db: SupabaseClient, q: { veille: string; app
   if (!d) throw new Error("Découpage plan par plan impossible pour cette pub.");
   const montage = await montageFidele(db, d, { app: q.app, langue, who: q.who });
   // Le format ne sert qu'au nom : tous les plans sont remplacés par ceux de la pub d'origine.
-  const { data: fmts } = await db.from("ads_formats").select("id").order("sort_order").limit(50);
+  // Seulement un format vidéo qui a une recette (sinon la créa ne peut pas être préparée).
+  const { data: fmts } = await db.from("ads_formats").select("id").eq("type", "video").not("recette", "is", null).order("sort_order").limit(50);
   const format = (fmts ?? []).find((f) => f.id === ad.format_id)?.id ?? (fmts ?? []).find((f) => f.id === "reaction")?.id ?? (fmts ?? [])[0]?.id;
   if (!format) throw new Error("Aucun format.");
   const out = await prepare(db, { app: q.app, format, langue, n: 1, who: q.who, marque: q.marque });
