@@ -225,3 +225,6 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Accroches écrites par l'IA coupées à 160 caractères : limite passée à 400 (les longs textes UGC de Max étaient tronqués).
 - Bovary lancé en génération : UGC gros texte ×2 (Douce France ; Great Gig à poser par Max avec le lien TikTok, provisoirement Amélie),
   réaction → démo (enregistrements Bovary, Passacaglia), histoires ×2.
+- Statiques WhatsApp : plan `statique: true` (style chat, tout le fil d'un coup, sans « écrit… »), format `chat-whatsapp-statique` ; BOVARY_chat_fini1/2_statique_fr. Statique = l'aperçu jpg de la créa.
+- Assets : page à part dans la barre (`/assets`, sélecteur d'app ; l'ancien onglet de Pubs y renvoie). Son depuis un lien : TikTok, Reel Instagram ou pub de la bibliothèque Facebook (sa vidéo, convertie en mp3 par le serveur de montage), bouton « Depuis un lien » dans Sons.
+- ARTURA_ugc-demo_solution_fr refaite : texte sans fond (contour, centre), sans fin, démo filmée bien verticale (IMG_7958) en 3 passages coupés net et accélérés ×1,3 (fil, tableau et détail, quiz) via `props.montage`.

@@ -17,6 +17,16 @@
 - **Titre** : Le mot juste, chaque jour
 - **Bouton** : Télécharger
 
+### Conversation « c'est fini », Lucas, en statique (BOVARY_chat_fini1_statique_fr)
+- Texte principal : « Pusillanime ». Il n'a même pas compris pourquoi il s'est fait larguer. Bovary t'apprend un mot rare par jour, avec sa définition, directement sur ton écran de verrouillage. Pour ne plus jamais rester sans réponse.
+- Titre : Ne reste plus sans réponse
+- Bouton : Télécharger
+
+### Conversation « c'est fini », Camille, en statique (BOVARY_chat_fini2_statique_fr)
+- Texte principal : « Laconique » : qui s'exprime en peu de mots. Elle avait raison. Bovary t'apprend un mot rare par jour, avec sa définition, sur ton écran de verrouillage. 2 minutes par jour pour enrichir ton vocabulaire.
+- Titre : Un mot rare par jour
+- Bouton : Télécharger
+
 ## Vidéos (pubs Meta)
 
 ### Conversations « c'est fini entre nous » (BOVARY_chat_fini1_fr, BOVARY_chat_fini2_fr)
