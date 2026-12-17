@@ -4,11 +4,11 @@ import { prepare } from "@/lib/gen/plan";
 import { launchRender } from "@/lib/pubs/recording";
 
 /** Ce qu'on demande à une génération (Créer, Depuis un type, D'après une pub, Copie fidèle). */
-export type DemandeGen = { action?: string; app?: string; format?: string; langue?: string; n?: number; fonds?: string; musique?: string; voix?: string; texte?: string; origine?: string; veille?: string; son?: string; reaction?: string; reaction_tags?: string[] };
+export type DemandeGen = { action?: string; app?: string; format?: string; langue?: string; n?: number; fonds?: string; musique?: string; voix?: string; texte?: string; origine?: string; veille?: string; son?: string; reaction?: string; reaction_tags?: string[]; crea?: string };
 
 export const GENERATIONS = ["preparer", "brief", "recreer", "recreer_fidele"];
 export const titreGeneration = (b: DemandeGen) => {
-  const quoi = b.action === "recreer_fidele" ? "Copie fidèle" : b.action === "recreer" ? "D'après une pub" : b.action === "preparer" ? `Format ${b.format ?? ""}`.trim() : "Décrire";
+  const quoi = b.action === "son_lien" ? "Son d'un lien" : b.action === "recreer_fidele" ? "Copie fidèle" : b.action === "recreer" ? "D'après une pub" : b.action === "preparer" ? `Format ${b.format ?? ""}`.trim() : "Décrire";
   const t = b.texte?.trim().replace(/\s+/g, " ").slice(0, 60);
   return [quoi, t].filter(Boolean).join(" : ");
 };
@@ -38,6 +38,15 @@ export async function generer(db: SupabaseClient, body: DemandeGen, who: string,
     if (body.action === "brief" && body.app && body.texte?.trim()) return await confier(await tag(await (await import("@/lib/gen/brief")).brief(db, { app: body.app, texte: body.texte.trim().slice(0, 800), who, langue: body.langue, marque: await marque(body.origine === "idee" ? "idee" : "nouveau", body.texte) }), body.origine === "idee" ? "idee" : "nouveau"), body.texte);
     if (body.action === "recreer_fidele" && body.veille && body.app) return await tag(await (await import("@/lib/gen/brief")).recreerFidele(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400), marque: await marque("fidele", undefined, false) }), "fidele");
     if (body.action === "recreer" && body.veille && body.app) return await confier(await tag(await (await import("@/lib/gen/brief")).recreate(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400), marque: await marque("exemple", ["D'après une pub concurrente : reprendre son idée et sa mécanique, avec notre propre montage.", body.texte].filter(Boolean).join(" ")) }), "exemple"), ["D'après une pub concurrente : reprendre son idée et sa mécanique, avec notre propre montage.", body.texte].filter(Boolean).join(" "));
+    // Son pris d'un lien TikTok / Insta, posé sur une créa (qui repart au rendu avec lui).
+    if (body.action === "son_lien" && body.texte?.trim()) {
+      const { son } = await (await import("@/lib/gen/son-lien")).sonDepuisLien(db, { lien: body.texte.trim(), who });
+      if (body.crea && /^[0-9a-f-]{36}$/.test(body.crea)) {
+        await db.from("gen_creas").update({ musique: son.id, statut: "en_attente", erreur: null, rendu_job: null, rendu_claim: null, updated_at: new Date().toISOString() }).eq("id", body.crea).neq("statut", "jetee");
+        return { creas: [{ id: body.crea }], reponse: `Son ajouté : ${son.nom}` };
+      }
+      return { creas: [], reponse: `Son ajouté : ${son.nom}` };
+    }
     return null;
 }
 

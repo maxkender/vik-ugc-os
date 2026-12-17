@@ -211,6 +211,7 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Bovary : 3 enregistrements d'écran de Max ajoutés (fil, quiz, sprint, `assets/bovary/enregistrements/manuel-2026-12-17/`).
   4 créas « écran verrouillé » façon Proust (lot proust-1217) clonées de BOVARY_lockscreen_h1 : 4 accroches de Max, 8 mots rares chacune,
   tableaux sombres différents, musiques classiques différentes (Thaïs, Clair de lune, Träumerei, Gymnopédie), son d'origine remplacé.
+- File de génération : action « son_lien » (lien TikTok / Insta + créa optionnelle) pour importer un son sans passer par l'écran.
 - Accroches écrites par l'IA coupées à 160 caractères : limite passée à 400 (les longs textes UGC de Max étaient tronqués).
 - Bovary lancé en génération : UGC gros texte ×2 (Douce France ; Great Gig à poser par Max avec le lien TikTok, provisoirement Amélie),
   réaction → démo (enregistrements Bovary, Passacaglia), histoires ×2.
