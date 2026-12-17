@@ -27,6 +27,7 @@ export type Plan = {
   /** Démo : le fil de l'app filmé (tableaux qui défilent) et la mise en scène tirée pour cette créa. */ fil?: string | null; variante?: "plein" | "main" | "coupes" | "zoom" | "filmee" | "ecran";
   /** Démo filmée à la main (vraie vidéo, montée telle quelle) et l'endroit où on y entre (s). */ filmee?: string; filmee_debut?: number;
   /** Montage : « nb » = noir et blanc, grain, vignette ; les photos montent sur les temps forts. */ look?: "nb";
+  /** Durée de la vidéo de fond (réaction) : si le plan est plus long, la vidéo ralentit un peu puis boucle. */ clip_secondes?: number;
   /** Légende dans une bulle blanche plutôt qu'en blanc sur l'image. */ bulle?: boolean; position?: "haut" | "centre" | "bas";
   /** Tweet : pseudo et avatar. */ pseudo?: string; icone?: string | null;
   /** Démo : les petites phrases qui montrent l'intérêt de l'app, une par passage. */ points?: string[];

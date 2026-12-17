@@ -395,7 +395,9 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     const url = photos ? photos[0]?.image : p.fond === "reaction" ? urls.get(cp.reaction!) : p.fond === "tableau" ? urls.get(c.tableaux[t++]) : p.fond === "oeuvre" || p.fond === "enregistrement" ? oeuvres[0]?.image : p.fond === "capture" && capture ? urls.get(capture) : undefined;
     planIdx.push(pi);
     plans.push({
-      // Une réaction vidéo plus courte que son plan : le plan s'arrête avec la vidéo (pas d'image figée), 3 s au moins.
+      // Une réaction vidéo plus courte que son plan : par défaut le plan s'arrête avec la vidéo (3 s au moins) ;
+      // rallongé à la main, la vidéo ralentit puis boucle (clip_secondes, voir Reaction).
+      ...(p.fond === "reaction" && reactRow?.type === "video" && Number((reactRow.meta as { secondes?: unknown } | null)?.secondes) > 0 ? { clip_secondes: Number((reactRow.meta as { secondes?: unknown }).secondes) } : {}),
       style: p.style, duree: p.fond === "reaction" && reactRow?.type === "video" && Number((reactRow.meta as { secondes?: unknown } | null)?.secondes) > 0 ? Math.min(durees[pi] ?? p.duree, Math.max(3, Number((reactRow.meta as { secondes?: unknown }).secondes) - 0.1)) : durees[pi] ?? p.duree, anim: p.anim,
       fond: url ? { type: p.fond === "reaction" && reactRow?.type === "video" ? "video" : "image", url } : { type: "couleur", couleur: "#111" },
       ...(p.look ? { look: p.look } : {}), ...(p.bulle ? { bulle: true } : {}), ...(p.position ? { position: p.position } : {}),

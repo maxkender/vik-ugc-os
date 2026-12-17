@@ -44,6 +44,9 @@ const base = { langue: "fr", date: "Lundi 15 décembre", heure: "09:41", musique
 const outro: Plan = { style: "outro", fond: { type: "couleur", couleur: "#111" }, duree: 2.5, anim: "aucune", textes: { texte: "Artura", sous: "Un chef-d'œuvre par jour" }, oeuvres, app };
 
 const CAS: Record<string, RenderProps> = {
+  boucle: { ...base, texte: { style: "boite_blanche" }, plans: [
+    { style: "reaction", fond: { type: "video", url: u("reaction.mp4") }, debut: 5, clip_secondes: 8, duree: 9, anim: "aucune", textes: { texte: "Plan plus long que la vidéo" } },
+  ] },
   reaction_demo_irl: { ...base, texte: { style: "boite_blanche" }, plans: [
     { style: "reaction", fond: { type: "video", url: u("reaction.mp4") }, duree: 3.5, anim: "aucune", textes: { texte: "J'ai eu un date au musée et il m'a demandé comment je connaissais tous ces tableaux ???" } },
     { style: "demo", fond: { type: "couleur", couleur: "#000" }, duree: 4, anim: "aucune", textes: { texte: "Voilà pourquoi" }, video: u("ecran.mp4"), variante: "filmee", filmee: u("iphone.mov"), filmee_debut: 2, points: ["Un chef-d'œuvre par jour"] },

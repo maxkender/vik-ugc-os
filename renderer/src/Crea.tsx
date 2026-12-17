@@ -63,7 +63,7 @@ function PlanView({ plan, props, first, start, suivante }: { plan: Plan; props: 
       {plan.style === "demo" && plan.video && <Demo video={plan.video} sequences={plan.sequences} fil={plan.fil} filmee={plan.filmee} filmeeDebut={plan.filmee_debut} variante={plan.variante} debut={plan.debut ?? 0} fond={plan.fond.type === "image" ? plan.fond.url : null} frames={frames} texte={plan.textes.texte ?? ""} points={plan.points ?? []} start={start} beats={props.beats ?? []} reglage={rg} />}
       {plan.style === "story" && <Story fond={plan.fond} oeuvres={plan.oeuvres} frames={frames} texte={plan.textes.texte ?? ""} reglage={rg} />}
       {plan.style === "tweet" && <Tweet fond={plan.fond} frames={frames} texte={plan.textes.texte ?? ""} pseudo={plan.pseudo ?? plan.textes.pseudo ?? ""} icone={plan.icone ?? null} />}
-      {plan.style === "reaction" && <Reaction fond={plan.fond} debut={plan.debut ?? 0} frames={frames} texte={plan.textes.texte ?? ""} bulle={plan.bulle} position={rg?.position ?? plan.position} reglage={rg} />}
+      {plan.style === "reaction" && <Reaction fond={plan.fond} debut={plan.debut ?? 0} clip={plan.clip_secondes} frames={frames} texte={plan.textes.texte ?? ""} bulle={plan.bulle} position={rg?.position ?? plan.position} reglage={rg} />}
       {plan.style === "outro" && <Outro fond={plan.fond} oeuvres={plan.oeuvres ?? []} frames={frames} app={plan.app ?? { nom: "", icone: null }} texte={plan.textes.texte ?? ""} sous={plan.textes.sous ?? ""} />}
       {plan.style === "copie" && plan.copie && <Copie fond={plan.fond} debut={plan.debut ?? 0} frames={frames} texte={plan.textes.texte ?? ""} copie={plan.copie} />}
       {plan.style === "image" && <Background fond={plan.fond} anim={plan.anim} frames={frames} />}
