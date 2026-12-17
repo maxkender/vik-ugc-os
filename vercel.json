@@ -8,10 +8,6 @@
     {
       "path": "/api/cron/sync",
       "schedule": "0 5 * * *"
-    },
-    {
-      "path": "/api/cron/demos",
-      "schedule": "17 2 * * 1"
     }
   ]
 }

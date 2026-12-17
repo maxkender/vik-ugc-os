@@ -204,3 +204,4 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   rechargement automatique si aucune fenêtre d'édition n'est ouverte, sinon bouton « Recharger ».
 - Éditeur, copie fidèle : le champ Accroche et le texte du plan d'accroche copié sont liés (changer l'un change l'autre et l'aperçu).
 - Réaction rallongée au-delà de sa vidéo : la vidéo ralentit (jusqu'à ×0,7) puis boucle, au lieu de rester figée (clip_secondes, Reaction.tsx).
+- Enregistrements Artura mis en pause à la demande de Max : passage annulé, cron du lundi retiré de vercel.json (code gardé).
