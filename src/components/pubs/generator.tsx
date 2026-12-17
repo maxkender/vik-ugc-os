@@ -14,6 +14,7 @@ import { useMe } from "@/components/session-provider";
 import { lancerEnFond } from "@/components/app/en-fond";
 import { useFormats } from "@/components/pubs/library";
 import { useSigned } from "@/components/pubs/signed";
+import { ajouterDicte, Dicter, Extras } from "@/components/creer/extras";
 import { ChoixMusique, ChoixReaction, ConsignesMonteur, type ChoixReactionVal } from "@/components/pubs/choix-serie";
 import { adsAssetsStore, adsFormatsStore, adsImageCatsStore, adsVeilleStore, genCreasStore, genHooksStore } from "@/lib/data";
 import { LANGUES } from "@/lib/pubs/lang";
@@ -48,7 +49,7 @@ function useVoix() {
 const ORIGINES: Record<Mode, string[]> = { nouveau: ["nouveau", "idee"], format: ["format"], exemple: ["exemple"], fidele: ["fidele"], iterer: ["iterer", "traduire"] };
 
 /** `fixe` : la page Créer d'une seule façon (onglets cachés, À valider limité à ses créas). `idee` : texte de départ (depuis Idées). */
-export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; idee?: { id: string; texte: string } }) {
+export function Generator({ slug, fixe, idee }: { slug: string; fixe?: Mode; idee?: { id: string; texte: string; exemple?: string | null; musique?: string | null; plans?: string | null } }) {
   const router = useRouter();
   const formats = useFormats().filter((f) => f.recette);
   const assets = useRows(adsAssetsStore);
@@ -321,8 +322,11 @@ const MODES: [Mode, string, string, typeof Sparkles][] = [
 ];
 
 /** Décrire, d'après une pub, copie fidèle. */
-function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fidele"; slug: string; langue: string; idee?: { id: string; texte: string } }) {
+function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fidele"; slug: string; langue: string; idee?: { id: string; texte: string; exemple?: string | null; musique?: string | null; plans?: string | null } }) {
   const [texte, setTexte] = useState(idee?.texte ?? "");
+  const [exemple, setExemple] = useState(idee?.exemple ?? "");
+  const [musique, setMusique] = useState(idee?.musique ?? "");
+  const [plans, setPlans] = useState(idee?.plans ?? "");
   const [veille, setVeille] = useState("");
   const [busy, setBusy] = useState(false);
   const pubs = useRows(adsVeilleStore);
@@ -330,10 +334,10 @@ function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fi
   const exemples = useMemo(() => pubs.filter((a) => mode !== "fidele" || a.video_url).sort((a, b) => (b.jours ?? 0) - (a.jours ?? 0)), [pubs, mode]);
   async function go() {
     if (busy) return;
-    if (mode === "nouveau" && !texte.trim()) return;
+    if (mode === "nouveau" && !texte.trim() && !exemple.trim() && !plans.trim()) return;
     if ((mode === "exemple" || mode === "fidele") && !veille) return void toast.error("Choisis la pub d'exemple");
     setBusy(true);
-    const body = mode === "nouveau" ? { action: "brief", app: slug, texte, langue, origine: idee ? "idee" : undefined } : { action: mode === "fidele" ? "recreer_fidele" : "recreer", veille, app: slug, langue, texte };
+    const body = mode === "nouveau" ? { action: "brief", app: slug, texte, langue, origine: idee ? "idee" : undefined, exemple: exemple.trim() || undefined, musique: musique || undefined, plans: plans.trim() || undefined } : { action: mode === "fidele" ? "recreer_fidele" : "recreer", veille, app: slug, langue, texte };
     const r = (await post({ ...body, fond: true })) as { error?: string; job?: string };
     setBusy(false);
     if (r.error) return void toast.error(r.error);
@@ -341,6 +345,9 @@ function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fi
     lancerEnFond();
     toast("Lancé en fond · tu peux changer de page, suivi en bas à droite");
     setTexte("");
+    setExemple("");
+    setPlans("");
+    setMusique("");
     void genCreasStore.load();
   }
   return (
@@ -351,11 +358,15 @@ function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fi
         </div>
       )}
       <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">{mode === "nouveau" ? "Ton idée" : "Consigne (facultatif)"}
+        <span className="flex items-start gap-1">
         <textarea value={texte} onChange={(e) => setTexte(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void go(); } }} rows={2} disabled={busy}
           placeholder={mode === "nouveau" ? "des génies en noir et blanc qui défilent, musique épique, accroche sur TikTok, 5 versions" : mode === "fidele" ? "ce qui doit changer en plus des textes et des images" : "ce qu'il faut garder de l'exemple, ce qui change"}
-          className={cn(field, "min-h-16 resize-none py-2 text-[13.5px] text-foreground field-sizing-content")} />
+          className={cn(field, "min-h-16 flex-1 resize-none py-2 text-[13.5px] text-foreground field-sizing-content")} />
+        <Dicter onTexte={(t) => setTexte((x) => ajouterDicte(x, t))} />
+        </span>
       </label>
-      <button type="submit" disabled={busy || (mode === "nouveau" ? !texte.trim() : !veille)} className={cn(btnMain, "h-10 self-end px-5 text-[14px]")}>{busy ? <><Loader2 className="size-3.5 animate-spin" aria-hidden /> {mode === "fidele" ? "Découpage de la pub…" : "L'IA prépare…"}</> : <><Wand2 className="size-3.5" aria-hidden /> Générer</>}</button>
+      {mode === "nouveau" && <Extras exemple={exemple} onExemple={setExemple} musique={musique} onMusique={setMusique} plans={plans} onPlans={setPlans} ouvert={Boolean(idee?.exemple || idee?.musique || idee?.plans)} />}
+      <button type="submit" disabled={busy || (mode === "nouveau" ? !texte.trim() && !exemple.trim() && !plans.trim() : !veille)} className={cn(btnMain, "h-10 self-end px-5 text-[14px]")}>{busy ? <><Loader2 className="size-3.5 animate-spin" aria-hidden /> {mode === "fidele" ? "Découpage de la pub…" : "L'IA prépare…"}</> : <><Wand2 className="size-3.5" aria-hidden /> Générer</>}</button>
     </form>
   );
 }

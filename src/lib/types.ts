@@ -342,7 +342,7 @@ export type GenCrea = {
 /** Façon dont une créa du générateur a été créée. */
 export type Origine = "nouveau" | "format" | "exemple" | "fidele" | "iterer" | "traduire" | "idee";
 /** Une idée de pub ou un brief, par app. */
-export type AdsIdee = { id: string; app_slug: string; titre: string; texte: string; type: string | null; statut: "idee" | "brief" | "lancee" | "abandonnee"; sort_order: number; created_by: string | null; created_at: string; updated_at: string };
+export type AdsIdee = { id: string; app_slug: string; titre: string; texte: string; type: string | null; exemple?: string | null; musique?: string | null; plans?: string | null; statut: "idee" | "brief" | "lancee" | "abandonnee"; sort_order: number; created_by: string | null; created_at: string; updated_at: string };
 
 /** Éclaireur de formats : une pub qui marche (Facebook, TikTok), et ce que Gemini en a tiré. */
 export type EclaireurFiche = {

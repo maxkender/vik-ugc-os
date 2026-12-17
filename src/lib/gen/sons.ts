@@ -5,10 +5,11 @@ import { launchRender } from "@/lib/pubs/recording";
 
 /** Copie la vidéo d'une pub de la veille dans le stockage du QG (les liens Meta expirent). */
 export async function copyVeilleVideo(db: SupabaseClient, ad: { id: string; video_url: string | null }) {
-  if (!ad.video_url || !/^https:\/\/[a-z0-9.-]+\.(fbcdn\.net|facebook\.com)\//.test(ad.video_url)) throw new Error("Pas de vidéo.");
   const path = `veille/${ad.id}.mp4`;
+  // Déjà copiée (pub donnée par lien, éclaireur, import précédent) : rien à télécharger.
   const { data: there } = await db.storage.from("creas").list("veille", { search: `${ad.id}.mp4` });
   if (there?.some((f) => f.name === `${ad.id}.mp4`)) return path;
+  if (!ad.video_url || !/^https:\/\/[a-z0-9.-]+\.(fbcdn\.net|facebook\.com)\//.test(ad.video_url)) throw new Error("Pas de vidéo.");
   const res = await fetch(ad.video_url, { cache: "no-store", signal: AbortSignal.timeout(90_000) });
   if (!res.ok) throw new Error(`Vidéo plus disponible chez Meta (${res.status}) : réimporte ce concurrent.`);
   const { error } = await db.storage.from("creas").upload(path, Buffer.from(await res.arrayBuffer()), { contentType: "video/mp4" });

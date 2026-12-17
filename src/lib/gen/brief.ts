@@ -65,7 +65,7 @@ N'invente aucun id : prends-les dans le catalogue.`;
 // Le format d'une pub concurrente, refait à l'identique pour une app qui n'a pas le même contenu (ex. Proust : mots → Artura : tableaux).
 const EQUIVALENT: Record<string, Record<string, string>> = { lockscreen: { artura: "lockscreen-tableaux" } };
 
-export async function recreate(db: SupabaseClient, q: { veille: string; app: string; who: string; langue?: string; consigne?: string; marque?: Marque }) {
+export async function recreate(db: SupabaseClient, q: { veille: string; app: string; who: string; langue?: string; consigne?: string; musique?: string; marque?: Marque }) {
   const { data: ad } = await db.from("ads_veille").select("id, page_name, texte, titre, fichier, format_id, langue, video_url, media").eq("id", q.veille).single();
   if (!ad) throw new Error("Pub introuvable.");
   let image: { mimeType: string; data: string } | undefined;
@@ -77,8 +77,8 @@ export async function recreate(db: SupabaseClient, q: { veille: string; app: str
   const { data: fmts } = await db.from("ads_formats").select("id").not("recette", "is", null);
   const fid = ad.format_id ? EQUIVALENT[ad.format_id as string]?.[q.app] ?? ad.format_id : null;
   const format = fid && (fmts ?? []).some((f) => f.id === fid) ? (fid as string) : undefined;
-  let son: string | undefined;
-  if (ad.media === "video" && ad.video_url) {
+  let son: string | undefined = q.musique;
+  if (!son && ad.media === "video" && (ad.video_url || /\.mp4$/i.test(String(ad.fichier ?? "")))) {
     const { data: deja } = await db.from("ads_assets").select("id").eq("source", `veille:${ad.id}`).eq("type", "son").maybeSingle();
     if (deja) son = deja.id as string;
     else {

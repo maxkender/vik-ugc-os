@@ -33,7 +33,7 @@ export function CreerView({ mode }: { mode: Mode }) {
       <ViewHeader title={page.titre}><AppPicker app={app} /></ViewHeader>
       <div className="flex min-w-0 flex-col gap-6 px-4 pb-24 md:px-6">
         {idee && mode === "nouveau" && <p className="text-[12.5px] text-muted-foreground">Depuis l&apos;idée « {idee.titre} »</p>}
-        {app.slug && <Generator key={`${app.slug}-${idee?.id ?? ""}`} slug={app.slug} fixe={mode} idee={idee && mode === "nouveau" ? { id: idee.id, texte: [idee.titre, idee.texte].filter(Boolean).join("\n") } : undefined} />}
+        {app.slug && <Generator key={`${app.slug}-${idee?.id ?? ""}`} slug={app.slug} fixe={mode} idee={idee && mode === "nouveau" ? { id: idee.id, texte: [idee.titre, idee.texte].filter(Boolean).join("\n"), exemple: idee.exemple, musique: idee.musique, plans: idee.plans } : undefined} />}
         {app.slug && (
           <section className="flex flex-col gap-3">
             <header className="flex flex-wrap items-center gap-2.5">
