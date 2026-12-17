@@ -4,7 +4,7 @@
  */
 export const FPS = 30;
 export type Fond = { type: "image"; url: string } | { type: "video"; url: string } | { type: "couleur"; couleur: string };
-export type Style = "centered_text" | "lockscreen" | "image" | "homescreen" | "montage" | "demo" | "story" | "tweet" | "reaction" | "outro" | "copie";
+export type Style = "centered_text" | "lockscreen" | "image" | "homescreen" | "montage" | "demo" | "story" | "tweet" | "reaction" | "outro" | "copie" | "explainer";
 export type Anim = "zoom_lent" | "fondu" | "aucune";
 /** Entrée d'un plan, façon Deepstash : swipe vers le haut ou le côté, zoom punch, whip (filé), flash blanc, fondu, coupe franche. */
 export type Transition = "fondu" | "coupe" | "swipe_haut" | "swipe_gauche" | "zoom" | "whip" | "flash";
@@ -16,7 +16,11 @@ export type Oeuvre = { image: string; titre: string; sous_titre: string; texte: 
 export type Cadre = { x0: number; y0: number; x1: number; y1: number };
 /** Copie fidèle : le texte d'origine caché (couleur de sa boîte, ou flou), et notre texte posé au même endroit, dans le même style. */
 export type CopiePlan = { masques: (Cadre & { couleur: string })[]; cadre?: Cadre; style: "boite_blanche" | "boite_noire" | "blanc" | "blanc_contour" | "noir"; taille?: number };
+/** Explainer illustré : une scène (image générée) par phrase de la voix-off, et chaque mot dit, en s depuis le début de la voix. */
+export type Scene = { image: string; debut: number; fin: number };
+export type Mot = { m: string; d: number; f: number };
 export type Plan = {
+  /** Explainer illustré : les scènes et les mots de la voix-off. */ scenes?: Scene[]; mots?: Mot[];
   style: Style; fond: Fond; duree: number; anim: Anim; textes: Record<string, string>;
   /** Écran d'accueil : les œuvres du widget, une par jour, le nom des jours, et l'app (nom, icône, titre du widget). */
   oeuvres?: Oeuvre[]; jours?: string[]; app?: { nom: string; icone: string | null; widget: string };

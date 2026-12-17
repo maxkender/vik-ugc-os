@@ -8,7 +8,7 @@ import { ENDPOINT } from "@/lib/assistant/gemini";
  * le modèle d'images « flash » le plus récent que la clé voit.
  */
 let cached: string | null = null;
-async function imageModel(key: string) {
+export async function imageModel(key: string) {
   if (process.env.GEMINI_IMAGE_MODEL) return process.env.GEMINI_IMAGE_MODEL;
   if (cached) return cached;
   const res = await fetch(`${ENDPOINT}?pageSize=200`, { headers: { "x-goog-api-key": key }, cache: "no-store" });
@@ -20,9 +20,9 @@ async function imageModel(key: string) {
   return pick;
 }
 
-type Img = { mimeType: string; data: string };
+export type Img = { mimeType: string; data: string };
 
-async function one(key: string, model: string, prompt: string, refs: Img[]): Promise<Img | null> {
+export async function one(key: string, model: string, prompt: string, refs: Img[]): Promise<Img | null> {
   const res = await fetch(`${ENDPOINT}/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },

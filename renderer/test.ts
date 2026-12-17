@@ -86,6 +86,9 @@ const CAS: Record<string, RenderProps> = {
   diapo: { ...base, texte: { style: "contour", couleur: "#ffffff", contour: "#ff5fa2", photo: "4:3", rythme: 0.5, taille: 1.15 }, outro: false, plans: [
     { style: "montage", fond: { type: "couleur", couleur: "#000" }, duree: 6, anim: "aucune", look: "diapo", textes: { texte: "Cette sensation quand tu réalises que tu peux tenir une vraie discussion sur n'importe quel sujet grâce à l'application Sophia" }, oeuvres },
   ] },
+  explainer: { ...base, outro: false, plans: [
+    { style: "explainer", fond: { type: "couleur", couleur: "#000" }, duree: 7, anim: "aucune", textes: {}, scenes: [1, 2, 3, 4].map((i) => ({ image: u(`scene${i}.jpg`), debut: (i - 1) * 1.6, fin: i * 1.6 - 0.1 })), mots: "Les gens cultivés ne sont pas plus intelligents. Ils remplacent juste le scroll par une histoire par jour.".split(" ").map((m, i) => ({ m, d: i * 0.36, f: i * 0.36 + 0.3 })) },
+  ] },
   homescreen: { ...base, plans: [{ style: "homescreen", fond: { type: "image", url: u("tableau2.jpg") }, duree: 4, anim: "aucune", textes: {}, oeuvres, jours: ["L", "M", "M", "J"], app }] },
 };
 

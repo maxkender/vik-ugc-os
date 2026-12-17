@@ -156,6 +156,8 @@ function Serie({ slug, langue, formats, assets, busy, run }: { slug: string; lan
   const planReaction = ((f?.recette ?? {}) as { plans?: { fond?: string; tag?: string }[] }).plans?.find((p) => p.fond === "reaction");
   const diapo = ((f?.recette ?? {}) as { plans?: { look?: string }[] }).plans?.some((p) => p.look === "diapo");
   const [reglage, setReglage] = useState<RecipeReglage>({});
+  const explainer = ((f?.recette ?? {}) as { plans?: { style?: string }[] }).plans?.some((p) => p.style === "explainer");
+  const [perso, setPerso] = useState("");
   const defaut = ((f?.recette ?? {}) as { consigne?: string }).consigne ?? "";
   const [prompts, setPrompts] = useState<Record<string, string>>({});
   const prompt = prompts[fmt] ?? defaut;
@@ -176,14 +178,19 @@ function Serie({ slug, langue, formats, assets, busy, run }: { slug: string; lan
       )}
       <label className={lab}>Voix-off
         <select value={voix} onChange={(e) => setVoix(e.target.value)} disabled={!voixList?.length} title={voixList && !voixList.length ? "Ajoute ELEVENLABS_API_KEY dans Vercel" : undefined} className={cn(field, "h-9 text-foreground")}>
-          <option value="">{voixList && !voixList.length ? "Indisponible" : "Sans"}</option>
+          <option value="">{voixList && !voixList.length ? "Indisponible" : explainer ? "Auto" : "Sans"}</option>
           {voixList?.map((v) => <option key={v.id} value={v.id}>{v.nom}{v.infos ? ` · ${v.infos}` : ""}</option>)}
         </select>
       </label>
       <div className={lab}>Combien
-        <div className="flex h-9 items-center gap-1">{[1, 2, 3, 4, 5].map((v) => <button key={v} type="button" className={chip(n === v)} onClick={() => setN(v)}>{v}</button>)}</div>
+        <div className="flex h-9 items-center gap-1">{(explainer ? [1, 2, 3, 4] : [1, 2, 3, 4, 5]).map((v) => <button key={v} type="button" className={chip(n === v)} onClick={() => setN(v)}>{v}</button>)}</div>
       </div>
     </div>
+      {explainer && (
+        <label className={lab}>Personnage
+          <input value={perso} onChange={(e) => setPerso(e.target.value)} placeholder="vide = le personnage de l'app · ex. une étudiante aux cheveux bouclés, pull orange" className={cn(field, "h-9 text-[13px] text-foreground")} />
+        </label>
+      )}
       {diapo && f && <ReglagesDiapo key={f.id} defaut={((f.recette ?? {}) as { texte?: RecipeReglage }).texte ?? {}} slug={slug} busy={busy} run={run} onFonds={setFonds} onChange={setReglage} />}
       {planReaction && <ChoixReaction assets={assets} slug={slug} tag={planReaction.tag ?? "reaction"} value={react} onChange={setReact} />}
       <ChoixMusique assets={assets} cat={sonCat} onCat={(c) => { setSonCat(c); setSon(""); }} son={son} onSon={setSon} />
@@ -194,7 +201,7 @@ function Serie({ slug, langue, formats, assets, busy, run }: { slug: string; lan
         </span>
         <textarea value={prompt} onChange={(e) => setPrompts((p) => ({ ...p, [fmt]: e.target.value }))} rows={2} placeholder="ex. réaction choquée d'une fille qui découvre l'histoire d'un tableau, accroche en « POV : »" className={cn(field, "min-h-14 resize-y py-2 text-[13px] text-foreground field-sizing-content")} />
       </label>
-      <button type="button" disabled={!fmt || busy !== null} onClick={() => void run("preparer", { app: slug, format: fmt, langue, n, fonds, musique: sonCat, son: son || undefined, voix, texte: prompt.trim() || undefined, ...(diapo ? { reglage } : {}), ...(planReaction ? { reaction: react.clip || undefined, reaction_tags: [react.emotion, react.personne].filter(Boolean) } : {}) }, "{n} créas en préparation")} className={cn(btnMain, "h-10 self-end px-5 text-[14px]")}><Wand2 className="size-3.5" aria-hidden /> {busy === "preparer" ? (prompt.trim() ? "L'IA écrit…" : "Tirage…") : `Générer · ${n} vidéos`}</button>
+      <button type="button" disabled={!fmt || busy !== null} onClick={() => void run("preparer", { app: slug, format: fmt, langue, n, fonds, musique: sonCat, son: son || undefined, voix, texte: prompt.trim() || undefined, ...(diapo ? { reglage } : {}), ...(explainer ? { n: Math.min(n, 4), ...(perso.trim() ? { explainer: { perso: perso.trim() } } : {}) } : {}), ...(planReaction ? { reaction: react.clip || undefined, reaction_tags: [react.emotion, react.personne].filter(Boolean) } : {}) }, "{n} créas en préparation")} className={cn(btnMain, "h-10 self-end px-5 text-[14px]")}><Wand2 className="size-3.5" aria-hidden /> {busy === "preparer" ? (prompt.trim() ? "L'IA écrit…" : "Tirage…") : `Générer · ${n} vidéos`}</button>
     </div>
   );
 }
