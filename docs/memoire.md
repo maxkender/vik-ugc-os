@@ -129,6 +129,8 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   Nouveau style de plan `copie` (renderer/src/styles/Copie.tsx), son d'origine de la pub (`props.fidele.son = "original"`, `musique_brute` :
   pas de silence coupé, `#son` pour ne pas confondre avec la vidéo). Pas d'outro, pas de monteur (il réécrivait les textes).
   Textes : la phrase d'origine, seul ce qui est propre au concurrent change. Test du moteur : cas `copie` ajouté (9/9).
+- Choix de la pub (D'après une pub, Copie fidèle) : concurrents en pastilles, vignettes 9:16 lues au survol (les plus durables d'abord,
+  toutes les pubs, 24 par 24), aperçu de la pub choisie avec le son (`ChoixPub` dans generator.tsx). Remplace la liste déroulante.
 
 ## Constats de la lecture du code (16 décembre 2026)
 

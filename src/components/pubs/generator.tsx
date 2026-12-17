@@ -19,7 +19,7 @@ import { LANGUES } from "@/lib/pubs/lang";
 import { newId, useRows } from "@/lib/store";
 import { uploadGros } from "@/lib/supabase/upload-gros";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import type { AdsAsset, AdsFormat, GenCrea, GenHook } from "@/lib/types";
+import type { AdsAsset, AdsFormat, AdsVeille, GenCrea, GenHook } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const Apercu = dynamic(() => import("./apercu").then((m) => m.Apercu), { ssr: false, loading: () => <div className="aspect-[9/16] w-full animate-pulse rounded-lg bg-muted" /> });
@@ -327,7 +327,7 @@ function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fi
   const [busy, setBusy] = useState(false);
   const pubs = useRows(adsVeilleStore);
   // Les pubs concurrentes qui durent le plus en premier : celles qui marchent.
-  const exemples = useMemo(() => pubs.filter((a) => mode !== "fidele" || a.video_url).sort((a, b) => (b.jours ?? 0) - (a.jours ?? 0)).slice(0, 200), [pubs, mode]);
+  const exemples = useMemo(() => pubs.filter((a) => mode !== "fidele" || a.video_url).sort((a, b) => (b.jours ?? 0) - (a.jours ?? 0)), [pubs, mode]);
   async function go() {
     if (busy) return;
     if (mode === "nouveau" && !texte.trim()) return;
@@ -343,19 +343,12 @@ function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fi
     setTexte("");
     void genCreasStore.load();
   }
-  const ex = exemples.find((a) => a.id === veille);
   return (
     <form onSubmit={(e) => { e.preventDefault(); void go(); }} className="flex flex-col gap-2.5">
       {mode !== "nouveau" && (
-        <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">{mode === "fidele" ? "Pub vidéo à recopier" : "Pub d'exemple"}
-          <span className="flex items-center gap-2">
-            <select value={veille} onChange={(e) => setVeille(e.target.value)} className={cn(field, "h-9 min-w-0 flex-1 text-[12.5px] text-foreground")}>
-              <option value="">Choisir (les plus durables d&apos;abord)…</option>
-              {exemples.map((a) => <option key={a.id} value={a.id}>{[a.page_name, (a.titre || a.texte || "").slice(0, 60), a.jours != null ? `${a.jours} j` : null].filter(Boolean).join(" · ")}</option>)}
-            </select>
-            {ex?.video_url && <a href={ex.video_url} target="_blank" rel="noreferrer" className={cn(btn, "h-9 text-[12px]")}>Voir</a>}
-          </span>
-        </label>
+        <div className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">{mode === "fidele" ? "Pub vidéo à recopier" : "Pub d'exemple"}
+          <ChoixPub pubs={exemples} value={veille} onChange={setVeille} />
+        </div>
       )}
       <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">{mode === "nouveau" ? "Ton idée" : "Consigne (facultatif)"}
         <textarea value={texte} onChange={(e) => setTexte(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void go(); } }} rows={2} disabled={busy}
@@ -364,6 +357,72 @@ function Brief({ mode, slug, langue, idee }: { mode: "nouveau" | "exemple" | "fi
       </label>
       <button type="submit" disabled={busy || (mode === "nouveau" ? !texte.trim() : !veille)} className={cn(btnMain, "h-10 self-end px-5 text-[14px]")}>{busy ? <><Loader2 className="size-3.5 animate-spin" aria-hidden /> {mode === "fidele" ? "Découpage de la pub…" : "L'IA prépare…"}</> : <><Wand2 className="size-3.5" aria-hidden /> Générer</>}</button>
     </form>
+  );
+}
+
+/** Choix de la pub concurrente : par concurrent, en vignettes (les plus durables d'abord), et l'aperçu de celle choisie, avec le son. */
+function ChoixPub({ pubs, value, onChange }: { pubs: AdsVeille[]; value: string; onChange: (id: string) => void }) {
+  const choisie = pubs.find((a) => a.id === value);
+  const concurrents = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const a of pubs) m.set(a.page_name ?? "Autre", (m.get(a.page_name ?? "Autre") ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => b[1] - a[1]);
+  }, [pubs]);
+  const [qui, setQui] = useState<string | null>(null);
+  const actif = qui ?? choisie?.page_name ?? concurrents[0]?.[0] ?? null;
+  const [nb, setNb] = useState(24);
+  const liste = pubs.filter((a) => (a.page_name ?? "Autre") === actif);
+  const urls = useSigned([...liste.slice(0, nb).map((a) => a.fichier), choisie?.fichier]);
+  const media = (a: AdsVeille) => {
+    const file = a.fichier ? urls[a.fichier] : undefined;
+    const own = (a.source === "manuel" || a.source === "tiktok") && a.media === "video";
+    return { video: a.video_url ?? (own ? file : undefined), poster: own ? undefined : file };
+  };
+  if (!pubs.length) return <p className="text-[12.5px] text-muted-foreground">Aucune pub concurrente : ajoute un concurrent dans Veille.</p>;
+  const m = choisie ? media(choisie) : null;
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+        {concurrents.map(([nom, n]) => (
+          <button key={nom} type="button" onClick={() => { setQui(nom); setNb(24); }} className={chip(nom === actif)}>{nom} <span className="num opacity-60">{n}</span></button>
+        ))}
+      </div>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_240px]">
+        <div className="grid max-h-[340px] grid-cols-3 content-start gap-1.5 overflow-y-auto sm:grid-cols-5 xl:grid-cols-7">
+          {liste.slice(0, nb).map((a) => {
+            const v = media(a);
+            return (
+              <button key={a.id} type="button" onClick={() => onChange(a.id)} aria-pressed={a.id === value} title={(a.titre || a.texte || "").slice(0, 120)}
+                className={cn("relative overflow-hidden rounded-lg border bg-muted transition-colors duration-100", a.id === value ? "border-foreground ring-2 ring-foreground" : "border-line hover:border-foreground/40")}>
+                {v.video ? (
+                  <video src={v.video} poster={v.poster} muted loop playsInline preload="none" onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} className="aspect-[9/16] w-full object-cover" />
+                ) : v.poster ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- visuel privé, URL signée
+                  <img src={v.poster} alt="" loading="lazy" className="aspect-[9/16] w-full object-cover" />
+                ) : <span className="block aspect-[9/16] w-full" />}
+                {a.jours != null && <span className="num absolute bottom-1 left-1 rounded bg-black/70 px-1 text-[10px] text-white">{a.jours} j</span>}
+              </button>
+            );
+          })}
+          {liste.length > nb && <button type="button" onClick={() => setNb((x) => x + 24)} className={cn(btn, "col-span-full h-8 text-[12px]")}>Voir plus ({liste.length - nb})</button>}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          {choisie && m ? (
+            <>
+              {m.video ? (
+                <video key={choisie.id} src={m.video} poster={m.poster} controls autoPlay playsInline className="aspect-[9/16] max-h-[340px] w-full rounded-lg bg-black object-contain" />
+              ) : m.poster ? (
+                // eslint-disable-next-line @next/next/no-img-element -- visuel privé, URL signée
+                <img src={m.poster} alt="" className="aspect-[9/16] max-h-[340px] w-full rounded-lg bg-black object-contain" />
+              ) : null}
+              <p className="line-clamp-3 text-[11.5px] font-normal text-muted-foreground">{choisie.page_name}{choisie.jours != null ? ` · ${choisie.jours} j` : ""} · {(choisie.titre || choisie.texte || "").slice(0, 160)}</p>
+            </>
+          ) : (
+            <p className="grid aspect-[9/16] max-h-[340px] place-items-center rounded-lg border border-dashed border-line text-[12px] font-normal text-muted-foreground">Choisis une pub</p>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
