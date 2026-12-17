@@ -9,10 +9,10 @@ import type { Recipe } from "@/lib/gen/recipe";
  * Il écrit le montage de chaque nouvelle créa avant son premier rendu, regarde le rendu, corrige, au plus 4 tours.
  * Sans monteur branché (pas de jeton sur Railway), les créas sont montées comme avant, sans attendre.
  *
- * props.monteur : a_monter (avant le 1er rendu) → en_cours (Claude travaille) → en_rendu → a_revoir → … → fait.
+ * props.monteur : prepa (posé à la création, la génération tourne encore) → a_monter (avant le 1er rendu) → en_cours (Claude travaille) → en_rendu → a_revoir → … → fait.
  */
 export type Monteur = {
-  etat: "a_monter" | "en_cours" | "en_rendu" | "a_revoir" | "fait";
+  etat: "prepa" | "a_monter" | "en_cours" | "en_rendu" | "a_revoir" | "fait";
   tours: number;
   demande?: string | null;
   /** Quand l'état a changé : une créa « a_monter » oubliée depuis 20 min est rendue telle quelle. */
@@ -26,6 +26,14 @@ export type Monteur = {
 
 export const TOURS_MAX = 4;
 const PERIME = 20 * 60_000;
+/** Une créa restée « prepa » au-delà de la limite d'une requête Vercel (300 s) : la génération a été coupée, le monteur la prend. */
+const COUPEE = 6 * 60_000;
+
+/** Posé dès l'insertion de la créa : si la génération est coupée après, le monteur la reprend quand même. */
+export async function marqueMonteur(db: SupabaseClient, demande?: string | null): Promise<Monteur | undefined> {
+  if (!(await monteurActif(db))) return undefined;
+  return { etat: "prepa", tours: 0, demande: demande?.slice(0, 800) ?? null, le: new Date().toISOString(), journal: [] };
+}
 
 /** Le monteur a donné signe de vie depuis moins de 5 min. */
 export async function monteurActif(db: SupabaseClient) {
@@ -43,7 +51,9 @@ export async function confierAuMonteur(db: SupabaseClient, ids: string[], demand
   const { data } = await db.from("gen_creas").select("id, props").in("id", ids);
   const le = new Date().toISOString();
   for (const c of data ?? []) {
-    const m: Monteur = { etat: "a_monter", tours: 0, demande: demande?.slice(0, 800) ?? null, le, journal: [] };
+    const avant = (c.props as { monteur?: Monteur } | null)?.monteur;
+    if (avant && avant.etat !== "prepa") continue;
+    const m: Monteur = { etat: "a_monter", tours: 0, demande: avant?.demande ?? demande?.slice(0, 800) ?? null, le, journal: [] };
     await db.from("gen_creas").update({ props: { ...((c.props as object) ?? {}), monteur: m } }).eq("id", c.id);
   }
   return true;
@@ -52,7 +62,7 @@ export async function confierAuMonteur(db: SupabaseClient, ids: string[], demand
 /** Une créa encore à monter (et pas oubliée) ne part pas au rendu : le monteur l'écrit d'abord. */
 export function attendLeMonteur(props: unknown) {
   const m = (props as { monteur?: Monteur } | null)?.monteur;
-  return Boolean(m && (m.etat === "a_monter" || m.etat === "en_cours") && m.tours === 0 && Date.now() - Date.parse(m.le) < PERIME);
+  return Boolean(m && (m.etat === "prepa" || m.etat === "a_monter" || m.etat === "en_cours") && m.tours === 0 && Date.now() - Date.parse(m.le) < PERIME);
 }
 
 const maj = async (db: SupabaseClient, id: string, f: (m: Monteur) => Monteur) => {
@@ -76,14 +86,14 @@ export async function reprisALaMain(db: SupabaseClient, id: string) {
 
 /** La prochaine créa pour le monteur : d'abord celles à monter, puis celles à revoir. Réservée tout de suite. */
 export async function prochaine(db: SupabaseClient) {
-  const { data, error } = await db.from("gen_creas").select("id, props, statut, updated_at").in("statut", ["en_attente", "rendu", "gardee"]).not("props->monteur", "is", null).in("props->monteur->>etat", ["a_monter", "a_revoir", "en_cours"]).gt("updated_at", new Date(Date.now() - 7 * 86_400_000).toISOString()).order("updated_at").limit(100);
+  const { data, error } = await db.from("gen_creas").select("id, props, statut, updated_at").in("statut", ["en_attente", "rendu", "gardee"]).not("props->monteur", "is", null).in("props->monteur->>etat", ["prepa", "a_monter", "a_revoir", "en_cours"]).gt("updated_at", new Date(Date.now() - 7 * 86_400_000).toISOString()).order("updated_at").limit(100);
   if (error) throw new Error(error.message);
   const rows = (data ?? []).map((r) => ({ id: r.id as string, statut: r.statut as string, m: (r.props as { monteur: Monteur }).monteur }));
-  const libres = rows.filter((r) => (r.m.etat === "a_monter" && r.statut === "en_attente") || (r.m.etat === "a_revoir" && (r.statut === "rendu" || r.statut === "gardee")) || (r.m.etat === "en_cours" && Date.now() - Date.parse(r.m.le) > PERIME));
-  libres.sort((a, b) => Number(b.m.etat === "a_monter") - Number(a.m.etat === "a_monter"));
+  const libres = rows.filter((r) => (r.m.etat === "a_monter" && r.statut === "en_attente") || (r.m.etat === "prepa" && r.statut === "en_attente" && Date.now() - Date.parse(r.m.le) > COUPEE) || (r.m.etat === "a_revoir" && (r.statut === "rendu" || r.statut === "gardee")) || (r.m.etat === "en_cours" && Date.now() - Date.parse(r.m.le) > PERIME));
+  libres.sort((a, b) => Number(b.m.etat !== "a_revoir") - Number(a.m.etat !== "a_revoir"));
   for (const r of libres) {
     const le = new Date().toISOString();
-    const avant = r.m.etat === "en_cours" ? r.m.avant ?? "a_revoir" : (r.m.etat as "a_monter" | "a_revoir");
+    const avant = r.m.etat === "en_cours" ? r.m.avant ?? "a_revoir" : r.m.etat === "prepa" ? "a_monter" : (r.m.etat as "a_monter" | "a_revoir");
     const m = await maj(db, r.id, (x) => (x.etat === r.m.etat && x.le === r.m.le ? { ...x, etat: "en_cours", avant, le } : x));
     if (m?.etat === "en_cours" && m.le === le) return { id: r.id, etape: avant };
   }

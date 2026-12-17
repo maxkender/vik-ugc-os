@@ -1,7 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { callGemini } from "@/lib/assistant/gemini";
-import { prepare } from "@/lib/gen/plan";
+import { prepare, type Marque } from "@/lib/gen/plan";
 import type { Recipe, RenderProps } from "@/lib/gen/recipe";
 
 type Choix = {
@@ -13,7 +13,7 @@ type Choix = {
  * « Nouvelle créa » : une demande en langage naturel (« pour Artura, des génies en noir et blanc, musique épique, 5 créas »)
  * devient un tirage précis : format, langue, fonds, musique, voix-off, accroches et style du texte.
  */
-export async function brief(db: SupabaseClient, q: { app: string; texte: string; who: string; langue?: string; image?: { mimeType: string; data: string }; force?: { format?: string; son?: string; n?: number; langue?: string } }) {
+export async function brief(db: SupabaseClient, q: { app: string; texte: string; who: string; langue?: string; image?: { mimeType: string; data: string }; force?: { format?: string; son?: string; n?: number; langue?: string }; marque?: Marque }) {
   const key = (process.env.GEMINI_API_KEY_2 || process.env.GEMINI_API_KEY);
   if (!key) throw new Error("GEMINI_API_KEY absente.");
   const [{ data: formats }, { data: cats }, { data: sons }] = await Promise.all([
@@ -54,7 +54,7 @@ N'invente aucun id : prends-les dans le catalogue.`;
   const voixId = voix.some((v) => v.id === c.voix) ? c.voix : undefined;
   const accroches = (c.accroches ?? []).filter((x) => typeof x === "string" && x.trim()).map((x) => x.trim().slice(0, 160)).slice(0, 5);
   const texte = c.texte && typeof c.texte === "object" ? c.texte : undefined;
-  const r = await prepare(db, { app: q.app, format, langue: q.force?.langue || c.langue || q.langue || "fr", n: q.force?.n ?? Math.max(1, Math.min(20, Number(c.n) || 5)), who: q.who, fonds, musique, son, voix: voixId, accroches: accroches.length ? accroches : undefined, texte });
+  const r = await prepare(db, { app: q.app, format, langue: q.force?.langue || c.langue || q.langue || "fr", n: q.force?.n ?? Math.max(1, Math.min(20, Number(c.n) || 5)), who: q.who, fonds, musique, son, voix: voixId, accroches: accroches.length ? accroches : undefined, texte, marque: q.marque });
   return { ...r, reponse: c.reponse ?? "C'est parti." };
 }
 
@@ -65,7 +65,7 @@ N'invente aucun id : prends-les dans le catalogue.`;
 // Le format d'une pub concurrente, refait à l'identique pour une app qui n'a pas le même contenu (ex. Proust : mots → Artura : tableaux).
 const EQUIVALENT: Record<string, Record<string, string>> = { lockscreen: { artura: "lockscreen-tableaux" } };
 
-export async function recreate(db: SupabaseClient, q: { veille: string; app: string; who: string; langue?: string; consigne?: string }) {
+export async function recreate(db: SupabaseClient, q: { veille: string; app: string; who: string; langue?: string; consigne?: string; marque?: Marque }) {
   const { data: ad } = await db.from("ads_veille").select("id, page_name, texte, titre, fichier, format_id, langue, video_url, media").eq("id", q.veille).single();
   if (!ad) throw new Error("Pub introuvable.");
   let image: { mimeType: string; data: string } | undefined;
@@ -97,7 +97,7 @@ ${format ? `Le format est imposé : ${format}.` : ad.format_id ? `Format identif
 Texte de la pub : « ${[ad.titre, ad.texte].filter(Boolean).join(" — ").slice(0, 700)} »
 ${image ? "L'image jointe est la première image de la pub (l'accroche y est écrite)." : ""}${q.consigne ? `\nConsigne en plus : ${q.consigne}` : ""}`;
   // Une seule créa par pub recréée, dans la langue choisie, rendue avant le reste de la file.
-  const out = await brief(db, { app: q.app, texte, who: q.who, langue: q.langue ?? "fr", image, force: { format, son, n: 1, langue: q.langue } });
+  const out = await brief(db, { app: q.app, texte, who: q.who, langue: q.langue ?? "fr", image, force: { format, son, n: 1, langue: q.langue }, marque: q.marque });
   const { PRIORITE, commander } = await import("@/lib/gen/edit");
   const ids = out.creas.map((x) => x.id);
   if (ids.length) await db.from("gen_creas").update({ updated_at: PRIORITE() }).in("id", ids);
@@ -112,7 +112,7 @@ ${image ? "L'image jointe est la première image de la pub (l'accroche y est éc
  * Recréation fidèle : le fond de la pub est copié tel quel (nombre de plans, durée de chaque plan, longueur, musique d'origine,
  * position des textes). Seuls changent les textes (réécrits pour notre app) et les images.
  */
-export async function recreerFidele(db: SupabaseClient, q: { veille: string; app: string; who: string; langue?: string; consigne?: string }) {
+export async function recreerFidele(db: SupabaseClient, q: { veille: string; app: string; who: string; langue?: string; consigne?: string; marque?: Marque }) {
   const langue = q.langue ?? "fr";
   const { data: ad } = await db.from("ads_veille").select("id, page_name, video_url, media").eq("id", q.veille).single();
   if (!ad) throw new Error("Pub introuvable.");

@@ -388,8 +388,8 @@ function Controle({ crea }: { crea: GenCrea }) {
   );
 }
 
-type MonteurVue = { etat: "a_monter" | "en_cours" | "en_rendu" | "a_revoir" | "fait"; tours: number; verdict?: string; journal?: { tour: number; note: string }[] };
-const MONTEUR_ETAT: Record<MonteurVue["etat"], string> = { a_monter: "Monteur : en file", en_cours: "Monteur : au travail", en_rendu: "Monteur : rendu en cours", a_revoir: "Monteur : va revoir", fait: "Monteur" };
+type MonteurVue = { etat: "prepa" | "a_monter" | "en_cours" | "en_rendu" | "a_revoir" | "fait"; tours: number; verdict?: string; journal?: { tour: number; note: string }[] };
+const MONTEUR_ETAT: Record<MonteurVue["etat"], string> = { prepa: "Monteur : en file", a_monter: "Monteur : en file", en_cours: "Monteur : au travail", en_rendu: "Monteur : rendu en cours", a_revoir: "Monteur : va revoir", fait: "Monteur" };
 /** Ce que le monteur Claude Code a fait sur la créa (tours, notes), dépliable. */
 function MonteurInfo({ crea }: { crea: GenCrea }) {
   const m = (crea.props as { monteur?: MonteurVue }).monteur;
