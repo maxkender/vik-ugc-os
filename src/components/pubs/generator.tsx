@@ -7,7 +7,7 @@ import { POLICES, type Police, type PlanMontage, type Reglage as RecipeReglage }
 import type { Brouillon, Donnees } from "./apercu";
 import { Timeline, montageDeBase } from "./timeline";
 
-import { ArrowUp, Check, Copy, Languages, Lightbulb, ChevronDown, CornerDownLeft, Download, Loader2, Pencil, Plus, RefreshCw, Shuffle, Sparkles, Trash2, Upload, Wand2, X } from "lucide-react";
+import { ArrowUp, Check, Copy, Languages, Lightbulb, Link2, ChevronDown, CornerDownLeft, Download, Loader2, Pencil, Plus, RefreshCw, Shuffle, Sparkles, Trash2, Upload, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { btn, btnMain, field } from "@/components/dev/ui";
 import { useMe } from "@/components/session-provider";
@@ -578,6 +578,20 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     setMusique(id);
     setEnvoi(false);
   }
+  /** Son d'une vidéo TikTok / Reel Instagram (ou d'une page son TikTok) : récupéré, converti en mp3, choisi pour cette créa. */
+  const [lien, setLien] = useState<string | null>(null);
+  async function sonDuLien() {
+    const l = (lien ?? "").trim();
+    if (!l) return;
+    setEnvoi(true);
+    const r = (await post({ action: "son_lien", texte: l })) as { son?: { id: string; nom: string }; error?: string };
+    setEnvoi(false);
+    if (r.error || !r.son) return void toast.error(r.error ?? "Son introuvable");
+    await adsAssetsStore.load();
+    setMusique(r.son.id);
+    setLien(null);
+    toast.success(`${r.son.nom} ajouté aux musiques`);
+  }
   const voixList = useVoix();
   const [voixId, setVoixId] = useState(props.voix?.id ?? "");
   const [voixTexte, setVoixTexte] = useState(props.voix?.texte ?? "");
@@ -697,6 +711,12 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
       <div className="flex flex-col gap-1">
         <ChoixMusique assets={assets} cat={catSon} onCat={setCatSon} son={musique} onSon={(id) => id && setMusique(id)} />
         <label className="flex cursor-pointer items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground"><input type="file" accept="audio/*,video/*" disabled={envoi} onChange={(e) => { void importSon(e.target.files?.[0]); e.target.value = ""; }} className="sr-only" /><Plus className="size-3" aria-hidden />{envoi ? "Envoi…" : "Importer un son"}</label>
+        {lien === null
+          ? <button type="button" onClick={() => setLien("")} className="flex items-center gap-1 text-left text-[11.5px] text-muted-foreground hover:text-foreground"><Link2 className="size-3" aria-hidden />Son d’un lien TikTok / Insta</button>
+          : <form onSubmit={(e) => { e.preventDefault(); void sonDuLien(); }} className="flex items-center gap-1">
+              <input autoFocus value={lien} onChange={(e) => setLien(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setLien(null)} placeholder="Lien TikTok (vidéo ou son) ou Reel" aria-label="Lien du son" className={cn(field, "h-7 min-w-0 flex-1 text-[12px]")} />
+              <button type="submit" disabled={envoi || !lien.trim()} className={cn(btnMain, "h-7 text-[12px]")}>{envoi ? "Récupération…" : "Convertir"}</button>
+            </form>}
       </div>
       {(props.voix || (voixList?.length ?? 0) > 0) && (
         <div className="flex flex-col gap-1"><span className={label}>Voix-off</span>

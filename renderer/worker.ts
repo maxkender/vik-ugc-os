@@ -5,7 +5,10 @@
  * - Sur Railway : QG_URL et RENDER_WORKER_SECRET, toujours allumé, prend les rendus mis en file par le QG.
  * Aucune clé de base de données ici.
  */
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { renderCrea } from "./render";
 
 /** Rend toutes les créas d'un travail du QG, une par une, avec son jeton à usage unique. */
@@ -36,6 +39,7 @@ async function runJob(QG: string, JOB: string, TOKEN: string) {
       if (next.fini) return;
       if (next.attendre) { await new Promise((r) => setTimeout(r, 10_000)); continue; }
       if (next.sauter) continue;
+      if (next.convertir) { await convertir(next.convertir as Conv, call); continue; }
       const id = next.id as string;
       enCours.add(id);
       try {
@@ -64,6 +68,25 @@ async function runJob(QG: string, JOB: string, TOKEN: string) {
 /** Arrêt demandé (Railway redémarre le serveur) : on rend le travail en cours avant de partir. */
 let arreter: (() => Promise<void>) | null = null;
 for (const sig of ["SIGTERM", "SIGINT"] as const) process.once(sig, () => { console.log(`${sig} : créas en cours rendues à la file`); void (arreter?.() ?? Promise.resolve()).finally(() => process.exit(0)); });
+
+/** Un son pris d'un lien TikTok / Instagram (vidéo, m4a) devient un vrai mp3. */
+type Conv = { id: string; source: string; envoi: string; fichier: string };
+async function convertir(c: Conv, call: (b: Record<string, unknown>) => Promise<unknown>) {
+  const dir = mkdtempSync(path.join(tmpdir(), "son-"));
+  try {
+    const res = await fetch(c.source, { signal: AbortSignal.timeout(120_000) });
+    if (!res.ok) throw new Error(`Son inaccessible (${res.status})`);
+    writeFileSync(path.join(dir, "in"), Buffer.from(await res.arrayBuffer()));
+    execFileSync(process.env.FFMPEG_PATH || "ffmpeg", ["-loglevel", "error", "-y", "-i", path.join(dir, "in"), "-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "192k", path.join(dir, "out.mp3")]);
+    await put(c.envoi, path.join(dir, "out.mp3"), "audio/mpeg");
+    await call({ action: "converti", id: c.id, fichier: c.fichier });
+    console.log(`mp3 : ${c.id}`);
+  } catch (e) {
+    await call({ action: "converti", id: c.id, erreur: e instanceof Error ? e.message : String(e) }).catch(() => {});
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 const put = async (url: string, file: string, type: string) => {
   const res = await fetch(url, { method: "PUT", headers: { "Content-Type": type }, body: readFileSync(file), signal: AbortSignal.timeout(300_000) });

@@ -205,3 +205,9 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Éditeur, copie fidèle : le champ Accroche et le texte du plan d'accroche copié sont liés (changer l'un change l'autre et l'aperçu).
 - Réaction rallongée au-delà de sa vidéo : la vidéo ralentit (jusqu'à ×0,7) puis boucle, au lieu de rester figée (clip_secondes, Reaction.tsx).
 - Enregistrements Artura mis en pause à la demande de Max : passage annulé, cron du lundi retiré de vercel.json (code gardé).
+- Convertisseur TikTok / Insta → mp3 : dans l'éditeur, sous « Importer un son », « Son d'un lien TikTok / Insta » (vidéo, page son TikTok ou Reel).
+  Le son est récupéré par Apify (son-lien.ts) et choisi pour la créa ; s'il n'est pas déjà en mp3, le serveur de montage le convertit
+  (ffmpeg, étape « convertir » de /api/pubs/job, action « converti »), l'ancien fichier est gardé dans meta.avant_mp3.
+- Bovary : 3 enregistrements d'écran de Max ajoutés (fil, quiz, sprint, `assets/bovary/enregistrements/manuel-2026-12-17/`).
+  4 créas « écran verrouillé » façon Proust (lot proust-1217) clonées de BOVARY_lockscreen_h1 : 4 accroches de Max, 8 mots rares chacune,
+  tableaux sombres différents, musiques classiques différentes (Thaïs, Clair de lune, Träumerei, Gymnopédie), son d'origine remplacé.

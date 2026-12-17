@@ -56,6 +56,8 @@ export async function sonDepuisLien(db: SupabaseClient, q: { lien: string; nom?:
   const titre = (q.nom ?? "").trim().slice(0, 80) || nom.slice(0, 80) || `Son ${plateforme === "tiktok" ? "TikTok" : "Instagram"}`;
   const { data: row, error: e2 } = await db.from("ads_assets").insert({ id, app_slug: null, type: "son", nom: titre, fichier: path, taille: buf.length, tags: ["musique", tag, plateforme], formats: [], source: lien.slice(0, 500), licence: `À vérifier (son ${plateforme === "tiktok" ? "TikTok" : "Instagram"})`, meta: { lien, plateforme }, created_by: q.who }).select("id, nom").single();
   if (e2) throw new Error(e2.message);
+  // Pas encore un mp3 (Reel, vidéo) : le serveur de montage le convertit à son prochain passage, qu'on réveille ici.
+  if (ext !== "mp3") await (await import("@/lib/pubs/recording")).launchRender(db, { who: q.who }).catch(() => null);
   return { son: row, ajoutes: 1 };
 }
 

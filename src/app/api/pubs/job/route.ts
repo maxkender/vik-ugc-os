@@ -44,6 +44,17 @@ export async function POST(request: NextRequest) {
         const r = (job.resultat ?? {}) as Prep;
         const save = async (extra: Record<string, unknown>) => { job.resultat = { ...job.resultat, ...extra } as typeof job.resultat; await touch({ resultat: job.resultat }); };
         const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 300);
+        // 0. Sons pris d'un lien TikTok / Instagram en vidéo ou m4a : le serveur de montage les convertit en mp3 (ffmpeg).
+        {
+          const { data: sons } = await db.from("ads_assets").select("id, fichier, meta").eq("type", "son").not("meta->>lien", "is", null).not("fichier", "like", "%.mp3").order("created_at", { ascending: false }).limit(20);
+          const s = (sons ?? []).find((x) => !(x.meta as { mp3_erreur?: string } | null)?.mp3_erreur);
+          if (s) {
+            const path = `assets/commun/sons/${s.id}.mp3`;
+            const [src, up] = await Promise.all([db.storage.from("creas").createSignedUrl(s.fichier as string, 900), db.storage.from("creas").createSignedUploadUrl(path, { upsert: true })]);
+            if (src.data?.signedUrl && up.data?.signedUrl) return NextResponse.json({ convertir: { id: s.id, source: src.data.signedUrl, envoi: up.data.signedUrl, fichier: path } });
+            await db.from("ads_assets").update({ meta: { ...((s.meta as object) ?? {}), mp3_erreur: (src.error ?? up.error)?.message ?? "lien" } }).eq("id", s.id);
+          }
+        }
         // 0 bis. Sons repris des concurrents : l'IA reconnaît le morceau, puis on va chercher l'original libre de droits.
         {
           const { sonAIdentifier, identifierSon, remplacerParOriginal } = await import("@/lib/gen/morceau");
@@ -144,6 +155,15 @@ export async function POST(request: NextRequest) {
           await db.from("gen_creas").update({ statut: "erreur", erreur: e instanceof Error ? e.message : String(e) }).eq("id", next.id);
           return NextResponse.json({ id: next.id, sauter: true });
         }
+      }
+      // Son converti en mp3 par le serveur de montage (ou échec : on ne réessaie pas).
+      if (body.action === "converti" && body.id && /^[0-9a-f-]{36}$/.test(body.id)) {
+        const { data: a } = await db.from("ads_assets").select("meta, fichier").eq("id", body.id).single();
+        const meta = (a?.meta ?? {}) as Record<string, unknown>;
+        if (!body.erreur && body.fichier === `assets/commun/sons/${body.id}.mp3`) {
+          await db.from("ads_assets").update({ fichier: body.fichier, meta: { ...meta, mp3: true, avant_mp3: a?.fichier } }).eq("id", body.id);
+        } else await db.from("ads_assets").update({ meta: { ...meta, mp3_erreur: (body.erreur ?? "conversion").slice(0, 200) } }).eq("id", body.id);
+        return NextResponse.json({ ok: true });
       }
       if (body.action === "envoi_rendu" && body.id && (await reservee(body.id))) {
         const { data: c } = await db.from("gen_creas").select("nom").eq("id", body.id).single();
