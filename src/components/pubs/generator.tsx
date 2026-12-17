@@ -541,7 +541,6 @@ const FAMILLES: Record<Police, string> = { classique: "Inter, sans-serif", moder
 
 /** Édition à la main : accroche, musique, texte, œuvres et durées. Enregistrer relance le rendu. */
 function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: AdsFormat; assets: AdsAsset[]; onClose: () => void }) {
-  const sons = assets.filter((a) => a.type === "son");
   const fichiers = new Map(assets.map((a) => [a.id, a.fichier]));
   const props = (crea.props ?? {}) as { oeuvres?: Art[]; durees?: Record<string, number>; texte?: Reglage; voix?: { id: string; texte: string }; histoire?: string; pseudo?: string; points?: string[]; outro?: { texte?: string; sous?: string } | false };
   const [histoire, setHistoire] = useState(props.histoire ?? "");
@@ -586,6 +585,16 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
   const oeuvres0 = props.oeuvres ?? [];
   const [accroche, setAccroche] = useState(crea.hook_texte ?? "");
   const [musique, setMusique] = useState(crea.musique ?? "");
+  const [catSon, setCatSon] = useState("");
+  // L'aperçu joue la musique choisie (lien signé), sans attendre le rendu.
+  const [musiqueUrl, setMusiqueUrl] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    const a = assets.find((x) => x.id === musique);
+    if (!a || musique === crea.musique) return;
+    let vivant = true;
+    void supabaseBrowser().storage.from("creas").createSignedUrl(a.fichier, 3600).then(({ data }) => { if (vivant && data?.signedUrl) setMusiqueUrl(data.signedUrl); });
+    return () => { vivant = false; };
+  }, [musique, crea.musique, assets]);
   const [taille, setTaille] = useState(props.texte?.taille ?? 1);
   const [position, setPosition] = useState<Reglage["position"]>(props.texte?.position);
   const [ordre, setOrdre] = useState(oeuvres0.map((_, i) => i + 1));
@@ -615,7 +624,8 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     durees,
     points,
     ...(montage ? { montage } : {}),
-  }), [crea.hook_texte, accroche, props.histoire, histoire, taille, position, styleTexte, police, interligne, lettres, estHistoire, apparition, hautImage, rythme, accent, durees, points, montage]);
+    ...(musiqueUrl && musique !== crea.musique ? { musique: musiqueUrl } : {}),
+  }), [musiqueUrl, musique, crea.musique, crea.hook_texte, accroche, props.histoire, histoire, taille, position, styleTexte, police, interligne, lettres, estHistoire, apparition, hautImage, rythme, accent, durees, points, montage]);
   function move(k: number) { setOrdre((o) => { const n = [...o]; [n[k - 1], n[k]] = [n[k], n[k - 1]]; return n; }); }
   async function save() {
     const changes: Record<string, unknown> = {};
@@ -663,16 +673,13 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" onClick={onClose}>
     <div className="grid h-full max-h-full w-full max-w-[1020px] grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden rounded-xl sm:grid-rows-[minmax(0,1fr)] border border-line bg-background p-3 shadow-xl sm:grid-cols-[minmax(0,330px)_1fr]" onClick={(e) => e.stopPropagation()}>
-    <div className="mx-auto w-full max-w-[330px]"><Apercu id={crea.id} brouillon={brouillon} onDonnees={charge} cible={cible} /><p className="mt-1 text-center text-[10.5px] text-muted-foreground">Aperçu en direct · la musique change au rendu</p></div>
+    <div className="mx-auto w-full max-w-[330px]"><Apercu id={crea.id} brouillon={brouillon} onDonnees={charge} cible={cible} /><p className="mt-1 text-center text-[10.5px] text-muted-foreground">Aperçu en direct</p></div>
     <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
       {donnees && montage && <Timeline base={donnees.base} sources={donnees.sources} montage={montage} onChange={changeMontage} sel={Math.min(planSel, montage.length - 1)} onSel={setPlanSel} />}
       {((crea.props ?? {}) as { fidele?: Fidele }).fidele && <Original f={((crea.props ?? {}) as { fidele: Fidele }).fidele} montage={montage ?? []} sel={planSel} onSel={setPlanSel} />}
       {crea.hook_texte !== null && <label className="flex flex-col gap-1"><span className={label}>Accroche</span><textarea value={accroche} onChange={(e) => setAccroche(e.target.value)} rows={2} className={cn(field, "h-auto py-1 text-[12px]")} /></label>}
-      <div className="flex flex-col gap-1"><span className={label}>Musique</span>
-        <select value={musique} onChange={(e) => setMusique(e.target.value)} aria-label="Musique" className={cn(field, "h-7 text-[12px]")}>
-          {!musique && <option value="">—</option>}
-          {sons.map((s) => <option key={s.id} value={s.id}>{s.nom}</option>)}
-        </select>
+      <div className="flex flex-col gap-1">
+        <ChoixMusique assets={assets} cat={catSon} onCat={setCatSon} son={musique} onSon={(id) => id && setMusique(id)} />
         <label className="flex cursor-pointer items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground"><input type="file" accept="audio/*,video/*" disabled={envoi} onChange={(e) => { void importSon(e.target.files?.[0]); e.target.value = ""; }} className="sr-only" /><Plus className="size-3" aria-hidden />{envoi ? "Envoi…" : "Importer un son"}</label>
       </div>
       {(props.voix || (voixList?.length ?? 0) > 0) && (

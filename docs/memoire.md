@@ -187,3 +187,4 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - [ ] Sideshift : quel plan ?
 - [ ] Monteur Claude Code : sur ton ordi `claude setup-token`, puis Railway → service → Variables →
   `CLAUDE_CODE_OAUTH_TOKEN` = le jeton (jamais dans le chat). Optionnel : `MONTEUR_MODELE=sonnet` pour économiser le quota.
+- Éditeur : choix de la musique avec écoute (▶ sur chaque piste, par catégorie) ; la piste choisie joue dans l'aperçu en direct avant d'enregistrer.
