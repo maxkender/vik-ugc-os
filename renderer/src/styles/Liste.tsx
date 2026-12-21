@@ -64,7 +64,12 @@ export function Liste({ fond, oeuvres = [], texte, frames, look, rythme = 1 }: {
   const colonnes = deux ? [items.slice(0, Math.ceil(items.length / 2)), items.slice(Math.ceil(items.length / 2))] : [items];
   const zone = height - 600 * k - SAFE.bottom * k * 0.45;
   const rangs = deux ? Math.ceil(items.length / 2) : items.length;
-  const size = (deux ? Math.min(40, Math.max(30, zone / k / (rangs * 1.38))) : rangs * 1.38 * 48 * k <= zone ? 48 : 42) * k;
+  const size0 = (deux ? Math.min(40, Math.max(30, zone / k / (rangs * 1.38))) : rangs * 1.38 * 48 * k <= zone ? 48 : 42) * k;
+  // Jamais de titre coupé par « … » : la taille baisse jusqu'à ce que la ligne la plus longue tienne dans sa colonne.
+  const colonne = deux ? (width - 112 * k - 28 * k) / 2 : width - 112 * k;
+  const em = (t: string) => [...t].reduce((n, ch) => n + (/[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 1 : /[ilj.,:;'’!|()\s]/.test(ch) ? 0.3 : /[A-ZÀ-ÞΑ-Ωmw0-9MW]/.test(ch) ? 0.68 : 0.56), 0);
+  const plusLongue = Math.max(0, ...items.map((l) => em(l.split("|")[0].trim()) + 0.12));
+  const size = plusLongue * size0 > colonne * 0.97 ? Math.max(20 * k, (colonne * 0.97 - 10 * k) / plusLongue) : size0;
   const ligne = size * 1.38;
   const hauteur = (deux ? Math.ceil(items.length / 2) : items.length) * ligne;
   const defile = !deux && hauteur > zone ? interpolate(f, [FPS * 0.6, frames], [0, hauteur - zone * 0.85], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 0;
