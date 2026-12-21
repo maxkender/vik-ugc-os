@@ -374,7 +374,9 @@ export async function renderProps(db: SupabaseClient, id: string): Promise<{ nom
     const lang = (r: { tags: unknown }, exact: boolean) => (r.tags as string[]).some((t) => (exact ? t === c.langue : t.slice(0, 2) === c.langue.slice(0, 2)));
     // Tous les enregistrements de la langue (plusieurs cours, chacun sur une œuvre différente, et le fil).
     const all = (recs ?? []).filter((r) => lang(r, true));
-    const mine = all.length ? all : (recs ?? []).filter((r) => lang(r, false));
+    const proche = all.length ? all : (recs ?? []).filter((r) => lang(r, false));
+    // Pas d'enregistrement de l'app dans cette langue : l'app en anglais (jamais en français dans une pub étrangère).
+    const mine = proche.length ? proche : (recs ?? []).filter((r) => (r.tags as string[]).includes("en"));
     const cours = mine.filter((r) => !(r.tags as string[]).includes("fil"));
     const fils = mine.filter((r) => (r.tags as string[]).includes("fil"));
     const want = (c.props as { moment?: { src: string } } | null)?.moment?.src;
