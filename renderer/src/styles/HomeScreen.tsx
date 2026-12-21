@@ -48,6 +48,11 @@ function StatusBar({ heure, k }: { heure: string; k: number }) {
   );
 }
 
+/** Taille d'un titre sur une ligne : il rétrécit pour tenir dans la largeur au lieu d'être coupé par « … ». */
+const ajuste = (t: string, dispo: number, taille: number) => {
+  const em = [...t].reduce((n, ch) => n + (/[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 1.02 : /[ilj.,:;'’!|()\s]/.test(ch) ? 0.3 : /[A-ZÀ-ÞΑ-Ωmw0-9MW]/.test(ch) ? 0.72 : 0.58), 0);
+  return Math.min(taille, (dispo * 0.97) / Math.max(1, em));
+};
 /** Le grand widget « Œuvre du jour », comme dans l'app : le tableau en haut, puis le titre, l'artiste et l'accroche. */
 function Widget({ o, label, w, h, k, zoom }: { o: Oeuvre; label: string; w: number; h: number; k: number; zoom: number }) {
   return (
@@ -57,7 +62,7 @@ function Widget({ o, label, w, h, k, zoom }: { o: Oeuvre; label: string; w: numb
       </div>
       <div style={{ padding: `${40 * k}px ${46 * k}px ${44 * k}px`, fontFamily: "Figtree, Inter, sans-serif", display: "flex", flexDirection: "column", gap: 8 * k }}>
         <span style={{ color: BLUE, fontWeight: 700, fontSize: 27 * k, letterSpacing: 2.4 * k }}>{label}</span>
-        <span style={{ color: INK, fontWeight: 700, fontSize: 56 * k, lineHeight: 1.08, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{o.titre}</span>
+        <span style={{ color: INK, fontWeight: 700, fontSize: ajuste(o.titre, w - 92 * k, 56 * k), lineHeight: 1.08, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{o.titre}</span>
         <span style={{ color: MUTED, fontSize: 34 * k, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{o.sous_titre}</span>
         <span style={{ color: MUTED, fontSize: 34 * k, lineHeight: 1.3, marginTop: 4 * k, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{o.texte}</span>
       </div>
@@ -87,7 +92,7 @@ function HomeScreenReel({ plaque, frames, oeuvres, label }: { plaque: Plaque; fr
       </div>
       <div style={{ position: "absolute", left: 0, top: hImg, width: w, height: hTxt, background: "#fff", padding: `${37 * s}px ${37 * s}px 0`, boxSizing: "border-box", fontFamily: "Figtree, Inter, sans-serif", display: "flex", flexDirection: "column" }}>
         <span style={{ color: BLUE, fontWeight: 700, fontSize: 23 * s, letterSpacing: 2.2 * s, lineHeight: 1.1 }}>{label}</span>
-        <span style={{ color: "#1d1d1f", fontWeight: 700, fontSize: 45 * s, lineHeight: 1.18, marginTop: 9 * s, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{o.titre}</span>
+        <span style={{ color: "#1d1d1f", fontWeight: 700, fontSize: ajuste(o.titre, w - 74 * s, 45 * s), lineHeight: 1.18, marginTop: 9 * s, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{o.titre}</span>
         <span style={{ color: MUTED, fontSize: 28.5 * s, lineHeight: 1.25, marginTop: 6 * s, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{o.sous_titre}</span>
         <span style={{ color: MUTED, fontSize: 28.5 * s, lineHeight: 1.27, marginTop: 12 * s, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{o.texte}</span>
       </div>
