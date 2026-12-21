@@ -72,7 +72,7 @@ async function drawFromQg(db: SupabaseClient, langue: string, n: number, per: nu
 }
 
 /** La phrase du plan « démo », sous l'accroche, dans la langue de la créa. */
-const CTA: Record<string, string> = { fr: "Une œuvre, son histoire, 2 minutes par jour", en: "One artwork, its story, 2 minutes a day", es: "Una obra, su historia, 2 minutos al día", de: "Ein Kunstwerk, seine Geschichte, 2 Minuten am Tag", it: "Un'opera, la sua storia, 2 minuti al giorno", pt: "Uma obra, a sua história, 2 minutos por dia", nl: "Eén kunstwerk, zijn verhaal, 2 minuten per dag" };
+const CTA: Record<string, string> = { fr: "Une œuvre, son histoire, 2 minutes par jour", en: "One artwork, its story, 2 minutes a day", es: "Una obra, su historia, 2 minutos al día", de: "Ein Kunstwerk, seine Geschichte, 2 Minuten am Tag", it: "Un'opera, la sua storia, 2 minuti al giorno", pt: "Uma obra, a sua história, 2 minutos por dia", nl: "Eén kunstwerk, zijn verhaal, 2 minuten per dag", hu: "Egy műalkotás, a története, napi 2 perc", el: "Ένα έργο, η ιστορία του, 2 λεπτά τη μέρα", fi: "Yksi taideteos, sen tarina, 2 minuuttia päivässä", ja: "1日2分、名画とその物語", sv: "Ett konstverk, dess historia, 2 minuter om dagen", nb: "Ett kunstverk, historien bak, 2 minutter om dagen", sk: "Jedno dielo, jeho príbeh, 2 minúty denne", lv: "Viens mākslas darbs, tā stāsts, 2 minūtes dienā" };
 
 // La fin de chaque pub, par app et par langue (repli sur l'anglais, puis sur une phrase générique).
 const OUTRO: Record<string, Record<string, [string, string]>> = {
@@ -84,9 +84,17 @@ const OUTRO: Record<string, Record<string, [string, string]>> = {
     it: ["Scarica Artura e scopri la storia di ogni quadro", "Gratis sull'App Store"],
     pt: ["Descarrega o Artura e descobre a história de cada quadro", "Grátis na App Store"],
     nl: ["Download Artura en ontdek het verhaal achter elk schilderij", "Gratis in de App Store"],
+    hu: ["Töltsd le az Artura appot, és ismerd meg minden festmény történetét", "Ingyenes az App Store-ban"],
+    el: ["Κατέβασε το Artura και μάθε την ιστορία κάθε πίνακα", "Δωρεάν στο App Store"],
+    fi: ["Lataa Artura ja opi jokaisen maalauksen tarina", "Ilmainen App Storessa"],
+    ja: ["Arturaをダウンロードして、名画の物語を知ろう", "App Storeで無料"],
+    sv: ["Ladda ner Artura och upptäck historien bakom varje målning", "Gratis i App Store"],
+    nb: ["Last ned Artura og oppdag historien bak hvert maleri", "Gratis i App Store"],
+    sk: ["Stiahni si appku Artura a objav príbeh každého obrazu", "Zadarmo v App Store"],
+    lv: ["Lejupielādē Artura un uzzini katras gleznas stāstu", "Bez maksas App Store"],
   },
 };
-const OUTRO_ANY: Record<string, [string, string]> = { fr: ["Télécharge {app}", "Gratuit sur l'App Store"], en: ["Download {app}", "Free on the App Store"], es: ["Descarga {app}", "Gratis en la App Store"], de: ["Lade {app}", "Kostenlos im App Store"], it: ["Scarica {app}", "Gratis sull'App Store"], pt: ["Descarrega {app}", "Grátis na App Store"], nl: ["Download {app}", "Gratis in de App Store"] };
+const OUTRO_ANY: Record<string, [string, string]> = { fr: ["Télécharge {app}", "Gratuit sur l'App Store"], en: ["Download {app}", "Free on the App Store"], es: ["Descarga {app}", "Gratis en la App Store"], de: ["Lade {app}", "Kostenlos im App Store"], it: ["Scarica {app}", "Gratis sull'App Store"], pt: ["Descarrega {app}", "Grátis na App Store"], nl: ["Download {app}", "Gratis in de App Store"], hu: ["Töltsd le: {app}", "Ingyenes az App Store-ban"], el: ["Κατέβασε το {app}", "Δωρεάν στο App Store"], fi: ["Lataa {app}", "Ilmainen App Storessa"], ja: ["{app}をダウンロード", "App Storeで無料"], sv: ["Ladda ner {app}", "Gratis i App Store"], nb: ["Last ned {app}", "Gratis i App Store"], sk: ["Stiahni si {app}", "Zadarmo v App Store"], lv: ["Lejupielādē {app}", "Bez maksas App Store"] };
 // Les phrases de la démo : ce que l'app apporte, dit en une ligne. Chaque créa en tire trois, différentes.
 const POINTS: Record<string, Record<string, string[]>> = {
   artura: {
@@ -97,6 +105,14 @@ const POINTS: Record<string, Record<string, string[]>> = {
     it: ["Un capolavoro ogni giorno", "I dettagli che nessuno nota", "Tutta la sua storia, in 2 minuti", "Il museo in tasca", "Scorri e impari", "Guardare davvero un quadro", "Quello che nessuno ti ha mai detto"],
     pt: ["Uma obra-prima por dia", "Os detalhes que ninguém repara", "Toda a sua história, em 2 minutos", "O museu no teu bolso", "Desliza e aprende", "Olhar mesmo para um quadro", "O que nunca te contaram"],
     nl: ["Elke dag een meesterwerk", "De details die niemand ziet", "Het hele verhaal, in 2 minuten", "Het museum in je broekzak", "Swipen en leren", "Eindelijk echt naar een schilderij kijken", "Wat niemand je ooit vertelde"],
+    hu: ["Minden nap egy remekmű", "A részletek, amiket senki sem vesz észre", "A teljes története, 2 percben", "Múzeum a zsebedben", "Görgetsz és tanulsz", "Végre igazán megnézni egy festményt", "Amit soha senki nem mesélt el"],
+    el: ["Κάθε μέρα ένα αριστούργημα", "Οι λεπτομέρειες που κανείς δεν προσέχει", "Όλη η ιστορία του, σε 2 λεπτά", "Το μουσείο στην τσέπη σου", "Σκρολάρεις και μαθαίνεις", "Επιτέλους να δεις αληθινά έναν πίνακα", "Όσα δεν σου είπε ποτέ κανείς"],
+    fi: ["Joka päivä mestariteos", "Yksityiskohdat, joita kukaan ei huomaa", "Koko tarina 2 minuutissa", "Museo taskussasi", "Pyyhkäiset ja opit", "Vihdoin oikeasti katsot maalausta", "Mitä kukaan ei ole kertonut"],
+    ja: ["毎日ひとつの名画", "誰も気づかない細部", "物語のすべてを2分で", "ポケットに美術館", "スワイプして学ぶ", "絵を本当に見る体験", "誰も教えてくれなかった話"],
+    sv: ["Ett mästerverk varje dag", "Detaljerna som ingen ser", "Hela historien, på 2 minuter", "Museet i fickan", "Swipea och lär dig", "Äntligen se en målning på riktigt", "Det ingen någonsin berättat"],
+    nb: ["Et mesterverk hver dag", "Detaljene ingen legger merke til", "Hele historien, på 2 minutter", "Museet i lomma", "Sveip og lær", "Endelig se et maleri ordentlig", "Det ingen har fortalt deg"],
+    sk: ["Každý deň jedno majstrovské dielo", "Detaily, ktoré nikto nevidí", "Celý príbeh za 2 minúty", "Múzeum vo vrecku", "Scrolluješ a učíš sa", "Konečne naozaj vidieť obraz", "Čo ti nikto nepovedal"],
+    lv: ["Katru dienu viens šedevrs", "Detaļas, ko neviens nepamana", "Viss stāsts 2 minūtēs", "Muzejs tavā kabatā", "Pavelc un mācies", "Beidzot patiesi ieraudzīt gleznu", "Ko neviens tev nav stāstījis"],
   },
 };
 /** Un nombre stable tiré de l'id d'une créa : le même rendu à chaque fois, mais des créas toutes différentes. */
@@ -112,7 +128,8 @@ export const lecture = (t: string) => { const w = t.trim() ? t.trim().split(/\s+
 async function plaqueAccueil(db: SupabaseClient, app: string, lg: string): Promise<Plaque | null> {
   const { data } = await db.from("ads_assets").select("fichier, meta").eq("app_slug", app).contains("tags", ["plaque-accueil"]);
   const rows = (data ?? []) as { fichier: string; meta: Omit<Plaque, "url"> & { langue?: string } }[];
-  const row = rows.find((r) => r.meta?.langue === lg) ?? rows[0];
+  // Seulement la capture dans la langue de la créa : sinon l'écran dessiné (noms d'apps traduits), jamais du français ailleurs.
+  const row = rows.find((r) => r.meta?.langue === lg);
   if (!row?.meta?.widget) return null;
   const { data: u } = await db.storage.from("creas").createSignedUrl(row.fichier, 6 * 3600);
   if (!u?.signedUrl) return null;
@@ -120,7 +137,7 @@ async function plaqueAccueil(db: SupabaseClient, app: string, lg: string): Promi
   return { url: u.signedUrl, w, h, widget, coupe, rayon };
 }
 
-const WIDGET: Record<string, string> = { fr: "ŒUVRE DU JOUR", en: "ARTWORK OF THE DAY", es: "OBRA DEL DÍA", de: "KUNSTWERK DES TAGES", it: "OPERA DEL GIORNO", pt: "OBRA DO DIA", nl: "KUNSTWERK VAN DE DAG" };
+const WIDGET: Record<string, string> = { fr: "ŒUVRE DU JOUR", en: "ARTWORK OF THE DAY", es: "OBRA DEL DÍA", de: "KUNSTWERK DES TAGES", it: "OPERA DEL GIORNO", pt: "OBRA DO DIA", nl: "KUNSTWERK VAN DE DAG", hu: "A NAP MŰALKOTÁSA", el: "ΕΡΓΟ ΤΗΣ ΗΜΕΡΑΣ", fi: "PÄIVÄN TAIDETEOS", ja: "今日の名画", sv: "DAGENS KONSTVERK", nb: "DAGENS KUNSTVERK", sk: "DIELO DŇA", lv: "DIENAS MĀKSLAS DARBS" };
 const weekdays = (langue: string, count: number) => Array.from({ length: count }, (_, i) => {
   const s = new Intl.DateTimeFormat(langue.replace("_", "-"), { weekday: "long", timeZone: "Europe/Paris" }).format(new Date(Date.now() + i * 86_400_000));
   return s.charAt(0).toUpperCase() + s.slice(1);

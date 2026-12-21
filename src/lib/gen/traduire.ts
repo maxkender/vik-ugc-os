@@ -6,7 +6,7 @@ import { PRIORITE } from "@/lib/gen/edit";
 
 type Props = Record<string, unknown> & {
   histoire?: string; points?: string[]; outro?: { texte?: string; sous?: string } | false; voix?: { id: string; texte: string };
-  montage?: { texte?: string; source?: string }[]; oeuvres?: { titre: string; texte: string }[]; moment?: unknown;
+  legendes?: string[]; montage?: { texte?: string; source?: string }[]; oeuvres?: { titre: string; texte: string }[]; moment?: unknown;
 };
 
 /**
@@ -33,6 +33,7 @@ export async function traduire(db: SupabaseClient, q: { id: string; langues: str
   if (props.outro) { put("outro.texte", props.outro.texte); put("outro.sous", props.outro.sous); }
   put("voix", props.voix?.texte);
   (props.montage ?? []).forEach((m, i) => put(`plan.${i}`, m.texte));
+  (props.legendes ?? []).forEach((x, i) => put(`legende.${i}`, x));
   (props.oeuvres ?? []).forEach((o, i) => { put(`oeuvre.${i}.titre`, o.titre); put(`oeuvre.${i}.texte`, o.texte); });
   const mot = c.mot && !(props.oeuvres ?? []).length ? { mot: c.mot as string, definition: (c.mot_def as string) ?? "" } : null;
 
@@ -62,6 +63,7 @@ ${JSON.stringify(textes)}` }] }],
     if (p.voix && t.voix) p.voix = { ...p.voix, texte: t.voix };
     // Démo d'écran : reprise au tirage, dans la langue cible ; démo filmée IRL gardée telle quelle.
     if (p.montage) p.montage = p.montage.map((m, i) => { const n = { ...m, ...(t[`plan.${i}`] != null ? { texte: t[`plan.${i}`] } : {}) }; if (n.source?.startsWith("rec:")) delete n.source; return n; });
+    if (p.legendes) p.legendes = p.legendes.map((x, i) => t[`legende.${i}`] ?? x);
     if (p.oeuvres) p.oeuvres = p.oeuvres.map((o, i) => ({ ...o, titre: t[`oeuvre.${i}.titre`] ?? o.titre, texte: t[`oeuvre.${i}.texte`] ?? o.texte }));
     let nom = String(c.nom).includes(`_${c.langue}_`) ? String(c.nom).replace(`_${c.langue}_`, `_${l}_`) : `${c.nom}_${l}`;
     for (let k = 2; pris.has(nom); k++) nom = `${nom.replace(/_t\d+$/, "")}_t${k}`;

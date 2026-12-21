@@ -1,5 +1,5 @@
 /** La langue d'une pub, devinée d'après les mots courants du texte (quand Meta ne la donne pas). */
-export const LANGUES: Record<string, string> = { fr: "Français", en: "Anglais", es: "Espagnol", de: "Allemand", it: "Italien", pt: "Portugais", nl: "Néerlandais", pl: "Polonais", sv: "Suédois" };
+export const LANGUES: Record<string, string> = { fr: "Français", en: "Anglais", es: "Espagnol", de: "Allemand", it: "Italien", pt: "Portugais", nl: "Néerlandais", pl: "Polonais", sv: "Suédois", nb: "Norvégien", fi: "Finnois", hu: "Hongrois", el: "Grec", ja: "Japonais", sk: "Slovaque", lv: "Letton" };
 const MOTS: Record<string, string[]> = {
   fr: ["le", "la", "les", "des", "est", "pour", "vous", "et", "une", "avec", "pas", "ton", "tes"],
   en: ["the", "and", "you", "your", "with", "for", "is", "to", "this", "of", "get"],
