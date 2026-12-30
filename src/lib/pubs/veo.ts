@@ -62,12 +62,12 @@ export type VideoOp = { name: string; categorie: string; prompt: string; app_slu
 /** fal.ai : mêmes modèles Veo, payés à la vidéo, quand Google ne les ouvre pas à la clé. Clé FAL_KEY (Vercel). */
 const FAL = () => (process.env.FAL_KEY ?? "").trim();
 const FAL_MODELE = () => process.env.FAL_VIDEO_MODEL || "fal-ai/veo3/fast";
-type Tournage = { ratio?: "9:16" | "16:9"; secondes?: 4 | 6 | 8 };
+type Tournage = { ratio?: "9:16" | "16:9"; secondes?: 4 | 6 | 8; /** Ce que la vidéo ne doit pas montrer (fal). */ sans?: string };
 async function falStart(prompt: string, t: Tournage = {}) {
   const res = await fetch(`https://queue.fal.run/${FAL_MODELE()}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Key ${FAL()}` },
-    body: JSON.stringify({ prompt, aspect_ratio: t.ratio ?? "9:16", duration: `${t.secondes ?? 8}s`, generate_audio: false }),
+    body: JSON.stringify({ prompt, aspect_ratio: t.ratio ?? "9:16", duration: `${t.secondes ?? 8}s`, generate_audio: false, ...(t.sans ? { negative_prompt: t.sans } : {}) }),
   });
   const out = (await res.json().catch(() => ({}))) as { response_url?: string; detail?: unknown };
   if (!res.ok || !out.response_url?.startsWith("https://queue.fal.run/")) throw new Error(`fal.ai (${FAL_MODELE()}) : ${res.status} ${JSON.stringify(out.detail ?? out).slice(0, 200)}`);

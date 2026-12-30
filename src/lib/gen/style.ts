@@ -23,13 +23,17 @@ export type PlanStyle = {
   /** Image neuve : son prompt (anglais), et une recherche Pinterest de secours. */ image: string; recherche: string;
   /** Démo : le numéro du passage de notre app le plus proche. */ passage: number;
 };
-export type Scene = { /** La scène en une phrase, en français. */ idee: string; prompt: string; ratio: "9:16" | "16:9"; secondes: 4 | 6 | 8 };
+export type Scene = { /** La scène en une phrase, en français. */ idee: string; prompt: string; /** Ce qui arrête le pouce dans l'original, et comment son image est fabriquée. */ declic: string; fabrication: string; ratio: "9:16" | "16:9"; secondes: 4 | 6 | 8 };
 export type AnalyseStyle = { /** La pub d'origine dans le stockage, pour comparer. */ video?: string; duree: number; app: string; langue: string; ambiance: string; scene: Scene; /** La musique de notre bibliothèque qui va avec. */ musique: string | null; plans: PlanStyle[] };
 
 const cleGemini = () => { const k = process.env.GEMINI_API_KEY_2 || process.env.GEMINI_API_KEY; if (!k) throw new Error("GEMINI_API_KEY absente."); return k; };
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 400);
 export const etiquette = (veille: string) => `style-${veille}`;
 const INTERDITS = "Never any text, letters, numbers, logo, watermark, brand, real celebrity, smoking, weapon, blood or nudity.";
+/** Vus au premier essai : « camcorder » fait écrire de faux affichages de caméscope et des bords sales, « greenscreen » un halo autour du personnage. */
+const DEFAUTS = "on-screen text, letters, numbers, camera overlay, timestamp, REC sign, subtitles, black borders, side bars, tape static on the edges, split screen, mirrored duplicate, kaleidoscope, white outline around the person, extra people, nudity";
+/** Les modèles vidéo font du cinéma par défaut : sans ces règles, une vidéo moche et drôle devient belle et plate. */
+const REGLES_PROMPT = `Commence par la fabrication (type de caméra, défauts de l'image, incrustation, saturation), car le modèle fait du cinéma léché par défaut : n'écris jamais « cinematic », « epic » ni « majestic » si l'original ne l'est pas. Puis le sujet en gros et ce qu'il fait de ses mains, le décor, ce qui devient fou autour de lui dès la première image, la palette exacte. Compréhensible en une demi-seconde. Si l'original a plusieurs plans au début, écris-en autant (3 au plus) sous la forme « Shot 1: … Hard cut on a white flash. Shot 2: … », de durées égales, le même personnage vu d'un autre endroit (jamais « mirrored » ni « split » : le modèle dédouble l'image) ; sinon un seul plan continu. Si l'original montre quelque chose d'interdit (cigarette, alcool, arme), remplace-le par un geste tout aussi détaché et absurde. Le même personnage garde exactement la même tenue d'un plan à l'autre. Les statues sont toujours drapées (la nudité, même en marbre, est refusée dans les pubs). ${INTERDITS}`;
 
 async function demanderJson<T>(parts: unknown[], responseSchema: object, temperature = 0.7): Promise<T> {
   const res = await callGemini(cleGemini(), "generateContent", { contents: [{ role: "user", parts }], generationConfig: { responseMimeType: "application/json", responseSchema, temperature } });
@@ -86,16 +90,18 @@ const LIGNES = { type: "ARRAY", items: TEXTE };
 const SCHEMA = {
   type: "OBJECT",
   properties: {
-    ambiance: TEXTE, scene_idee: TEXTE, scene_prompt: TEXTE, musique: { type: "INTEGER" },
+    declic: TEXTE, fabrication: TEXTE, ambiance: TEXTE, scene_idee: TEXTE, scene_prompt: TEXTE, musique: { type: "INTEGER" },
     plans: { type: "ARRAY", items: { type: "OBJECT", properties: {
       numero: { type: "INTEGER" }, role: { type: "STRING", enum: ["scene", "image", "demo", "texte", "fin"] }, lignes_original: LIGNES, lignes: LIGNES, description: TEXTE,
       zone: NOMBRES, style: { type: "STRING", enum: ["boite_blanche", "boite_noire", "blanc", "blanc_contour", "noir"] }, fond: TEXTE, media: NOMBRES, image: TEXTE, recherche: TEXTE, passage: { type: "INTEGER" },
     }, required: ["numero", "role", "lignes_original", "lignes", "description", "zone", "style", "fond", "media", "image", "recherche", "passage"] } },
   },
-  required: ["ambiance", "scene_idee", "scene_prompt", "musique", "plans"],
+  required: ["declic", "fabrication", "ambiance", "scene_idee", "scene_prompt", "musique", "plans"],
+  // Il doit d'abord comprendre la scène d'origine, puis en proposer une.
+  propertyOrdering: ["declic", "fabrication", "ambiance", "scene_idee", "scene_prompt", "musique", "plans"],
 };
 
-type Brut = { musique?: number; ambiance?: string; scene_idee?: string; scene_prompt?: string; plans?: (Omit<PlanStyle, "zone" | "media" | "debut" | "duree" | "texte" | "texte_original" | "ligne"> & { numero: number; lignes_original: string[]; lignes: string[]; zone: unknown; media: unknown })[] };
+type Brut = { musique?: number; declic?: string; fabrication?: string; ambiance?: string; scene_idee?: string; scene_prompt?: string; plans?: (Omit<PlanStyle, "zone" | "media" | "debut" | "duree" | "texte" | "texte_original" | "ligne"> & { numero: number; lignes_original: string[]; lignes: string[]; zone: unknown; media: unknown })[] };
 
 /** Gemini regarde une image de chaque plan mesuré : ce qu'il est, son texte réécrit pour notre app, et de quoi refaire son image. */
 export async function analyser(q: { coupes: Coupes; app: string; langue: string; passages: Passage[]; musiques: { id: string; nom: string }[]; page?: string | null; consigne?: string }): Promise<AnalyseStyle> {
@@ -121,12 +127,14 @@ Réponds pour chaque plan (numero = son numéro, tous les plans, dans l'ordre) :
 - passage (plans « demo » et « fin ») : le numéro du passage de notre app le plus proche de ce qu'on voit ; -1 sinon. Prends des passages différents d'un plan à l'autre.
 ${q.passages.map((p, i) => `  ${i}. ${p.quoi}`).join("\n")}
 
-Et pour la scène du début :
+Et pour la scène du début, le plus important : c'est elle qui arrête le pouce. Regarde bien toutes ses images avant de répondre.
+- declic : en deux phrases, en français, ce qui la rend impossible à zapper : qui fait quoi, le DÉCALAGE (un geste banal dans un décor délirant, un personnage qui n'a rien à faire là, quelqu'un de calme au milieu du chaos…), l'humour ou le malaise. Sois concret : « une ambiance surréaliste » ne dit rien ;
+- fabrication : en deux phrases, en français, comment l'image est FAITE : caméra (téléphone, caméscope, cinéma), propre ou crade, incrustation ratée ou réaliste, saturation, noirs, grain, compression, cadrage, place du sujet, nombre de plans et ce qui se passe à la coupe (flash…) ;
 - ambiance : en une phrase, en français, ce qui fait son style (couleurs, lumière, registre, mouvement) ;
-- scene_idee : en une phrase, en français, la scène NEUVE que tu proposes : même ambiance et même effet « mais qu'est-ce que je regarde ? », mais un autre personnage, un autre lieu et une autre composition, en lien avec le monde de notre app et avec le texte affiché dessus. Un spectateur qui connaît la pub d'origine ne doit pas y voir une copie ;
+- scene_idee : en une phrase, en français, la scène NEUVE que tu proposes. Elle garde le MÊME déclic (même genre de décalage, même calme ou même folie, même niveau d'absurde, au moins aussi fort) et la MÊME fabrication, mais TOUT ce qu'on voit change : personnage, costume, chaussures, accessoires, lieu et ce qu'il y a au loin ; ne reprends aucun de ces éléments de l'original. Ce qui devient fou (le ciel, le sol, les objets) vient du monde de notre app. Pousse le délire : si on peut la décrire comme « belle » ou « épique », elle est ratée. Pas de personnage qui ressemble à une figure religieuse. Un spectateur qui connaît la pub d'origine ne doit pas y voir une copie ;
 - musique : le numéro de la musique qui va le mieux avec cette ambiance et ce rythme :
 ${q.musiques.map((m, i) => `  ${i}. ${m.nom}`).join("\n")}
-- scene_prompt : cette scène en anglais, 70 à 120 mots, pour un modèle texte vers vidéo : sujet, action, décor, palette, lumière, texture, mouvement de caméra. Un seul plan continu, qui bouge dès la première seconde, compréhensible en une demi-seconde. ${INTERDITS}${q.consigne ? `\nDemande de notre équipe, à suivre en priorité pour la scène : « ${q.consigne} »` : ""}`;
+- scene_prompt : cette scène en anglais, 100 à 170 mots, pour un modèle texte vers vidéo. ${REGLES_PROMPT}${q.consigne ? `\nDemande de notre équipe, à suivre en priorité pour la scène : « ${q.consigne} »` : ""}`;
   const out = await demanderJson<Brut>([...vues, { text: consigne }], SCHEMA);
   return { ...assembler(out, q), musique: q.musiques[Number(out.musique)]?.id ?? null };
 }
@@ -134,6 +142,9 @@ ${q.musiques.map((m, i) => `  ${i}. ${m.nom}`).join("\n")}
 const lignes = (l: unknown) => (Array.isArray(l) ? l : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8).map((x) => x.slice(0, 120));
 /** Hauteur d'une ligne, déduite du rectangle du texte : une boîte ajoute une marge, un texte nu est serré au ras des lettres. */
 const hauteurLigne = (z: Cadre, n: number, style: CopiePlan["style"]) => Math.round(Math.min(0.12, (z.y1 - z.y0) / (style.startsWith("boite") ? n + 0.8 : n - 0.22)) * 1000) / 1000;
+
+/** … sans dépasser ce qui fait tenir la ligne la plus longue dans sa largeur (écran 9:16, une lettre fait environ la moitié de sa taille) : sinon elle se coupe en deux. */
+const largeurLigne = (z: Cadre, l: string[]) => ((z.x1 - z.x0) * 9 * 1.28) / (16 * 0.52 * Math.max(8, ...l.map((x) => x.length)));
 
 /** Les réponses de Gemini recollées aux plans mesurés, nettoyées, et les plans trop courts d'une même suite réunis. */
 export function assembler(out: Brut, q: { coupes: Coupes; app: string; langue: string }): Omit<AnalyseStyle, "musique"> {
@@ -144,7 +155,7 @@ export function assembler(out: Brut, q: { coupes: Coupes; app: string; langue: s
     const zone = cadre(p.zone), avant = lignes(p.lignes_original);
     return {
       debut: c.debut, duree: c.duree, role: p.role, texte_original: avant.join("\n"), texte: lignes(p.lignes).join("\n"), description: String(p.description ?? "").slice(0, 160),
-      zone, style: p.style, ligne: zone && avant.length ? hauteurLigne(zone, avant.length, p.style) : undefined, fond: /^#[0-9a-f]{6}$/i.test(String(p.fond)) ? String(p.fond) : "#000000", media: bande(p.media),
+      zone, style: p.style, ligne: zone && avant.length ? Math.round(Math.min(hauteurLigne(zone, avant.length, p.style), largeurLigne(zone, lignes(p.lignes))) * 1000) / 1000 : undefined, fond: /^#[0-9a-f]{6}$/i.test(String(p.fond)) ? String(p.fond) : "#000000", media: bande(p.media),
       image: String(p.image ?? "").slice(0, 900), recherche: String(p.recherche ?? "").slice(0, 80), passage: Number.isInteger(p.passage) ? p.passage : -1,
     };
   });
@@ -160,19 +171,19 @@ export function assembler(out: Brut, q: { coupes: Coupes; app: string; langue: s
   const paysage = m ? (m.x1 - m.x0) * 9 > (m.y1 - m.y0) * 16 : false;
   return {
     duree: q.coupes.duree, app: q.app, langue: q.langue, ambiance: String(out.ambiance ?? "").slice(0, 300),
-    scene: { idee: String(out.scene_idee ?? "").slice(0, 300), prompt: out.scene_prompt.trim().slice(0, 1600), ratio: paysage ? "16:9" : "9:16", secondes: besoin <= 4 ? 4 : besoin <= 6 ? 6 : 8 },
+    scene: { idee: String(out.scene_idee ?? "").slice(0, 300), declic: String(out.declic ?? "").slice(0, 500), fabrication: String(out.fabrication ?? "").slice(0, 500), prompt: out.scene_prompt.trim().slice(0, 2000), ratio: paysage ? "16:9" : "9:16", secondes: besoin <= 4 ? 4 : besoin <= 6 ? 6 : 8 },
     plans: unis,
   };
 }
 
-/** L'ouverture en un seul plan par texte, et les démos d'au moins 1,2 s : un défilement dans l'app donne des coupes qui n'en sont pas. */
+/** L'ouverture en plans d'au moins 1 s, et les démos d'au moins 1,2 s : un défilement dans l'app donne des coupes qui n'en sont pas. */
 function reunir(plans: PlanStyle[]): PlanStyle[] {
   const out: PlanStyle[] = [];
   const coller = (a: PlanStyle, b: PlanStyle) => { a.duree = Math.round((a.duree + b.duree) * 100) / 100; if (!a.texte) Object.assign(a, { texte: b.texte, texte_original: b.texte_original, zone: b.zone, style: b.style, ligne: b.ligne }); };
   for (const p of plans) {
     const d = out.at(-1);
     const meme = d && d.role === p.role && (d.texte === p.texte || !p.texte || !d.texte);
-    if (d && meme && (p.role === "scene" || (p.role === "demo" && d.duree < 1.2))) coller(d, p);
+    if (d && meme && ((p.role === "scene" && (d.duree < 1 || p.duree < 1)) || (p.role === "demo" && d.duree < 1.2))) coller(d, p);
     else out.push({ ...p });
   }
   // Un reste de démo trop court en fin de pub rejoint le plan d'avant.
@@ -184,14 +195,16 @@ function reunir(plans: PlanStyle[]): PlanStyle[] {
 /** La même ambiance, une autre scène, selon ce que l'équipe demande. */
 async function autreScene(a: AnalyseStyle, consigne: string): Promise<Scene> {
   const out = await demanderJson<{ idee?: string; prompt?: string }>([{ text: `On tourne avec une IA vidéo la scène d'ouverture d'une pub pour notre app. ${PITCH[a.app] ?? a.app}
-Ambiance à garder : ${a.ambiance}
+Ce qui arrête le pouce dans l'original, à garder : ${a.scene.declic}
+Comment son image est faite, à garder : ${a.scene.fabrication}
+Ambiance : ${a.ambiance}
 Texte affiché dessus : « ${a.plans[0]?.texte ?? ""} »
 Scène déjà proposée : ${a.scene.idee}
 Son prompt : ${a.scene.prompt}
 Demande : « ${consigne} »
-Réécris la scène en suivant la demande à la lettre et en gardant l'ambiance. idee : la scène en une phrase, en français. prompt : en anglais, 70 à 120 mots, sujet, action, décor, palette, lumière, texture, mouvement de caméra, un seul plan continu qui bouge dès la première seconde. ${INTERDITS}` }], { type: "OBJECT", properties: { idee: TEXTE, prompt: TEXTE }, required: ["idee", "prompt"] });
+Réécris la scène en suivant la demande à la lettre, avec le même déclic et la même fabrication. idee : la scène en une phrase, en français. prompt : en anglais, 100 à 170 mots. ${REGLES_PROMPT}` }], { type: "OBJECT", properties: { idee: TEXTE, prompt: TEXTE }, required: ["idee", "prompt"] });
   if (!out.prompt?.trim()) throw new Error("Pas de nouvelle scène proposée, relance.");
-  return { ...a.scene, idee: String(out.idee ?? "").slice(0, 300), prompt: out.prompt.trim().slice(0, 1600) };
+  return { ...a.scene, idee: String(out.idee ?? "").slice(0, 300), prompt: out.prompt.trim().slice(0, 2000) };
 }
 
 // ---------------------------------------------------------------- étape 1 : la scène
@@ -244,7 +257,7 @@ export async function tournerScene(db: SupabaseClient, q: { job: string; veille:
     // Une nouvelle scène demandée : la recette de la pub reste, seule la scène change.
     if (!vue.neuve && q.consigne) { a = { ...a, scene: await autreScene(a, q.consigne) }; await garderAnalyse(db, q, a); }
     await etape("tournage");
-    await startVideos(db, { categorie: etiquette(q.veille), prompt: a.scene.prompt, n: 1, app_slug: q.app, who: q.who, brut: true, ratio: a.scene.ratio, secondes: a.scene.secondes });
+    await startVideos(db, { categorie: etiquette(q.veille), prompt: a.scene.prompt, n: 1, app_slug: q.app, who: q.who, brut: true, ratio: a.scene.ratio, secondes: a.scene.secondes, sans: DEFAUTS });
     await suivre({ statut: "fini" });
   } catch (e) {
     await suivre({ statut: "erreur", erreur: msg(e) });
@@ -298,7 +311,10 @@ async function imagePlan(db: SupabaseClient, p: PlanStyle, q: { app: string; who
 
 /** Le montage : chaque plan d'origine devient notre scène, notre image ou notre démo, avec notre texte à la même place. */
 export function monterStyle(a: AnalyseStyle, q: { scene: string; images: (string | null)[]; passages: Passage[] }): PlanMontage[] {
-  let dansScene = 0;
+  // Les plans du début sont pris d'un bout à l'autre de la scène tournée : sa coupe, vers le milieu, tombe entre deux plans.
+  const ouverture = a.plans.filter((p) => p.role === "scene");
+  const reste = Math.max(0, a.scene.secondes - 0.1 - ouverture.reduce((s, p) => s + p.duree, 0));
+  let dansScene = 0, rang = 0;
   const pris = new Set<number>();
   const passage = (voulu: number) => {
     const libre = voulu >= 0 && voulu < q.passages.length && !pris.has(voulu) ? voulu : q.passages.findIndex((_, i) => !pris.has(i));
@@ -316,8 +332,9 @@ export function monterStyle(a: AnalyseStyle, q: { scene: string; images: (string
     // Le moteur ne descend pas sous 0,3 s par plan.
     const commun = { base: -1, duree: Math.max(0.3, p.duree), texte: p.texte, transition: "coupe" as const, copie };
     if (p.role === "scene") {
-      const debut = Math.round(dansScene * 100) / 100;
+      const debut = Math.round((dansScene + (ouverture.length > 1 ? (reste * rang) / (ouverture.length - 1) : 0)) * 100) / 100;
       dansScene += p.duree;
+      rang++;
       return { ...commun, debut, fond: { type: "video", url: `asset:${q.scene}` } };
     }
     if ((p.role === "demo" || p.role === "fin") && q.passages.length) {

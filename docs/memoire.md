@@ -87,6 +87,13 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   en ligne, ce sera la clé Gemini du site.
 - Corrigé grâce à l'essai : Gemini rend les textes ligne par ligne (avant, les retours à la ligne sautaient) et la taille du texte est
   calculée depuis son cadre (avant, trop petite).
+- **Deuxième essai** (Adrien : « t'as pas compris le juice », le premier début était trop « film ») : l'analyse dit d'abord ce qui arrête le pouce (`declic`)
+  et comment l'image est faite (`fabrication`), puis propose une scène au même déclic, avec tout le reste changé. La mesure des coupes regarde aussi le tiers du
+  milieu (le changement de plan à 2,1 s dans la bande était raté) ; le début garde ses plans, pris d'un bout à l'autre de la scène Veo.
+  Taille du texte limitée à la largeur. Coût : 0,95 $ (une scène à 0,60 $, 2 analyses, 2 images test).
+- Veo invente de faux textes de caméscope, des bords sales et un écran en miroir : effacés à la main pour l'essai ; liste d'interdits (`negative_prompt`)
+  ajoutée au bouton, **pas encore testée en vrai**. L'image test (0,04 $) était plus nette que la vidéo tirée du texte seul :
+  piste proposée, choisir d'abord une image, puis l'animer (`fal-ai/veo3/fast/image-to-video`).
 - Reste : passage sur `main` (accord de Max). Les musiques « À vérifier (son TikTok) » peuvent être choisies : droits à régler avant de publier.
 - Constaté : `pnpm membres` échoue en local (await au premier niveau) ; sans effet, la connexion crée déjà les comptes.
 

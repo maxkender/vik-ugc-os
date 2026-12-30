@@ -14,14 +14,21 @@ const FFMPEG = () => process.env.FFMPEG_PATH || "ffmpeg";
 const SEUIL = 0.12;
 /** Une transition filée donne plusieurs coupes d'affilée, et un plan plus court ne se voit pas : on ne garde que la première. */
 const MIN = 0.18;
+/** Une vidéo posée dans une bande au milieu : sa coupe ne change qu'un tiers de l'écran. Seuil plus haut, et loin des autres coupes (un éclair n'en est pas une). */
+const SEUIL_MILIEU = 0.2, ECART_MILIEU = 0.5;
 const MAX_PLANS = 40, MAX_IMAGES = 60;
 
 const arrondi = (n: number) => Math.round(n * 100) / 100;
 
 /** La durée et les débuts de plans (0 compris). */
 export function trouverCoupes(fichier: string): { duree: number; debuts: number[] } {
-  const sortie = execFileSync(FFMPEG(), ["-hide_banner", "-loglevel", "error", "-i", fichier, "-an", "-vf", `scale=360:-2,select='gt(scene,${SEUIL})',metadata=print:file=-`, "-f", "null", "-"], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
-  const bruts = [...sortie.matchAll(/pts_time:([\d.]+)/g)].map((m) => Number(m[1])).filter(Number.isFinite);
+  const passe = (zone: string, seuil: number) => {
+    const sortie = execFileSync(FFMPEG(), ["-hide_banner", "-loglevel", "error", "-i", fichier, "-an", "-vf", `scale=360:-2,${zone}select='gt(scene,${seuil})',metadata=print:file=-`, "-f", "null", "-"], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
+    return [...sortie.matchAll(/pts_time:([\d.]+)/g)].map((m) => Number(m[1])).filter(Number.isFinite);
+  };
+  const bruts = passe("", SEUIL);
+  for (const t of passe("crop=iw:ih/3:0:ih/3,", SEUIL_MILIEU)) if (t >= ECART_MILIEU && bruts.every((x) => Math.abs(x - t) >= ECART_MILIEU)) bruts.push(t);
+  bruts.sort((a, b) => a - b);
   // La durée de l'image (et non du fichier : le son dépasse souvent un peu).
   const tout = execFileSync(FFMPEG(), ["-hide_banner", "-loglevel", "error", "-i", fichier, "-an", "-map", "0:v:0", "-c", "copy", "-progress", "-", "-f", "null", "-"], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
   const temps = [...tout.matchAll(/out_time_us=(\d+)/g)].map((m) => Number(m[1]) / 1e6);
@@ -34,7 +41,7 @@ export function trouverCoupes(fichier: string): { duree: number; debuts: number[
   return { duree, debuts: debuts.slice(0, MAX_PLANS) };
 }
 
-/** Les coupes, et une image par plan (trois pour un plan long : début, milieu, fin), en petit JPEG. */
+/** Les coupes, et une image par plan (trois pour un plan long : début, milieu, fin), en petit JPEG ; plus grandes au début, là où se joue la pub. */
 export function mesurer(fichier: string): Coupes {
   const { duree, debuts } = trouverCoupes(fichier);
   if (!duree) throw new Error("Vidéo illisible.");
@@ -48,7 +55,7 @@ export function mesurer(fichier: string): Coupes {
       reste -= instants.length;
       const images = instants.map((t, k) => {
         const f = path.join(dir, `${i}-${k}.jpg`);
-        execFileSync(FFMPEG(), ["-loglevel", "error", "-y", "-ss", t.toFixed(3), "-i", fichier, "-frames:v", "1", "-vf", "scale=360:-2", "-q:v", "6", f]);
+        execFileSync(FFMPEG(), ["-loglevel", "error", "-y", "-ss", t.toFixed(3), "-i", fichier, "-frames:v", "1", "-vf", `scale=${debut < 4 ? 600 : 360}:-2`, "-q:v", "6", f]);
         return { t: arrondi(t), jpg: readFileSync(f).toString("base64") };
       });
       return { debut, duree: arrondi(d), images };
