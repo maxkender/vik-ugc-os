@@ -72,7 +72,7 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Déroulé : 1) le serveur de montage mesure les coupes (`renderer/coupes.ts`, travail `coupes`, gardé dans `veille/<id>.coupes.json`) ;
   2) Gemini dit ce qui arrête le pouce et propose 3 scènes (`src/lib/gen/style.ts`, gardé dans `veille/<id>.<app>.<langue>.style.json`) ;
   3) **choix d'image** (`src/lib/gen/style-scene.ts`) : 3 images, puis variantes, retouche ou 2e plan ; Veo anime la ou les 2 images choisies ;
-  4) une image IA par image d'origine (Pinterest en secours, droits à vérifier),
+  4) une image par image d'origine : une vraie œuvre de la bibliothèque si l'app en a (Artura), sinon une image IA (Pinterest en secours, droits à vérifier),
   notre démo, nos textes, une musique de la bibliothèque ; la créa part au rendu.
 - Prix : 0,10 $ la seconde de Veo (fal, sans le son), donc 0,40 à 0,80 $ par scène, affiché sur le bouton. Une scène tournée est gardée
   (étiquettes `style-<id de la pub>` pour les vidéos, `style-img-<id>` pour les images) : rouvrir la fenêtre ou changer de langue ne repaie pas.
@@ -98,6 +98,10 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - **Troisième essai, validé par Adrien image par image** : une statue romaine en doudoune argentée qui fume au-dessus d'une avenue de peinture, 2 plans et un flash.
   Images 0,45 $, animation 0,80 $. Puis le même parcours testé dans l'app locale : vraie analyse et vraies images (0,33 $), Veo simulé avec les 2 plans déjà payés, montage rendu.
 - La cigarette est permise dans la scène si l'original fume (demande d'Adrien ; la pub GenK tourne sur Meta depuis 107 jours avec). TikTok peut refuser : prévoir une version sans.
+- **Les images du milieu doivent parler de l'app** (retour d'Adrien) : pour Artura, les vraies œuvres (étiquette `oeuvre`), choisies ensemble d'après le mot fort du texte
+  (« cultivent leur œil » : les regards les plus connus), cadrées sur le visage juste sous le texte (`copie.zoom`). Le visage est trouvé une fois par Gemini (0,02 $) et gardé dans `meta.detail` de l'œuvre.
+- **La démo de fin** (retour d'Adrien : « bizarre et mal coupée ») : l'écran du téléphone en entier (`copie.media.telephone`), notre texte au-dessus, et les passages dans l'ordre de l'app, sans retour en arrière.
+- Le flash entre les plans du début est mesuré par le serveur de montage (`renderer/coupes.ts`), plus deviné par Gemini.
 - Reste : passage sur `main` (accord de Max). Les musiques « À vérifier (son TikTok) » peuvent être choisies : droits à régler avant de publier.
 - Constaté : `pnpm membres` échoue en local (await au premier niveau) ; sans effet, la connexion crée déjà les comptes.
 

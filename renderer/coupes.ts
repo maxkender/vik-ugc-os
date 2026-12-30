@@ -16,6 +16,8 @@ const SEUIL = 0.12;
 const MIN = 0.18;
 /** Une vidéo posée dans une bande au milieu : sa coupe ne change qu'un tiers de l'écran. Seuil plus haut, et loin des autres coupes (un éclair n'en est pas une). */
 const SEUIL_MILIEU = 0.2, ECART_MILIEU = 0.5;
+/** Écart de clarté (0 à 255) à partir duquel c'est un flash. */
+const SEUIL_FLASH = 40;
 const MAX_PLANS = 40, MAX_IMAGES = 60;
 
 const arrondi = (n: number) => Math.round(n * 100) / 100;
@@ -41,7 +43,14 @@ export function trouverCoupes(fichier: string): { duree: number; debuts: number[
   return { duree, debuts: debuts.slice(0, MAX_PLANS) };
 }
 
-/** Les coupes, et une image par plan (trois pour un plan long : juste après la coupe, pour voir un flash, milieu, fin), en petit JPEG ; plus grandes au début, là où se joue la pub. */
+/** Un flash à la coupe : le milieu de l'écran devient nettement plus clair juste après, puis retombe. */
+function flashA(fichier: string, t: number): boolean {
+  const s = execFileSync(FFMPEG(), ["-hide_banner", "-loglevel", "error", "-ss", t.toFixed(3), "-t", "0.6", "-i", fichier, "-an", "-vf", "crop=iw:ih/3:0:ih/3,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-"], { encoding: "utf8" });
+  const y = [...s.matchAll(/YAVG=([\d.]+)/g)].map((m) => Number(m[1])), apres = y.slice(-4);
+  return y.length > 8 && Math.max(...y.slice(0, 4)) - apres.reduce((a, b) => a + b, 0) / apres.length > SEUIL_FLASH;
+}
+
+/** Les coupes, et une image par plan (trois pour un plan long : début, milieu, fin), en petit JPEG ; plus grandes au début, là où se joue la pub. */
 export function mesurer(fichier: string): Coupes {
   const { duree, debuts } = trouverCoupes(fichier);
   if (!duree) throw new Error("Vidéo illisible.");
@@ -51,14 +60,14 @@ export function mesurer(fichier: string): Coupes {
     const plans = debuts.map((debut, i) => {
       const fin = debuts[i + 1] ?? duree;
       const d = fin - debut;
-      const instants = (d > 1.6 ? [i ? 0.02 : 0.12, 0.5, 0.88] : [0.6]).map((x) => debut + d * x).slice(0, Math.max(1, reste - (debuts.length - i - 1)));
+      const instants = (d > 1.6 ? [0.12, 0.5, 0.88] : [0.6]).map((x) => debut + d * x).slice(0, Math.max(1, reste - (debuts.length - i - 1)));
       reste -= instants.length;
       const images = instants.map((t, k) => {
         const f = path.join(dir, `${i}-${k}.jpg`);
         execFileSync(FFMPEG(), ["-loglevel", "error", "-y", "-ss", t.toFixed(3), "-i", fichier, "-frames:v", "1", "-vf", `scale=${debut < 4 ? 600 : 360}:-2`, "-q:v", "6", f]);
         return { t: arrondi(t), jpg: readFileSync(f).toString("base64") };
       });
-      return { debut, duree: arrondi(d), images };
+      return { debut, duree: arrondi(d), images, ...(i && d >= 0.7 && flashA(fichier, debut) ? { flash: true } : {}) };
     });
     return { duree, plans };
   } finally {
@@ -69,5 +78,5 @@ export function mesurer(fichier: string): Coupes {
 if (process.argv[1]?.endsWith("coupes.ts") && process.argv[2]) {
   const c = mesurer(process.argv[2]);
   writeFileSync(process.argv[3] ?? "coupes.json", JSON.stringify(c));
-  console.log(`${c.duree} s, ${c.plans.length} plans : ${c.plans.map((p) => `${p.debut} (${p.duree})`).join(" · ")}`);
+  console.log(`${c.duree} s, ${c.plans.length} plans : ${c.plans.map((p) => `${p.debut} (${p.duree}${p.flash ? ", flash" : ""})`).join(" · ")}`);
 }

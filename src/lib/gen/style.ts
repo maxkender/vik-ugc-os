@@ -20,6 +20,7 @@ export type PlanStyle = {
   debut: number; duree: number; role: Role; texte_original: string; texte: string; description: string;
   zone: Cadre | null; style: CopiePlan["style"]; ligne?: number; fond: string; media: Cadre | null;
   /** Image neuve : son prompt (anglais), et une recherche Pinterest de secours. */ image: string; recherche: string;
+  /** Image : une vraie œuvre de notre bibliothèque (Artura), à la place d'une image IA. */ oeuvre?: string;
   /** Démo : le numéro du passage de notre app le plus proche. */ passage: number;
 };
 export type Proposition = { /** La scène en une phrase, en français. */ idee: string; /** Prompt de l'image. */ image: string; /** Prompt de l'animation. */ mouvement: string };
@@ -49,6 +50,9 @@ export type Passage = { src: string; debut: number; fin: number; quoi: string };
 /** Un passage qui ne vend rien : mur de paiement, abonnement, écran de défaite, réglages du téléphone. */
 const PAS_VENDEUR = /paywall|abonnement|pop-?up|promotion|essai gratuit|d[ée]faite|plus de c(œ|oe)urs|centre de contr[ôo]le/i;
 
+/** Une page de texte qu'on lit : rien ne se passe à l'écran, seulement quand il n'y a pas mieux. */
+const LECTURE = /^(on )?(lit |lecture|poursuite de la lecture|avance dans le texte)|d[ée]fil\S* (du|le|des cartes de) texte/i;
+
 /** Les passages de notre app à montrer : écran enregistré dans la langue, sinon démo filmée, sinon écran dans une autre langue. */
 export async function passagesDemo(db: SupabaseClient, app: string, langue: string): Promise<Passage[]> {
   const { data } = await db.from("ads_assets").select("id, tags, meta").eq("app_slug", app).eq("type", "video").or("tags.cs.{demo-filmee},tags.cs.{enregistrement}").order("created_at", { ascending: false }).limit(80);
@@ -64,7 +68,8 @@ export async function passagesDemo(db: SupabaseClient, app: string, langue: stri
     // Pas encore découpée par l'IA : des tranches de 3 s, pour ne pas montrer trois fois le même début.
     const m = r.meta?.moments?.length ? r.meta.moments : Array.from({ length: Math.max(1, Math.min(8, Math.floor(fin / 3))) }, (_, i) => ({ debut: i * 3, fin: Math.min(fin, i * 3 + 3), quoi: "écran de l'app" }));
     const bons = m.filter((x) => !PAS_VENDEUR.test(x.quoi));
-    return bons.map((x) => ({ src, debut: x.debut, fin: x.fin, quoi: x.quoi }));
+    const vivants = bons.filter((x) => !LECTURE.test(x.quoi));
+    return (vivants.length >= 3 ? vivants : bons).map((x) => ({ src, debut: x.debut, fin: x.fin, quoi: x.quoi }));
   });
 }
 
@@ -73,6 +78,12 @@ async function musiquesDispo(db: SupabaseClient) {
   const { data } = await db.from("ads_assets").select("id, nom, tags").eq("type", "son").not("source", "is", null).not("tags", "ov", "{extrait-remplace,muet,japonais,rejete,a-valider,concurrent}").order("created_at", { ascending: false }).limit(100);
   const rows = ((data ?? []) as { id: string; nom: string; tags: string[] }[]).filter((s) => !/^son de la pub/i.test(s.nom));
   return rows.map((s) => ({ id: s.id, nom: s.nom, favori: s.tags.includes("favori") }));
+}
+
+/** Les vraies œuvres de la bibliothèque d'une app (Artura) : elles parlent mieux d'art qu'une image IA, et ne coûtent rien. */
+async function oeuvresDispo(db: SupabaseClient, app: string) {
+  const { data } = await db.from("ads_assets").select("id, nom").eq("type", "image").eq("app_slug", app).contains("tags", ["oeuvre"]).order("nom").limit(80);
+  return (data ?? []) as { id: string; nom: string }[];
 }
 
 // ---------------------------------------------------------------- l'analyse
@@ -93,21 +104,21 @@ export const propre = (l: unknown): Proposition[] => (Array.isArray(l) ? (l as P
 const SCHEMA = {
   type: "OBJECT",
   properties: {
-    declic: TEXTE, fabrication: TEXTE, ambiance: TEXTE, flash: { type: "BOOLEAN" }, propositions: PROPOSITIONS, musique: { type: "INTEGER" },
+    declic: TEXTE, fabrication: TEXTE, ambiance: TEXTE, propositions: PROPOSITIONS, musique: { type: "INTEGER" },
     plans: { type: "ARRAY", items: { type: "OBJECT", properties: {
       numero: { type: "INTEGER" }, role: { type: "STRING", enum: ["scene", "image", "demo", "texte", "fin"] }, lignes_original: LIGNES, lignes: LIGNES, description: TEXTE,
-      zone: NOMBRES, style: { type: "STRING", enum: ["boite_blanche", "boite_noire", "blanc", "blanc_contour", "noir"] }, fond: TEXTE, media: NOMBRES, image: TEXTE, recherche: TEXTE, passage: { type: "INTEGER" },
-    }, required: ["numero", "role", "lignes_original", "lignes", "description", "zone", "style", "fond", "media", "image", "recherche", "passage"] } },
+      zone: NOMBRES, style: { type: "STRING", enum: ["boite_blanche", "boite_noire", "blanc", "blanc_contour", "noir"] }, fond: TEXTE, media: NOMBRES, image: TEXTE, recherche: TEXTE, oeuvre: { type: "INTEGER" }, passage: { type: "INTEGER" },
+    }, required: ["numero", "role", "lignes_original", "lignes", "description", "zone", "style", "fond", "media", "image", "recherche", "oeuvre", "passage"] } },
   },
-  required: ["declic", "fabrication", "ambiance", "flash", "propositions", "musique", "plans"],
+  required: ["declic", "fabrication", "ambiance", "propositions", "musique", "plans"],
   // Il doit d'abord comprendre la scène d'origine, puis en proposer une.
-  propertyOrdering: ["declic", "fabrication", "ambiance", "flash", "propositions", "musique", "plans"],
+  propertyOrdering: ["declic", "fabrication", "ambiance", "propositions", "musique", "plans"],
 };
 
-type Brut = { musique?: number; declic?: string; fabrication?: string; ambiance?: string; flash?: boolean; propositions?: unknown; plans?: (Omit<PlanStyle, "zone" | "media" | "debut" | "duree" | "texte" | "texte_original" | "ligne"> & { numero: number; lignes_original: string[]; lignes: string[]; zone: unknown; media: unknown })[] };
+type Brut = { musique?: number; declic?: string; fabrication?: string; ambiance?: string; propositions?: unknown; plans?: (Omit<PlanStyle, "zone" | "media" | "debut" | "duree" | "texte" | "texte_original" | "ligne" | "oeuvre"> & { numero: number; oeuvre: number; lignes_original: string[]; lignes: string[]; zone: unknown; media: unknown })[] };
 
 /** Gemini regarde une image de chaque plan mesuré : ce qu'il est, son texte réécrit pour notre app, et de quoi refaire son image. */
-export async function analyser(q: { coupes: Coupes; app: string; langue: string; passages: Passage[]; musiques: { id: string; nom: string }[]; page?: string | null; consigne?: string }): Promise<AnalyseStyle> {
+export async function analyser(q: { coupes: Coupes; app: string; langue: string; passages: Passage[]; musiques: { id: string; nom: string }[]; oeuvres?: { id: string; nom: string }[]; page?: string | null; consigne?: string }): Promise<AnalyseStyle> {
   const langue = LANGUES[q.langue] ?? q.langue;
   const vues = q.coupes.plans.flatMap((p, i) => [
     { text: `Plan ${i} · de ${p.debut.toFixed(2)} s à ${(p.debut + p.duree).toFixed(2)} s :` },
@@ -125,16 +136,16 @@ Réponds pour chaque plan (numero = son numéro, tous les plans, dans l'ordre) :
 - style : boite_blanche (noir dans une boîte blanche), boite_noire (blanc dans une boîte noire), blanc (blanc nu), blanc_contour (blanc, contour noir), noir (noir nu) ;
 - media : le rectangle où se trouve l'image ou la vidéo, même format que zone ; [0, 0, 1000, 1000] si elle remplit l'écran ; fond : la couleur unie autour (hexadécimal, #000000 par défaut) ;
 - description : ce qu'on voit, en 10 mots ;
-- image (plans « image » seulement) : en anglais, 30 à 60 mots, le prompt d'une image NEUVE dans exactement le même traitement (couleurs, ou noir et blanc pur sans teinte crème ni sépia, grain, contraste, type d'image : gravure, scan, photo, microscope…) mais avec un sujet DIFFÉRENT, choisi dans le monde de notre app. Chaque plan a un sujet différent. ${INTERDITS} ;
+- image (plans « image » seulement) : en anglais, 30 à 60 mots, le prompt d'une image NEUVE dans exactement le même traitement (couleurs, ou noir et blanc pur sans teinte crème ni sépia, grain, contraste, type d'image : gravure, scan, photo, microscope…) mais avec un sujet DIFFÉRENT qui parle clairement de notre app et illustre le texte affiché dessus : quelqu'un qui coupe avant la démo doit avoir deviné de quoi parle l'app. Pas de décor vague ni de schéma générique. Chaque plan a un sujet différent. ${INTERDITS} ;
+- oeuvre (plans « image » seulement) : ${q.oeuvres?.length ? `le numéro d'une vraie œuvre de notre bibliothèque, qui remplace cette image. Prends les plus célèbres, reconnaissables en un quart de seconde, une différente par plan, et choisis-les ENSEMBLE pour illustrer le mot fort du texte (« cultivent leur œil » : les regards les plus connus de la peinture). La plus forte sur le plan le plus long. -1 si aucune ne va :\n${q.oeuvres.map((o, i) => `  ${i}. ${o.nom}`).join("\n")}` : "-1"} ;
 - recherche (plans « image » seulement) : 3 à 6 mots en anglais pour trouver une image du même genre sur Pinterest ;
-- passage (plans « demo » et « fin ») : le numéro du passage de notre app le plus proche de ce qu'on voit ; -1 sinon. Prends des passages différents d'un plan à l'autre.
+- passage (plans « demo » et « fin ») : le numéro du passage de notre app le plus proche de ce qu'on voit ; -1 sinon. Prends des passages différents d'un plan à l'autre, dans l'ordre de l'app, ceux où l'écran bouge et montre ce que l'app a d'unique (un geste, un zoom, un jeu, un résultat) ; évite les pages de texte qui défilent.
 ${q.passages.map((p, i) => `  ${i}. ${p.quoi}`).join("\n")}
 
 Et pour la scène du début, le plus important : c'est elle qui arrête le pouce. Regarde bien toutes ses images avant de répondre.
 - declic : en deux phrases, en français, ce qui la rend impossible à zapper : qui fait quoi, le DÉCALAGE (un geste banal dans un décor délirant, un personnage qui n'a rien à faire là, quelqu'un de calme au milieu du chaos…), l'humour ou le malaise. Sois concret : « une ambiance surréaliste » ne dit rien ;
 - fabrication : en deux phrases, en français, comment l'image est FAITE : caméra (téléphone, caméscope, cinéma), propre ou crade, incrustation ratée ou réaliste, saturation, noirs, grain, compression, cadrage, place du sujet, nombre de plans et ce qui se passe à la coupe (flash…) ;
 - ambiance : en une phrase, en français, ce qui fait son style (couleurs, lumière, registre, mouvement) ;
-- flash : true si un flash ou un éclair blanc marque la coupe entre les plans du début ;
 - propositions : 3 scènes NEUVES, très différentes l'une de l'autre (autre personnage, autre lieu, autre folie), chacune avec idee, image et mouvement. idee : la scène en une phrase, en français. Chacune garde le MÊME déclic (même genre de décalage, même calme ou même folie, même niveau d'absurde, au moins aussi fort) et la MÊME fabrication, mais TOUT ce qu'on voit change : personnage, costume, chaussures, accessoires, lieu et ce qu'il y a au loin ; ne reprends aucun de ces éléments de l'original. Ce qui devient fou (le ciel, le sol, les objets) vient du monde de notre app. Pousse le délire : si on peut la décrire comme « belle » ou « épique », elle est ratée. Pas de personnage qui ressemble à une figure religieuse. Un spectateur qui connaît la pub d'origine ne doit pas y voir une copie ;
 - musique : le numéro de la musique qui va le mieux avec cette ambiance et ce rythme :
 ${q.musiques.map((m, i) => `  ${i}. ${m.nom}`).join("\n")}
@@ -151,7 +162,7 @@ const hauteurLigne = (z: Cadre, n: number, style: CopiePlan["style"]) => Math.ro
 const largeurLigne = (z: Cadre, l: string[]) => ((z.x1 - z.x0) * 9 * 1.28) / (16 * 0.52 * Math.max(8, ...l.map((x) => x.length)));
 
 /** Les réponses de Gemini recollées aux plans mesurés, nettoyées, et les plans trop courts d'une même suite réunis. */
-export function assembler(out: Brut, q: { coupes: Coupes; app: string; langue: string }): Omit<AnalyseStyle, "musique"> {
+export function assembler(out: Brut, q: { coupes: Coupes; app: string; langue: string; oeuvres?: { id: string }[] }): Omit<AnalyseStyle, "musique"> {
   const par = new Map((out.plans ?? []).map((p) => [Number(p.numero), p]));
   const plans: PlanStyle[] = q.coupes.plans.map((c, i) => {
     const p = par.get(i);
@@ -160,7 +171,7 @@ export function assembler(out: Brut, q: { coupes: Coupes; app: string; langue: s
     return {
       debut: c.debut, duree: c.duree, role: p.role, texte_original: avant.join("\n"), texte: lignes(p.lignes).join("\n"), description: String(p.description ?? "").slice(0, 160),
       zone, style: p.style, ligne: zone && avant.length ? Math.round(Math.min(hauteurLigne(zone, avant.length, p.style), largeurLigne(zone, lignes(p.lignes))) * 1000) / 1000 : undefined, fond: /^#[0-9a-f]{6}$/i.test(String(p.fond)) ? String(p.fond) : "#000000", media: bande(p.media),
-      image: String(p.image ?? "").slice(0, 900), recherche: String(p.recherche ?? "").slice(0, 80), passage: Number.isInteger(p.passage) ? p.passage : -1,
+      image: String(p.image ?? "").slice(0, 900), recherche: String(p.recherche ?? "").slice(0, 80), passage: Number.isInteger(p.passage) ? p.passage : -1, oeuvre: q.oeuvres?.[Number(p.oeuvre)]?.id,
     };
   });
   // Une « scène » plus loin dans la pub est une illustration comme une autre : seule l'ouverture est tournée.
@@ -175,7 +186,7 @@ export function assembler(out: Brut, q: { coupes: Coupes; app: string; langue: s
   const paysage = m ? (m.x1 - m.x0) * 9 > (m.y1 - m.y0) * 16 : false;
   return {
     duree: q.coupes.duree, app: q.app, langue: q.langue, ambiance: String(out.ambiance ?? "").slice(0, 300),
-    scene: { propositions, flash: Boolean(out.flash), declic: String(out.declic ?? "").slice(0, 500), fabrication: String(out.fabrication ?? "").slice(0, 500), ratio: paysage ? "16:9" : "9:16" },
+    scene: { propositions, flash: q.coupes.plans.some((c, i) => c.flash && plans[i]?.role === "scene"), declic: String(out.declic ?? "").slice(0, 500), fabrication: String(out.fabrication ?? "").slice(0, 500), ratio: paysage ? "16:9" : "9:16" },
     plans: unis,
   };
 }
@@ -215,7 +226,7 @@ export async function analyseDe(db: SupabaseClient, q: { veille: string; app: st
   const video = await videoDe(db, ad as { id: string; fichier: string | null; video_url: string | null });
   const coupes = await coupesDe(db, q.veille, video, q.who);
   await q.suivre?.("analyse");
-  const a = { ...(await analyser({ coupes, app: q.app, langue: q.langue, passages: await passagesDemo(db, q.app, q.langue), musiques: await musiquesDispo(db), page: ad.page_name as string | null, consigne: q.consigne })), video };
+  const a = { ...(await analyser({ coupes, app: q.app, langue: q.langue, passages: await passagesDemo(db, q.app, q.langue), musiques: await musiquesDispo(db), oeuvres: await oeuvresDispo(db, q.app), page: ad.page_name as string | null, consigne: q.consigne })), video };
   await garderAnalyse(db, q, a);
   return { a, neuve: true };
 }
@@ -226,8 +237,45 @@ async function garderAnalyse(db: SupabaseClient, q: { veille: string; app: strin
 
 // ---------------------------------------------------------------- étape 2 : les images et le montage
 
-/** Une image neuve pour un plan : dessinée par l'IA, sinon la plus proche trouvée sur Pinterest (droits à vérifier). */
-async function imagePlan(db: SupabaseClient, p: PlanStyle, q: { app: string; who: string; veille: string }): Promise<{ id: string; ia: boolean } | null> {
+/** Largeur et hauteur d'un JPEG ou d'un PNG, lues dans son en-tête. */
+function tailleImage(b: Buffer): { w: number; h: number } | null {
+  if (b.length > 24 && b.toString("ascii", 1, 4) === "PNG") return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+  for (let i = 2; i + 9 < b.length && b[i] === 0xff; i += 2 + b.readUInt16BE(i + 2)) if (b[i + 1] >= 0xc0 && b[i + 1] <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(b[i + 1])) return { h: b.readUInt16BE(i + 5), w: b.readUInt16BE(i + 7) };
+  return null;
+}
+/** Le cadrage 9:16 d'un détail : en gros, juste sous le texte quand il est en haut, sans trop agrandir l'image ni en sortir. */
+export function cadrerDetail(t: { w: number; h: number }, d: Cadre, texte: Cadre | null): Cadre {
+  const haut = texte && texte.y0 < 0.5 ? Math.min(0.55, texte.y1 + 0.02) : 0.2;
+  const dl = (d.x1 - d.x0) * t.w, dh = (d.y1 - d.y0) * t.h;
+  let l = Math.min(t.w, (t.h * 9) / 16, Math.max(dl / 0.75, (dh / Math.max(0.3, 0.92 - haut)) * (9 / 16), t.w * 0.36));
+  // Un visage tout en haut de l'œuvre passerait sous le texte : on se rapproche jusqu'à ce qu'il soit dessous.
+  const sous = ((d.y0 * t.h) / haut) * (9 / 16);
+  if (l > sous) l = Math.min(l, Math.max(sous, dl / 0.9, t.w * 0.3));
+  const h = (l * 16) / 9;
+  const x = Math.max(0, Math.min(t.w - l, ((d.x0 + d.x1) / 2) * t.w - l / 2)), y = Math.max(0, Math.min(t.h - h, d.y0 * t.h - haut * h));
+  return { x0: x / t.w, y0: y / t.h, x1: (x + l) / t.w, y1: (y + h) / t.h };
+}
+/** Le visage d'une œuvre (sinon son détail le plus fort), trouvé par Gemini ; sans réponse, l'œuvre est montrée en entier. */
+async function cadrerOeuvre(db: SupabaseClient, id: string, texte: Cadre | null): Promise<{ zoom?: Cadre } | null> {
+  const { data: a } = await db.from("ads_assets").select("fichier, meta").eq("id", id).maybeSingle();
+  const meta = (a?.meta ?? {}) as { detail?: { taille: { w: number; h: number }; zone: Cadre } };
+  // Trouvé une fois, gardé avec l'œuvre.
+  if (meta.detail) return { zoom: cadrerDetail(meta.detail.taille, meta.detail.zone, texte) };
+  const { data } = a ? await db.storage.from("creas").download(a.fichier as string) : { data: null };
+  if (!data) return null;
+  const b = Buffer.from(await data.arrayBuffer()), t = tailleImage(b);
+  const r = t ? await demanderJson<{ detail?: unknown }>([{ inlineData: { mimeType: b[0] === 0xff ? "image/jpeg" : "image/png", data: b.toString("base64") } }, { text: "detail : le rectangle [ymin, xmin, ymax, xmax], en millièmes de la hauteur et de la largeur, du visage principal de cette œuvre, des sourcils au menton. Sans visage, son détail le plus frappant." }], { type: "OBJECT", properties: { detail: NOMBRES }, required: ["detail"] }, 0).catch(() => null) : null;
+  const d = cadre(r?.detail);
+  if (t && d) await db.from("ads_assets").update({ meta: { ...meta, detail: { taille: t, zone: d } } }).eq("id", id);
+  return t && d ? { zoom: cadrerDetail(t, d, texte) } : {};
+}
+
+/** Une image neuve pour un plan : une vraie œuvre de la bibliothèque, sinon dessinée par l'IA, sinon la plus proche trouvée sur Pinterest (droits à vérifier). */
+async function imagePlan(db: SupabaseClient, p: PlanStyle, q: { app: string; who: string; veille: string }): Promise<{ id: string; ia: boolean; zoom?: Cadre } | null> {
+  if (p.oeuvre) {
+    const o = await cadrerOeuvre(db, p.oeuvre, p.zone).catch(() => null);
+    if (o) return { id: p.oeuvre, ia: true, ...o };
+  }
   const nb = await import("@/lib/pubs/nanobanana");
   const img = p.image ? await nb.imageModel(cleGemini()).then((m) => nb.one(cleGemini(), m, `${p.image}\nVertical 9:16, full frame. ${INTERDITS}`, [])).catch(() => null) : null;
   if (img) {
@@ -258,8 +306,18 @@ export function decouperClips(durees: number[], clips: number) {
   return { plans, secondes };
 }
 
+/** Notre démo : l'écran du téléphone en entier, jamais coupé, et notre texte au-dessus plutôt que sur celui de l'app. */
+export function placerDemo(p: Pick<PlanStyle, "texte" | "style" | "fond" | "ligne">): Partial<CopiePlan> & Pick<CopiePlan, "media"> {
+  const lignes = p.texte ? p.texte.split("\n").length : 0, taille = Math.max(0.026, Math.min(0.036, p.ligne ?? 0.03));
+  const bas = lignes ? 0.07 + lignes * taille + 0.02 : 0.04;
+  // Texte blanc sans boîte : fond sombre ; sinon le fond clair de la pub d'origine, ou un blanc cassé.
+  const n = /^#[0-9a-f]{6}$/i.test(p.fond) ? parseInt(p.fond.slice(1), 16) : 0, clair = ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 170;
+  const couleur = p.style === "blanc" || p.style === "blanc_contour" ? "#0b0b0c" : clair ? p.fond : "#f4efe6";
+  return { ...(lignes ? { taille, cadre: { x0: 0.06, x1: 0.94, y0: 0.07, y1: bas } } : {}), media: { x0: 0.05, x1: 0.95, y0: bas + 0.02, y1: 0.97, couleur, telephone: true } };
+}
+
 /** Le montage : chaque plan d'origine devient notre scène, notre image ou notre démo, avec notre texte à la même place. */
-export function monterStyle(a: AnalyseStyle, q: { /** Les vidéos du début, dans l'ordre des plans. */ clips: string[]; images: (string | null)[]; passages: Passage[] }): PlanMontage[] {
+export function monterStyle(a: AnalyseStyle, q: { /** Les vidéos du début, dans l'ordre des plans. */ clips: string[]; images: ({ id: string; zoom?: Cadre } | null)[]; passages: Passage[] }): PlanMontage[] {
   const debuts = decouperClips(ouvertureDe(a), q.clips.length);
   let rang = 0;
   const pris = new Set<number>();
@@ -267,10 +325,14 @@ export function monterStyle(a: AnalyseStyle, q: { /** Les vidéos du début, dan
     const libre = voulu >= 0 && voulu < q.passages.length && !pris.has(voulu) ? voulu : q.passages.findIndex((_, i) => !pris.has(i));
     const i = libre >= 0 ? libre : Math.max(0, voulu) % q.passages.length;
     pris.add(i);
-    return q.passages[i];
+    return i;
   };
+  // Notre démo avance toujours dans le sens de l'app : les passages d'un même enregistrement restent dans l'ordre, jamais de retour en arrière.
+  const demos = q.passages.length ? a.plans.filter((p) => p.role === "demo" || p.role === "fin").map((p) => passage(p.passage)) : [];
+  const source = (i: number) => demos.findIndex((x) => q.passages[x].src === q.passages[i].src);
+  const suite = [...demos].sort((x, y) => source(x) - source(y) || q.passages[x].debut - q.passages[y].debut);
   // Une image ratée est remplacée par une voisine plutôt que par un écran noir.
-  const dispo = q.images.filter((x): x is string => Boolean(x));
+  const dispo = q.images.filter((x) => x !== null);
   return a.plans.map((p, i): PlanMontage => {
     const copie: CopiePlan = {
       masques: [], style: p.style, ...(p.zone ? { cadre: p.zone } : {}), ...(p.ligne ? { taille: p.ligne } : {}),
@@ -283,11 +345,11 @@ export function monterStyle(a: AnalyseStyle, q: { /** Les vidéos du début, dan
       return { ...commun, ...(rang > 1 && a.scene.flash ? { transition: "flash" as const } : {}), debut: d.debut, fond: { type: "video", url: `asset:${q.clips[d.clip]}` } };
     }
     if ((p.role === "demo" || p.role === "fin") && q.passages.length) {
-      const m = passage(p.passage);
-      return { ...commun, debut: Math.round(Math.max(0, Math.min(m.debut, m.fin - p.duree)) * 100) / 100, fond: { type: "video", url: m.src } };
+      const m = q.passages[suite.shift()!];
+      return { ...commun, copie: { ...copie, ...placerDemo(p) }, debut: Math.round(Math.max(0, Math.min(m.debut, m.fin - p.duree)) * 100) / 100, fond: { type: "video", url: m.src } };
     }
     const img = q.images[i] ?? (p.role === "image" && dispo.length ? dispo[i % dispo.length] : null);
-    return { ...commun, fond: img ? { type: "image", url: `asset:${img}` } : { type: "couleur", couleur: p.fond } };
+    return { ...commun, ...(img?.zoom ? { copie: { ...copie, zoom: img.zoom } } : {}), fond: img ? { type: "image", url: `asset:${img.id}` } : { type: "couleur", couleur: p.fond } };
   });
 }
 
@@ -317,7 +379,7 @@ export async function recreerStyle(db: SupabaseClient, q: { veille: string; scen
   for (let i = 0; i < a.plans.length; i += 6) images.push(...(await Promise.all(a.plans.slice(i, i + 6).map((p) => (p.role === "image" ? imagePlan(db, p, q) : null)))));
   const voulues = a.plans.filter((p) => p.role === "image").length, faites = images.filter(Boolean).length;
   if (voulues && !faites) throw new Error("Aucune image n'a pu être faite (IA et Pinterest) : relance dans une minute.");
-  const montage = monterStyle(a, { clips: clips.map((c) => c.id), images: images.map((x) => x?.id ?? null), passages });
+  const montage = monterStyle(a, { clips: clips.map((c) => c.id), images, passages });
   const musiques = await musiquesDispo(db);
   const favorites = musiques.some((m) => m.favori) ? musiques.filter((m) => m.favori) : musiques;
   const musique = musiques.find((m) => m.id === a.musique) ?? favorites[Math.floor(Math.random() * favorites.length)] ?? null;
@@ -338,7 +400,8 @@ export async function recreerStyle(db: SupabaseClient, q: { veille: string; scen
   if (error) throw new Error(error.message);
   for (const c of clips) await db.from("ads_assets").update({ meta: { ...c.meta, veille: ad.id, statut: "gardee" } }).eq("id", c.id);
   await db.from("ads_veille").update({ statut: "recree", updated_at: new Date().toISOString() }).eq("id", ad.id);
+  const oeuvres = a.plans.filter((p, i) => p.oeuvre && images[i]?.id === p.oeuvre).length;
   const pin = images.filter((x) => x && !x.ia).length;
   const demos = montage.filter((m) => m.fond?.type === "video" && !clips.some((c) => m.fond?.type === "video" && m.fond.url === `asset:${c.id}`)).length;
-  return { lot, creas: [{ id, nom }], reponse: `Même style : une scène neuve, ${faites} image${faites > 1 ? "s" : ""} neuve${faites > 1 ? "s" : ""}${pin ? ` (dont ${pin} de Pinterest, droits à vérifier)` : ""}, ${demos} plan${demos > 1 ? "s" : ""} de notre app${musique ? `, musique « ${musique.nom} »` : ", sans musique"}.` };
+  return { lot, creas: [{ id, nom }], reponse: `Même style : une scène neuve, ${faites} image${faites > 1 ? "s" : ""}${oeuvres ? ` (dont ${oeuvres} vraie${oeuvres > 1 ? "s" : ""} œuvre${oeuvres > 1 ? "s" : ""})` : ""}${pin ? ` (dont ${pin} de Pinterest, droits à vérifier)` : ""}, ${demos} plan${demos > 1 ? "s" : ""} de notre app${musique ? `, musique « ${musique.nom} »` : ", sans musique"}.` };
 }
