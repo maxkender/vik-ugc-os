@@ -81,8 +81,13 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   qu'une fois la branche sur `main`.
 - La créa est rangée dans « Photos qui défilent », origine `exemple`, marquée `props.meme_style` (affichée « Même style »).
   Pas de type « Réaction » : il exige un clip de réaction.
-- Testé en local de bout en bout sur une base Supabase d'essai (Docker), avec de fausses images et une fausse scène : aucune dépense.
-  Reste : le vrai essai sur Artura (Veo et images payants, accord de Max), puis passage sur `main`.
+- Testé d'abord à blanc en local (base Supabase d'essai, Docker), puis **vrai essai sur Artura** avec la pub GenK, lancé avec le oui d'Adrien :
+  une scène Veo (0,60 $, prête en 46 s), 6 images (0,04 $ pièce), 2 analyses Gemini (0,11 $ et 0,06 $), soit 0,99 $ en tout. Vidéo de 11 s, même structure et mêmes places de
+  textes que l'originale. Rien n'a été écrit dans la base en ligne. Gemini et les images sont passés par OpenRouter pour l'essai ;
+  en ligne, ce sera la clé Gemini du site.
+- Corrigé grâce à l'essai : Gemini rend les textes ligne par ligne (avant, les retours à la ligne sautaient) et la taille du texte est
+  calculée depuis son cadre (avant, trop petite).
+- Reste : passage sur `main` (accord de Max). Les musiques « À vérifier (son TikTok) » peuvent être choisies : droits à régler avant de publier.
 - Constaté : `pnpm membres` échoue en local (await au premier niveau) ; sans effet, la connexion crée déjà les comptes.
 
 ### 17 décembre 2026 : monteur Claude Code

@@ -82,19 +82,20 @@ const bande = (z: unknown): Cadre | null => { const c = cadre(z, 0.15); return c
 
 const NOMBRES = { type: "ARRAY", items: { type: "NUMBER" } };
 const TEXTE = { type: "STRING" };
+const LIGNES = { type: "ARRAY", items: TEXTE };
 const SCHEMA = {
   type: "OBJECT",
   properties: {
     ambiance: TEXTE, scene_idee: TEXTE, scene_prompt: TEXTE, musique: { type: "INTEGER" },
     plans: { type: "ARRAY", items: { type: "OBJECT", properties: {
-      numero: { type: "INTEGER" }, role: { type: "STRING", enum: ["scene", "image", "demo", "texte", "fin"] }, texte_original: TEXTE, texte: TEXTE, description: TEXTE,
-      zone: NOMBRES, style: { type: "STRING", enum: ["boite_blanche", "boite_noire", "blanc", "blanc_contour", "noir"] }, ligne: { type: "NUMBER" }, fond: TEXTE, media: NOMBRES, image: TEXTE, recherche: TEXTE, passage: { type: "INTEGER" },
-    }, required: ["numero", "role", "texte_original", "texte", "description", "zone", "style", "ligne", "fond", "media", "image", "recherche", "passage"] } },
+      numero: { type: "INTEGER" }, role: { type: "STRING", enum: ["scene", "image", "demo", "texte", "fin"] }, lignes_original: LIGNES, lignes: LIGNES, description: TEXTE,
+      zone: NOMBRES, style: { type: "STRING", enum: ["boite_blanche", "boite_noire", "blanc", "blanc_contour", "noir"] }, fond: TEXTE, media: NOMBRES, image: TEXTE, recherche: TEXTE, passage: { type: "INTEGER" },
+    }, required: ["numero", "role", "lignes_original", "lignes", "description", "zone", "style", "fond", "media", "image", "recherche", "passage"] } },
   },
   required: ["ambiance", "scene_idee", "scene_prompt", "musique", "plans"],
 };
 
-type Brut = { musique?: number; ambiance?: string; scene_idee?: string; scene_prompt?: string; plans?: (Omit<PlanStyle, "zone" | "media" | "debut" | "duree"> & { numero: number; zone: unknown; media: unknown })[] };
+type Brut = { musique?: number; ambiance?: string; scene_idee?: string; scene_prompt?: string; plans?: (Omit<PlanStyle, "zone" | "media" | "debut" | "duree" | "texte" | "texte_original" | "ligne"> & { numero: number; lignes_original: string[]; lignes: string[]; zone: unknown; media: unknown })[] };
 
 /** Gemini regarde une image de chaque plan mesuré : ce qu'il est, son texte réécrit pour notre app, et de quoi refaire son image. */
 export async function analyser(q: { coupes: Coupes; app: string; langue: string; passages: Passage[]; musiques: { id: string; nom: string }[]; page?: string | null; consigne?: string }): Promise<AnalyseStyle> {
@@ -109,14 +110,13 @@ Notre app. ${PITCH[q.app] ?? q.app}
 
 Réponds pour chaque plan (numero = son numéro, tous les plans, dans l'ordre) :
 - role : « scene » (la vidéo d'ambiance ou la personne du début), « image » (illustration ou photo qui passe), « demo » (l'app ou son interface), « texte » (texte seul sur fond uni), « fin » (logo, appel à télécharger) ;
-- texte_original : le texte incrusté par le monteur, mot pour mot, avec ses retours à la ligne ; jamais celui de l'interface de l'app ni celui écrit dans l'image ; vide s'il n'y en a pas ;
-- texte : le même pour notre app, en ${langue} : même structure, même ton, même longueur, mêmes retours à la ligne. Change ce qui est propre au concurrent (nom, ce que fait l'app) pour que ce soit VRAI pour notre app, et corrige les fautes. Deux plans qui ont le même texte d'origine gardent le même texte ;
+- lignes_original : le texte incrusté par le monteur, mot pour mot, une entrée par ligne telle qu'on la voit à l'écran ; jamais celui de l'interface de l'app ni celui écrit dans l'image ; [] s'il n'y en a pas ;
+- lignes : le même pour notre app, en ${langue}, une entrée par ligne : même structure, même ton, autant de lignes, et des lignes pas plus longues que celles d'origine. Change ce qui est propre au concurrent (nom, ce que fait l'app) pour que ce soit VRAI pour notre app, et corrige les fautes. Deux plans qui ont le même texte d'origine gardent le même texte ;
 - zone : le rectangle qui contient tout ce texte, [ymin, xmin, ymax, xmax] en millièmes de la hauteur et de la largeur ; [] sans texte ;
 - style : boite_blanche (noir dans une boîte blanche), boite_noire (blanc dans une boîte noire), blanc (blanc nu), blanc_contour (blanc, contour noir), noir (noir nu) ;
-- ligne : hauteur d'une ligne de texte, en millièmes de la hauteur ;
 - media : le rectangle où se trouve l'image ou la vidéo, même format que zone ; [0, 0, 1000, 1000] si elle remplit l'écran ; fond : la couleur unie autour (hexadécimal, #000000 par défaut) ;
 - description : ce qu'on voit, en 10 mots ;
-- image (plans « image » seulement) : en anglais, 30 à 60 mots, le prompt d'une image NEUVE dans exactement le même traitement (couleurs ou noir et blanc, grain, contraste, type d'image : gravure, scan, photo, microscope…) mais avec un sujet DIFFÉRENT, choisi dans le monde de notre app. Chaque plan a un sujet différent. ${INTERDITS} ;
+- image (plans « image » seulement) : en anglais, 30 à 60 mots, le prompt d'une image NEUVE dans exactement le même traitement (couleurs, ou noir et blanc pur sans teinte crème ni sépia, grain, contraste, type d'image : gravure, scan, photo, microscope…) mais avec un sujet DIFFÉRENT, choisi dans le monde de notre app. Chaque plan a un sujet différent. ${INTERDITS} ;
 - recherche (plans « image » seulement) : 3 à 6 mots en anglais pour trouver une image du même genre sur Pinterest ;
 - passage (plans « demo » et « fin ») : le numéro du passage de notre app le plus proche de ce qu'on voit ; -1 sinon. Prends des passages différents d'un plan à l'autre.
 ${q.passages.map((p, i) => `  ${i}. ${p.quoi}`).join("\n")}
@@ -131,16 +131,20 @@ ${q.musiques.map((m, i) => `  ${i}. ${m.nom}`).join("\n")}
   return { ...assembler(out, q), musique: q.musiques[Number(out.musique)]?.id ?? null };
 }
 
+const lignes = (l: unknown) => (Array.isArray(l) ? l : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8).map((x) => x.slice(0, 120));
+/** Hauteur d'une ligne, déduite du rectangle du texte : une boîte ajoute une marge, un texte nu est serré au ras des lettres. */
+const hauteurLigne = (z: Cadre, n: number, style: CopiePlan["style"]) => Math.round(Math.min(0.12, (z.y1 - z.y0) / (style.startsWith("boite") ? n + 0.8 : n - 0.22)) * 1000) / 1000;
+
 /** Les réponses de Gemini recollées aux plans mesurés, nettoyées, et les plans trop courts d'une même suite réunis. */
 export function assembler(out: Brut, q: { coupes: Coupes; app: string; langue: string }): Omit<AnalyseStyle, "musique"> {
   const par = new Map((out.plans ?? []).map((p) => [Number(p.numero), p]));
   const plans: PlanStyle[] = q.coupes.plans.map((c, i) => {
     const p = par.get(i);
     if (!p) throw new Error("L'analyse a oublié un plan, relance.");
-    const ligne = Number(p.ligne);
+    const zone = cadre(p.zone), avant = lignes(p.lignes_original);
     return {
-      debut: c.debut, duree: c.duree, role: p.role, texte_original: String(p.texte_original ?? "").trim().slice(0, 400), texte: String(p.texte ?? "").trim().slice(0, 400), description: String(p.description ?? "").slice(0, 160),
-      zone: cadre(p.zone), style: p.style, ligne: ligne > 5 ? Math.min(0.12, ligne / 1000) : undefined, fond: /^#[0-9a-f]{6}$/i.test(String(p.fond)) ? String(p.fond) : "#000000", media: bande(p.media),
+      debut: c.debut, duree: c.duree, role: p.role, texte_original: avant.join("\n"), texte: lignes(p.lignes).join("\n"), description: String(p.description ?? "").slice(0, 160),
+      zone, style: p.style, ligne: zone && avant.length ? hauteurLigne(zone, avant.length, p.style) : undefined, fond: /^#[0-9a-f]{6}$/i.test(String(p.fond)) ? String(p.fond) : "#000000", media: bande(p.media),
       image: String(p.image ?? "").slice(0, 900), recherche: String(p.recherche ?? "").slice(0, 80), passage: Number.isInteger(p.passage) ? p.passage : -1,
     };
   });
