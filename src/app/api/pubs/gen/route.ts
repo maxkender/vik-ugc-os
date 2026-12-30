@@ -36,6 +36,16 @@ export async function POST(request: NextRequest) {
       await jeterDuJob(db, body.id);
       return NextResponse.json({ ok: true });
     }
+    // Même style, étape 1 : la scène du début, tournée par Veo (payant), montrée avant d'aller plus loin.
+    if ((body.action === "style_scene" || body.action === "style_etat") && body.veille && body.app) {
+      const m = await import("@/lib/gen/style");
+      const q = { veille: body.veille, app: body.app, langue: body.langue ?? "fr", who };
+      if (body.action === "style_scene") {
+        const job = await m.commencerScene(db, q);
+        after(() => m.tournerScene(db, { ...q, job, consigne: body.texte?.trim().slice(0, 400) || undefined }));
+      }
+      return NextResponse.json(await m.etatScene(db, q));
+    }
     if (GENERATIONS.includes(body.action ?? "")) {
       if (!body.fond) {
         const out = await generer(db, body, who);

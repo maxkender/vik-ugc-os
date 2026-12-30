@@ -65,6 +65,26 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 
 ## Décisions
 
+### 30 décembre 2026 : « Refaire dans le même style » (demande d'Adrien, sur la branche, pas encore en ligne)
+
+- Bouton sur chaque pub vidéo de la Bibliothèque. On garde la recette de la pub (rythme, ambiance, place des textes), jamais ses images
+  ni son son. Différence avec « Copie fidèle », qui garde l'ouverture et le son du concurrent.
+- Déroulé : 1) le serveur de montage mesure les coupes (`renderer/coupes.ts`, travail `coupes`, gardé dans `veille/<id>.coupes.json`) ;
+  2) Gemini décrit chaque plan et propose une scène neuve (`src/lib/gen/style.ts`, gardé dans `veille/<id>.<app>.<langue>.style.json`) ;
+  3) Veo la tourne ; **pause** : on la garde ou on la refait ; 4) une image IA par image d'origine (Pinterest en secours, droits à vérifier),
+  notre démo, nos textes, une musique de la bibliothèque ; la créa part au rendu.
+- Prix : 0,10 $ la seconde de Veo (fal, sans le son), donc 0,40 à 0,80 $ par scène, affiché sur le bouton. Une scène tournée est gardée
+  (étiquette `style-<id de la pub>`) : rouvrir la fenêtre ou changer de langue ne repaie pas.
+- Sans démo de l'app dans les Assets (Sophia aujourd'hui), le bouton refuse avant de dépenser.
+- Mesuré sur la pub GenK du magicien : 6 images rapides entre 4,3 et 6,8 s, là où Gemini seul en voyait 2 (il regarde une image par seconde).
+- `CopiePlan.media` : l'image ou la vidéo posée dans une bande sur fond uni (au lieu du plein écran). Le serveur Railway ne le connaît
+  qu'une fois la branche sur `main`.
+- La créa est rangée dans « Photos qui défilent », origine `exemple`, marquée `props.meme_style` (affichée « Même style »).
+  Pas de type « Réaction » : il exige un clip de réaction.
+- Testé en local de bout en bout sur une base Supabase d'essai (Docker), avec de fausses images et une fausse scène : aucune dépense.
+  Reste : le vrai essai sur Artura (Veo et images payants, accord de Max), puis passage sur `main`.
+- Constaté : `pnpm membres` échoue en local (await au premier niveau) ; sans effet, la connexion crée déjà les comptes.
+
 ### 17 décembre 2026 : monteur Claude Code
 
 - Max veut que **Claude Code monte les pubs à la place de Gemini**, sur **son abonnement** (pas de clé API).

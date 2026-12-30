@@ -334,7 +334,7 @@ export function CreasLibrary({ slug, days, importees, origines }: { slug: string
                   {i.gen && i.gen.fichier && i.gen.statut !== "jetee" && (traduire?.id === i.gen.id
                     ? <Traduire crea={i.gen} onClose={() => setTraduire(null)} />
                     : <button type="button" onClick={() => setTraduire(i.gen)} className="inline-flex h-7 items-center gap-1 self-start rounded-md border border-line px-2 text-[11.5px] font-medium text-muted-foreground hover:text-foreground"><Languages className="size-3" aria-hidden /> Traduire</button>)}
-                  {i.gen?.origine && <p className="text-[10.5px] text-faint">{ORIGINE_NOM[i.gen.origine]}</p>}
+                  {i.gen?.origine && <p className="text-[10.5px] text-faint">{(i.gen.props as { meme_style?: object } | null)?.meme_style ? "Même style" : ORIGINE_NOM[i.gen.origine]}</p>}
                 </div>
               </article>
             );

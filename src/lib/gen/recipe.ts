@@ -15,7 +15,7 @@ export type Oeuvre = { image: string; titre: string; sous_titre: string; texte: 
 /** Zone de l'image, en part de la largeur et de la hauteur (0 à 1). */
 export type Cadre = { x0: number; y0: number; x1: number; y1: number };
 /** Copie fidèle : le texte d'origine caché (couleur de sa boîte, ou flou), et notre texte posé au même endroit, dans le même style. */
-export type CopiePlan = { masques: (Cadre & { couleur: string })[]; cadre?: Cadre; style: "boite_blanche" | "boite_noire" | "blanc" | "blanc_contour" | "noir"; taille?: number };
+export type CopiePlan = { /** Même style : l'image ou la vidéo ne remplit pas l'écran, elle est posée dans ce cadre sur un fond uni (noir par défaut). */ media?: Cadre & { couleur?: string }; masques: (Cadre & { couleur: string })[]; cadre?: Cadre; style: "boite_blanche" | "boite_noire" | "blanc" | "blanc_contour" | "noir"; taille?: number };
 /** Explainer illustré : une scène (image générée) par phrase de la voix-off, et chaque mot dit, en s depuis le début de la voix. */
 export type Scene = { image: string; debut: number; fin: number };
 export type Mot = { m: string; d: number; f: number };

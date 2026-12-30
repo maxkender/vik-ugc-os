@@ -62,22 +62,24 @@ export type VideoOp = { name: string; categorie: string; prompt: string; app_slu
 /** fal.ai : mêmes modèles Veo, payés à la vidéo, quand Google ne les ouvre pas à la clé. Clé FAL_KEY (Vercel). */
 const FAL = () => (process.env.FAL_KEY ?? "").trim();
 const FAL_MODELE = () => process.env.FAL_VIDEO_MODEL || "fal-ai/veo3/fast";
-async function falStart(prompt: string) {
+type Tournage = { ratio?: "9:16" | "16:9"; secondes?: 4 | 6 | 8 };
+async function falStart(prompt: string, t: Tournage = {}) {
   const res = await fetch(`https://queue.fal.run/${FAL_MODELE()}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Key ${FAL()}` },
-    body: JSON.stringify({ prompt, aspect_ratio: "9:16", duration: "8s", generate_audio: false }),
+    body: JSON.stringify({ prompt, aspect_ratio: t.ratio ?? "9:16", duration: `${t.secondes ?? 8}s`, generate_audio: false }),
   });
   const out = (await res.json().catch(() => ({}))) as { response_url?: string; detail?: unknown };
   if (!res.ok || !out.response_url?.startsWith("https://queue.fal.run/")) throw new Error(`fal.ai (${FAL_MODELE()}) : ${res.status} ${JSON.stringify(out.detail ?? out).slice(0, 200)}`);
   return `fal|${out.response_url}`;
 }
 
-export async function startVideos(db: SupabaseClient, q: { categorie: string; prompt: string; n: number; app_slug: string | null; who: string }) {
+/** « brut » : le prompt part tel quel, sans le cadrage « filmé au téléphone » (scènes stylisées de « Même style »). */
+export async function startVideos(db: SupabaseClient, q: { categorie: string; prompt: string; n: number; app_slug: string | null; who: string; brut?: boolean } & Tournage) {
   if (FAL()) {
     const n = Math.max(1, Math.min(4, q.n));
     const ops: VideoOp[] = [];
-    for (let i = 0; i < n; i++) ops.push({ name: await falStart(`${q.prompt.trim()}\n${cadrage(q.categorie)}`), categorie: q.categorie, prompt: q.prompt.trim().slice(0, 600), app_slug: q.app_slug });
+    for (let i = 0; i < n; i++) ops.push({ name: await falStart(q.brut ? q.prompt.trim() : `${q.prompt.trim()}\n${cadrage(q.categorie)}`, q), categorie: q.categorie, prompt: q.prompt.trim().slice(0, q.brut ? 2000 : 600), app_slug: q.app_slug });
     await db.from("ads_video_ops").insert(ops.map((o) => ({ ...o, created_by: q.who })));
     return { ops, modele: FAL_MODELE() };
   }
@@ -88,7 +90,7 @@ export async function startVideos(db: SupabaseClient, q: { categorie: string; pr
   // Chaque vidéo reçoit une petite consigne de variété pour ne pas sortir quatre fois la même personne.
   const VARIE = ["", " Different person, different place and outfit from the usual.", " A different age and ethnicity, a different city at night.", " A different setting, daytime instead of night."];
   for (let i = 0; i < n; i++) {
-    const prompt = `${q.prompt.trim()}${i ? VARIE[i % VARIE.length] : ""}\n${cadrage(q.categorie)}`;
+    const prompt = q.brut ? q.prompt.trim() : `${q.prompt.trim()}${i ? VARIE[i % VARIE.length] : ""}\n${cadrage(q.categorie)}`;
     let out: { name?: string; error?: { message?: string } } = {};
     let status = 0;
     let pg: string | undefined = "allow_all";
@@ -98,7 +100,7 @@ export async function startVideos(db: SupabaseClient, q: { categorie: string; pr
       const res = await fetch(`${ENDPOINT}/${models[0]}:predictLongRunning`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": k },
-        body: JSON.stringify({ instances: [{ prompt }], parameters: { aspectRatio: "9:16", ...(pg ? { personGeneration: pg } : {}) } }),
+        body: JSON.stringify({ instances: [{ prompt }], parameters: { aspectRatio: q.ratio ?? "9:16", ...(q.secondes ? { durationSeconds: q.secondes } : {}), ...(pg ? { personGeneration: pg } : {}) } }),
       });
       status = res.status;
       out = (await res.json().catch(() => ({}))) as typeof out;
@@ -116,7 +118,7 @@ export async function startVideos(db: SupabaseClient, q: { categorie: string; pr
       if (status === 429) { if (ops.length) break; throw new Error("Quota Veo atteint, réessaie dans quelques minutes."); }
       throw new Error(`Veo (${models[0]}) : ${status} ${out.error?.message?.slice(0, 200) ?? ""}`);
     }
-    ops.push({ name: out.name, categorie: q.categorie, prompt: q.prompt.trim().slice(0, 600), app_slug: q.app_slug });
+    ops.push({ name: out.name, categorie: q.categorie, prompt: q.prompt.trim().slice(0, q.brut ? 2000 : 600), app_slug: q.app_slug });
   }
   if (ops.length) await db.from("ads_video_ops").insert(ops.map((o) => ({ ...o, created_by: q.who })));
   return { ops, modele: models[0] };

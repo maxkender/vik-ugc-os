@@ -6,7 +6,7 @@ import { appliquerMontage, type Broll, type Plan, type PlanMontage, type Plaque,
 
 const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 const shuffle = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
-const code = (v: string) => v.toUpperCase().normalize("NFD").replace(/[^A-Z0-9]+/g, "");
+export const code = (v: string) => v.toUpperCase().normalize("NFD").replace(/[^A-Z0-9]+/g, "");
 
 /** La date du jour dans la langue de la créa, comme sur un écran de verrouillage (« samedi 13 décembre »). */
 export function lockDate(langue: string, d = new Date()) {
@@ -147,6 +147,8 @@ const weekdays = (langue: string, count: number) => Array.from({ length: count }
 export const PITCH: Record<string, string> = {
   artura: "Artura : chaque jour une œuvre d'art (peinture, sculpture) et son histoire racontée en 2 minutes, un quiz pour retenir, un widget « Œuvre du jour » sur l'écran d'accueil. Pour devenir cultivé en art sans effort, au lieu de scroller.",
   bovary: "Bovary : un mot de vocabulaire rare par jour sur l'écran de verrouillage, avec sa définition, pour parler mieux.",
+  // D'après sa fiche App Store.
+  sophia: "Sophia : l'app de culture générale. Des cours courts et clairs en histoire, sciences, philosophie, géopolitique, littérature et économie, environ 10 minutes par jour, un quiz après chaque leçon et une question du jour. Pour apprendre au lieu de scroller. On ne lui pose pas de questions : ce n'est pas un chatbot.",
 };
 
 /** Une phrase courte par passage de la démo, qui dit ce qu'on y voit (accroche publicitaire, dans la langue de la créa). */

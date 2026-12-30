@@ -2,6 +2,12 @@ import { AbsoluteFill, Img, OffthreadVideo, interpolate, useCurrentFrame, useVid
 import { FPS, type CopiePlan, type Fond } from "../../../src/lib/gen/recipe";
 import { InstaText, textSize } from "./insta";
 
+/** Le cadre de l'image ou de la vidéo : tout l'écran, ou la bande où elle est posée dans la pub d'origine. */
+const cadreMedia = (m: CopiePlan["media"]) => ({
+  position: "absolute" as const, overflow: "hidden",
+  left: `${(m?.x0 ?? 0) * 100}%`, top: `${(m?.y0 ?? 0) * 100}%`, width: `${((m?.x1 ?? 1) - (m?.x0 ?? 0)) * 100}%`, height: `${((m?.y1 ?? 1) - (m?.y0 ?? 0)) * 100}%`,
+});
+
 /**
  * Copie fidèle d'une pub : le plan d'origine (ou notre démo, ou une image refaite) en plein écran,
  * son texte caché sous un masque de la couleur de sa boîte (ou flouté), et notre texte au même endroit, dans le même style.
@@ -17,9 +23,11 @@ export function Copie({ fond, debut, frames, texte, copie }: { fond: Fond; debut
   const variante = copie.style === "boite_blanche" ? "boite_blanche" : copie.style === "boite_noire" ? "boite" : copie.style === "blanc_contour" ? "classique" : "nu";
   const pad = 0.012;
   return (
-    <AbsoluteFill style={{ backgroundColor: "#000", overflow: "hidden" }}>
-      {fond.type === "video" && <OffthreadVideo src={fond.url} startFrom={Math.round(debut * FPS)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
-      {fond.type === "image" && <Img src={fond.url} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />}
+    <AbsoluteFill style={{ backgroundColor: copie.media?.couleur ?? "#000", overflow: "hidden" }}>
+      <div style={cadreMedia(copie.media)}>
+        {fond.type === "video" && <OffthreadVideo src={fond.url} startFrom={Math.round(debut * FPS)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />}
+        {fond.type === "image" && <Img src={fond.url} style={{ width: "100%", height: "100%", objectFit: "cover", transform: `scale(${zoom})` }} />}
+      </div>
       {fond.type === "couleur" && <AbsoluteFill style={{ backgroundColor: fond.couleur }} />}
       {copie.masques.map((m, i) => (
         <div

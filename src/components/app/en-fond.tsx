@@ -15,7 +15,7 @@ type Job = { id: string; statut: string; app_slug: string | null; resultat: { ti
 const COUPEE = 6 * 60_000;
 const RECENT = 20 * 60_000;
 
-const PAGE: Record<string, string> = { brief: "nouvelle", preparer: "type", recreer: "recreer", recreer_fidele: "copie" };
+const PAGE: Record<string, string> = { brief: "nouvelle", preparer: "type", recreer: "recreer", recreer_fidele: "copie", recreer_style: "recreer" };
 
 export const lancerEnFond = () => window.dispatchEvent(new Event("generations"));
 
