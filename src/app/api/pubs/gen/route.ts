@@ -15,7 +15,7 @@ export const maxDuration = 300;
 export async function POST(request: NextRequest) {
   const denied = await requireMember();
   if (denied) return denied;
-  const body = (await request.json().catch(() => ({}))) as { fond?: boolean; langues?: string[]; action?: string; id?: string; app?: string; format?: string; langue?: string; n?: number; themes?: string[]; parTheme?: number; fichier?: string; apercu?: string; fonds?: string; ordre?: string; musique?: string; voix?: string; texte?: string; veille?: string; changes?: Changes; raison?: string; origine?: string; broll?: boolean };
+  const body = (await request.json().catch(() => ({}))) as { fond?: boolean; images?: unknown; mode?: string; langues?: string[]; action?: string; id?: string; app?: string; format?: string; langue?: string; n?: number; themes?: string[]; parTheme?: number; fichier?: string; apercu?: string; fonds?: string; ordre?: string; musique?: string; voix?: string; texte?: string; veille?: string; changes?: Changes; raison?: string; origine?: string; broll?: boolean };
   const { data } = await (await supabaseServer()).auth.getUser();
   const db = adminDb();
   const { data: me } = await db.from("profiles").select("short").eq("id", data.user!.id).maybeSingle();
@@ -35,6 +35,23 @@ export async function POST(request: NextRequest) {
       await db.from("ads_jobs").update({ statut: "annule", updated_at: new Date().toISOString() }).eq("id", body.id).eq("kind", "generation").eq("statut", "en_cours");
       await jeterDuJob(db, body.id);
       return NextResponse.json({ ok: true });
+    }
+    // Même style, étape 1 : des images au choix (quelques centimes), puis Veo anime celle qu'on a choisie (payant).
+    if (["style_images", "style_scene", "style_etat"].includes(body.action ?? "") && body.veille && body.app) {
+      const m = await import("@/lib/gen/style-scene");
+      const q = { veille: body.veille, app: body.app, langue: body.langue ?? "fr", who };
+      const images = (Array.isArray(body.images) ? body.images : []).filter((x): x is string => typeof x === "string").slice(0, 2);
+      if (body.action === "style_images") {
+        const mode = (["variantes", "retouche", "angle"] as const).find((x) => x === body.mode);
+        const d = { ...q, mode, images, consigne: body.texte?.trim().slice(0, 400) || undefined };
+        const job = await m.commencerImages(db, d);
+        after(() => m.faireImages(db, { ...d, job }));
+      }
+      if (body.action === "style_scene") {
+        const job = await m.commencerScene(db, { ...q, images });
+        after(() => m.tournerScene(db, { ...q, images, job }));
+      }
+      return NextResponse.json(await m.etatScene(db, q));
     }
     if (GENERATIONS.includes(body.action ?? "")) {
       if (!body.fond) {

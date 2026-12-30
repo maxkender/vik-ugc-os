@@ -25,7 +25,9 @@ export async function POST(request: NextRequest) {
       // Signe de vie du serveur de montage (toutes les 30 s) : ses créas en cours restent à lui.
       if (body.action === "ping") {
         if (ids.length) await db.from("gen_creas").update({ rendu_claim: new Date().toISOString() }).in("id", ids).eq("rendu_job", job.id).eq("statut", "en_attente");
-        return NextResponse.json({ ok: true });
+        // Une pub à mesurer (« Même style ») n'attend pas la fin des rendus.
+        const coupes = (body as { coupes?: boolean }).coupes ? await (await import("@/lib/gen/coupes-file")).coupesEnFile(db).catch(() => null) : null;
+        return NextResponse.json({ ok: true, ...(coupes ? { coupes } : {}) });
       }
       // Le serveur s'arrête (redémarrage) : il rend ses créas et le travail, repris tout de suite par le suivant.
       if (body.action === "liberer") {

@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Bookmark, ChevronLeft, ChevronRight, ExternalLink, Music, Play, Plus, RefreshCw, Repeat, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
+import { Bookmark, ChevronLeft, ChevronRight, Clapperboard, ExternalLink, Music, Play, Plus, RefreshCw, Repeat, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { lancerEnFond } from "@/components/app/en-fond";
 import { btn, btnMain, field } from "@/components/dev/ui";
 import { useMe } from "@/components/session-provider";
+import { MemeStyle } from "@/components/pubs/meme-style";
 import { useSigned } from "@/components/pubs/signed";
 import { adsConcurrentsStore, adsCreasStore, adsFormatsStore, adsVeilleStore, appsStore, competitorsStore, genCreasStore } from "@/lib/data";
 import { int } from "@/lib/format";
@@ -264,7 +265,7 @@ function Pubs({ slug, saved }: { slug: string; saved: AdsVeille[] }) {
   );
 }
 
-type Agir = "fidele" | "exemple" | null;
+type Agir = "fidele" | "exemple" | "style" | null;
 
 /** Une pub en grand : vidéo, tous ses textes, et ce qu'on peut en faire. ← → pour passer à la voisine, Échap pour fermer. */
 function Visionneuse({ ad, slug, formats, url, agir, setAgir, precedente, suivante, onClose, onSet, onSound, onManual, onRemove }: {
@@ -299,7 +300,7 @@ function Visionneuse({ ad, slug, formats, url, agir, setAgir, precedente, suivan
           {precedente && <button type="button" onClick={precedente} aria-label="Pub précédente" className="absolute top-1/2 left-2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white hover:bg-black/70"><ChevronLeft className="size-5" /></button>}
           {suivante && <button type="button" onClick={suivante} aria-label="Pub suivante" className="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-black/50 text-white hover:bg-black/70"><ChevronRight className="size-5" /></button>}
         </div>
-        <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto p-4">
+        <div className="flex min-h-0 flex-col gap-2.5 overflow-y-auto p-4 *:shrink-0">
           <div className="flex items-center gap-2">
             {ad.page_id && <Logo page_id={ad.page_id} logo={ad.logo} size={28} />}
             <div className="min-w-0 flex-1">
@@ -315,8 +316,10 @@ function Visionneuse({ ad, slug, formats, url, agir, setAgir, precedente, suivan
           <div className="grid grid-cols-2 gap-1.5">
             <button type="button" onClick={() => setAgir(agir === "fidele" ? null : "fidele")} className={cn(agir === "fidele" ? btnMain : btn, "h-9 px-2 text-[12.5px]")} title="Même plans, durées, musique et timings ; nos textes et nos images"><Repeat className="size-3.5" aria-hidden /> Recréer fidèlement</button>
             <button type="button" onClick={() => setAgir(agir === "exemple" ? null : "exemple")} className={cn(agir === "exemple" ? btnMain : btn, "h-9 px-2 text-[12.5px]")} title="S'en inspirer : même style et rythme, contenu neuf"><Sparkles className="size-3.5" aria-hidden /> Nouvelle, avec en exemple</button>
+            {ad.media === "video" && <button type="button" onClick={() => setAgir(agir === "style" ? null : "style")} className={cn(agir === "style" ? btnMain : btn, "col-span-2 h-9 px-2 text-[12.5px]")} title="Même rythme et même ambiance ; scène du début, images, démo, textes et musique à nous"><Clapperboard className="size-3.5" aria-hidden /> Refaire dans le même style</button>}
           </div>
-          {agir && <Recreer key={`${ad.id}-${agir}`} ad={ad} slug={slug} mode={agir} onDone={() => { setAgir(null); onSet({ statut: "recree" }); }} onManual={onManual} />}
+          {agir === "style" && <MemeStyle key={ad.id} ad={ad} slug={slug} onDone={() => { setAgir(null); onSet({ statut: "recree" }); }} />}
+          {agir && agir !== "style" && <Recreer key={`${ad.id}-${agir}`} ad={ad} slug={slug} mode={agir} onDone={() => { setAgir(null); onSet({ statut: "recree" }); }} onManual={onManual} />}
 
           <div className="flex flex-wrap gap-1">
             {(Object.keys(STATUTS) as AdsVeille["statut"][]).map((k) => <button key={k} type="button" className={chip(ad.statut === k)} onClick={() => onSet({ statut: k })}>{STATUTS[k][0]}</button>)}

@@ -792,7 +792,7 @@ function Editor({ crea, format, assets, onClose }: { crea: GenCrea; format?: Ads
     <div className="mx-auto w-full max-w-[330px]"><Apercu id={crea.id} brouillon={brouillon} onDonnees={charge} cible={cible} /><p className="mt-1 text-center text-[10.5px] text-muted-foreground">Aperçu en direct</p></div>
     <div className="flex min-h-0 flex-col gap-2 overflow-y-auto pr-1">
       {donnees && montage && <Timeline base={donnees.base} sources={donnees.sources} montage={montage} onChange={changeMontage} sel={Math.min(planSel, montage.length - 1)} onSel={setPlanSel} plans={((crea.props ?? {}) as { fidele?: Fidele }).fidele?.plans} broll={donnees.broll} />}
-      {((crea.props ?? {}) as { fidele?: Fidele }).fidele && <Original f={((crea.props ?? {}) as { fidele: Fidele }).fidele} montage={montage ?? []} sel={planSel} onSel={setPlanSel} />}
+      {originale(crea.props) && <Original f={originale(crea.props)!} montage={montage ?? []} sel={planSel} onSel={setPlanSel} />}
       {crea.hook_texte !== null && <label className="flex flex-col gap-1"><span className={label}>Accroche</span><textarea value={accroche} onChange={(e) => changeAccroche(e.target.value)} rows={2} className={cn(field, "h-auto py-1 text-[12px]")} /></label>}
       <div className="flex flex-col gap-1">
         <ChoixMusique assets={assets} cat={catSon} onCat={setCatSon} son={musique} onSon={(id) => id && setMusique(id)} />
@@ -944,6 +944,9 @@ function Iterer({ crea, onClose }: { crea: GenCrea; onClose: () => void }) {
 }
 
 type Fidele = { video: string; duree: number; plans: { debut: number; duree: number; type: string; texte_original: string; texte: string }[] };
+
+/** La pub d'origine d'une copie fidèle ou d'une pub refaite dans le même style. */
+const originale = (props: unknown) => { const p = (props ?? {}) as { fidele?: Fidele; meme_style?: Fidele }; return p.fidele ?? p.meme_style; };
 
 /** Recréation fidèle : la pub d'origine à côté, plan par plan (son texte, le nôtre). Un clic sur un plan le sélectionne des deux côtés. */
 function Original({ f, montage, sel, onSel }: { f: Fidele; montage: { texte?: string; duree?: number }[]; sel: number; onSel: (i: number) => void }) {

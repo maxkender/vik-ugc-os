@@ -102,11 +102,14 @@ export async function prochaine(db: SupabaseClient) {
 
 const signer = async (db: SupabaseClient, path: string | null | undefined) => (path ? (await db.storage.from("creas").createSignedUrl(path, 3600)).data?.signedUrl ?? null : null);
 
+type Modele = { video?: string; plans?: unknown[]; duree?: number };
 /** Tout ce dont le monteur a besoin pour décider : la créa, son montage, l'original copié, les leçons des créas jetées. */
 export async function contexte(db: SupabaseClient, id: string) {
   const { data: c } = await db.from("gen_creas").select("*").eq("id", id).single();
   if (!c) throw new Error("Créa introuvable.");
-  const props = (c.props ?? {}) as Record<string, unknown> & { monteur?: Monteur; durees?: Record<string, number>; fidele?: { video?: string; plans?: unknown[]; duree?: number }; qa?: unknown; voix?: { texte?: string }; oeuvres?: { titre: string; artiste: string; annee: string }[] };
+  const props = (c.props ?? {}) as Record<string, unknown> & { monteur?: Monteur; durees?: Record<string, number>; fidele?: Modele; meme_style?: Modele; qa?: unknown; voix?: { texte?: string }; oeuvres?: { titre: string; artiste: string; annee: string }[] };
+  // La pub d'origine, pour comparer (copie fidèle, ou refaite dans le même style).
+  const modele = props.fidele ?? props.meme_style;
   const [{ data: fmt }, { data: sons }, { data: app }, { data: jetees }, { data: gardees }] = await Promise.all([
     db.from("ads_formats").select("id, nom, description, recette").eq("id", c.format_id).maybeSingle(),
     db.from("ads_assets").select("id, nom, tags").eq("type", "son").contains("tags", ["musique"]).not("tags", "cs", "{muet}").not("tags", "cs", "{rejete}").order("created_at", { ascending: false }).limit(80),
@@ -115,7 +118,7 @@ export async function contexte(db: SupabaseClient, id: string) {
     db.from("gen_creas").select("hook_texte, format_id").eq("app_slug", c.app_slug).eq("statut", "gardee").order("updated_at", { ascending: false }).limit(10),
   ]);
   // Images utilisables comme fond d'un plan copié (« asset:<id> ») : les tableaux de l'app.
-  const { data: images } = props.fidele ? await db.from("ads_assets").select("id, nom, tags").eq("type", "image").contains("tags", ["tableau"]).or(`app_slug.eq.${c.app_slug},app_slug.is.null`).limit(80) : { data: [] };
+  const { data: images } = modele ? await db.from("ads_assets").select("id, nom, tags").eq("type", "image").contains("tags", ["tableau"]).or(`app_slug.eq.${c.app_slug},app_slug.is.null`).limit(80) : { data: [] };
   // B-roll communs (vidéos d'ambiance verticales, sans son), rangés par catégorie : « asset:<id> » en fond d'un plan.
   const { data: brs } = await db.from("ads_assets").select("id, meta").eq("type", "video").contains("tags", ["b-roll"]).limit(1000);
   const broll: Record<string, { id: string; s: number | null }[]> = {};
@@ -149,14 +152,14 @@ export async function contexte(db: SupabaseClient, id: string) {
     musiques: (sons ?? []).map((s) => ({ id: s.id, nom: s.nom })),
     images_dispo: (images ?? []).map((x) => ({ id: x.id, nom: x.nom })),
     broll_dispo: broll,
-    original_copie: props.fidele ? { plans: props.fidele.plans, duree: props.fidele.duree } : null,
+    original_copie: modele ? { plans: modele.plans, duree: modele.duree } : null,
     controle_gemini: props.qa ?? null,
     lecons: {
       jetees: (jetees ?? []).map((j) => ({ accroche: j.hook_texte, type: j.format_id, raison: (j.props as { rejet?: { raison?: string } }).rejet?.raison })),
       gardees: (gardees ?? []).map((g) => ({ accroche: g.hook_texte, type: g.format_id })),
     },
     monteur: { tours: props.monteur?.tours ?? 0, tours_max: TOURS_MAX, journal: props.monteur?.journal ?? [] },
-    videos: { rendu: c.statut === "rendu" || c.statut === "gardee" ? await signer(db, c.fichier as string | null) : null, original: await signer(db, props.fidele?.video) },
+    videos: { rendu: c.statut === "rendu" || c.statut === "gardee" ? await signer(db, c.fichier as string | null) : null, original: await signer(db, modele?.video) },
   };
 }
 

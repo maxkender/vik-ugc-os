@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { mesurer } from "./coupes";
 import { renderCrea } from "./render";
 
 /** Rend toutes les créas d'un travail du QG, une par une, avec son jeton à usage unique. */
@@ -22,7 +23,7 @@ async function runJob(QG: string, JOB: string, TOKEN: string) {
   // RENDER_CONCURRENCY boucles en parallèle (3 par défaut) : la première prépare puis monte, les autres montent dès que les sons sont prêts.
   // Signe de vie toutes les 30 s (même pendant une longue étape) ; à l'arrêt, les créas en cours sont rendues à la file.
   const enCours = new Set<string>();
-  const ping = setInterval(() => { call({ action: "ping", ids: [...enCours] }).catch(() => {}); }, 30_000);
+  const ping = setInterval(() => { call({ action: "ping", ids: [...enCours], coupes: Boolean(process.env.RENDER_WORKER_SECRET) }).then((r) => mesurerCoupes(r.coupes as ACouper | undefined)).catch(() => {}); }, 30_000);
   arreter = async () => { clearInterval(ping); await call({ action: "liberer", ids: [...enCours] }).catch(() => {}); };
   const N = Math.min(8, Math.max(1, Number(process.env.RENDER_CONCURRENCY) || 3));
   let n = 0;
@@ -88,6 +89,29 @@ async function convertir(c: Conv, call: (b: Record<string, unknown>) => Promise<
   }
 }
 
+/** Une pub à mesurer (« Refaire dans le même style ») : ses vraies coupes et une image par plan, déposées en JSON. */
+type ACouper = { id: string; source: string; envoi: string };
+async function mesurerCoupes(c: ACouper | undefined) {
+  if (!c?.id || !process.env.QG_URL || !process.env.RENDER_WORKER_SECRET) return;
+  const dir = mkdtempSync(path.join(tmpdir(), "pub-"));
+  const dire = (erreur?: string) => fetch(`${process.env.QG_URL}/api/pubs/worker`, { method: "POST", headers: { "Content-Type": "application/json", "x-worker-secret": process.env.RENDER_WORKER_SECRET! }, body: JSON.stringify({ coupes: c.id, erreur }), signal: AbortSignal.timeout(60_000) });
+  try {
+    const res = await fetch(c.source, { signal: AbortSignal.timeout(120_000) });
+    if (!res.ok) throw new Error(`Vidéo inaccessible (${res.status})`);
+    const entree = path.join(dir, "pub.mp4"), sortie = path.join(dir, "coupes.json");
+    writeFileSync(entree, Buffer.from(await res.arrayBuffer()));
+    const m = mesurer(entree);
+    writeFileSync(sortie, JSON.stringify(m));
+    await put(c.envoi, sortie, "application/json");
+    await dire();
+    console.log(`coupes : ${c.id}, ${m.plans.length} plans`);
+  } catch (e) {
+    await dire((e instanceof Error ? e.message : String(e)).slice(0, 300)).catch(() => {});
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 const put = async (url: string, file: string, type: string) => {
   const res = await fetch(url, { method: "PUT", headers: { "Content-Type": type }, body: readFileSync(file), signal: AbortSignal.timeout(300_000) });
   if (!res.ok) throw new Error(`Envoi refusé (${res.status}) : ${(await res.text()).slice(0, 200)}`);
@@ -106,8 +130,9 @@ if (JOB && TOKEN && QG) {
   else console.log("Monteur Claude Code : pas de CLAUDE_CODE_OAUTH_TOKEN, désactivé.");
   for (;;) {
     const job = await fetch(`${QG_URL}/api/pubs/worker`, { method: "POST", headers: { "x-worker-secret": RENDER_WORKER_SECRET }, signal: AbortSignal.timeout(60_000) })
-      .then(async (r) => { if (r.status === 401) console.error("Secret refusé : RENDER_WORKER_SECRET doit être identique dans Railway et Vercel."); return r.ok ? ((await r.json()) as { job?: string; token?: string }) : null; })
+      .then(async (r) => { if (r.status === 401) console.error("Secret refusé : RENDER_WORKER_SECRET doit être identique dans Railway et Vercel."); return r.ok ? ((await r.json()) as { job?: string; token?: string; coupes?: ACouper }) : null; })
       .catch((e) => { console.error("QG injoignable", e); return null; });
+    if (job?.coupes) await mesurerCoupes(job.coupes);
     if (job?.job && job.token) {
       console.log(`Travail ${job.job}`);
       await runJob(QG_URL, job.job, job.token).catch((e) => console.error("Travail", e));

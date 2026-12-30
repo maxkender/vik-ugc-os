@@ -11,7 +11,7 @@ import { Story } from "./styles/Story";
 import { Tweet } from "./styles/Tweet";
 import { Reaction } from "./styles/Reaction";
 import { Outro } from "./styles/Outro";
-import { Copie } from "./styles/Copie";
+import { Copie, cadreMedia } from "./styles/Copie";
 import { Explainer } from "./styles/Explainer";
 import { Chat } from "./styles/Chat";
 import { Notes } from "./styles/Notes";
@@ -79,7 +79,8 @@ function PlanView({ plan, props, first, start, suivante }: { plan: Plan; props: 
       {plan.style === "liste" && <Liste fond={plan.fond} oeuvres={plan.oeuvres} texte={plan.textes.texte ?? ""} frames={frames} look={plan.look} rythme={plan.rythme} />}
       {plan.style === "cinetique" && <Cinetique oeuvres={plan.oeuvres} texte={plan.textes.texte ?? ""} frames={frames} />}
       {plan.style === "image" && <Background fond={plan.fond} anim={plan.anim} frames={frames} />}
-      {flash > 0 && <AbsoluteFill style={{ backgroundColor: "#fff", opacity: flash }} />}
+      {/* Une image posée dans une bande : le flash n'éclaire qu'elle, le texte reste lisible. */}
+      {flash > 0 && <div style={{ ...cadreMedia(plan.copie?.media), backgroundColor: "#fff", opacity: flash }} />}
     </AbsoluteFill>
     </PlanCtx.Provider>
   );

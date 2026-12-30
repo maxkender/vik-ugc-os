@@ -4,11 +4,11 @@ import { prepare } from "@/lib/gen/plan";
 import { launchRender } from "@/lib/pubs/recording";
 
 /** Ce qu'on demande à une génération (Créer, Depuis un type, D'après une pub, Copie fidèle). */
-export type DemandeGen = { action?: string; app?: string; format?: string; langue?: string; n?: number; fonds?: string; musique?: string; voix?: string; texte?: string; origine?: string; veille?: string; son?: string; reaction?: string; reaction_tags?: string[]; crea?: string; exemple?: string; plans?: string; reglage?: Record<string, unknown>; explainer?: { perso?: string; style?: string } };
+export type DemandeGen = { action?: string; app?: string; format?: string; langue?: string; n?: number; fonds?: string; musique?: string; voix?: string; texte?: string; origine?: string; veille?: string; son?: string; reaction?: string; reaction_tags?: string[]; crea?: string; /** Même style : la scène du début choisie. */ scene?: string; exemple?: string; plans?: string; reglage?: Record<string, unknown>; explainer?: { perso?: string; style?: string } };
 
-export const GENERATIONS = ["preparer", "brief", "recreer", "recreer_fidele"];
+export const GENERATIONS = ["preparer", "brief", "recreer", "recreer_fidele", "recreer_style"];
 export const titreGeneration = (b: DemandeGen) => {
-  const quoi = b.action === "son_lien" ? "Son d'un lien" : b.action === "recreer_fidele" ? "Copie fidèle" : b.action === "recreer" ? "D'après une pub" : b.action === "preparer" ? `Format ${b.format ?? ""}`.trim() : "Décrire";
+  const quoi = b.action === "son_lien" ? "Son d'un lien" : b.action === "recreer_fidele" ? "Copie fidèle" : b.action === "recreer_style" ? "Même style" : b.action === "recreer" ? "D'après une pub" : b.action === "preparer" ? `Format ${b.format ?? ""}`.trim() : "Décrire";
   const t = b.texte?.trim().replace(/\s+/g, " ").slice(0, 60);
   return [quoi, t].filter(Boolean).join(" : ");
 };
@@ -48,6 +48,8 @@ export async function generer(db: SupabaseClient, body: DemandeGen, who: string,
       return await confier(await tag(await (await import("@/lib/gen/brief")).brief(db, { app: body.app, texte, who, langue: body.langue, force: body.musique ? { son: body.musique } : undefined, marque: await marque(body.origine === "idee" ? "idee" : "nouveau", texte) }), body.origine === "idee" ? "idee" : "nouveau"), texte);
     }
     if (body.action === "recreer_fidele" && body.veille && body.app) return await tag(await (await import("@/lib/gen/brief")).recreerFidele(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400), marque: await marque("fidele", undefined, false) }), "fidele");
+    // Même style : la scène du début est déjà tournée et choisie ; rien n'est confié au monteur, le montage suit le rythme de la pub.
+    if (body.action === "recreer_style" && body.veille && body.app && body.scene) return await tag(await (await import("@/lib/gen/style")).recreerStyle(db, { veille: body.veille, scene: body.scene, app: body.app, who, langue: body.langue, marque: await marque("exemple", undefined, false) }), "exemple");
     if (body.action === "recreer" && body.veille && body.app) return await confier(await tag(await (await import("@/lib/gen/brief")).recreate(db, { veille: body.veille, app: body.app, who, langue: body.langue, consigne: body.texte?.trim().slice(0, 400), musique: body.musique || undefined, marque: await marque("exemple", ["D'après une pub concurrente : reprendre son idée et sa mécanique, avec notre propre montage.", body.texte].filter(Boolean).join(" ")) }), "exemple"), ["D'après une pub concurrente : reprendre son idée et sa mécanique, avec notre propre montage.", body.texte].filter(Boolean).join(" "));
     // Son pris d'un lien TikTok / Insta, posé sur une créa (qui repart au rendu avec lui).
     if (body.action === "son_lien" && body.texte?.trim()) {

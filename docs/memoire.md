@@ -65,6 +65,46 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 
 ## Décisions
 
+### 30 décembre 2026 : « Refaire dans le même style » (demande d'Adrien, sur la branche, pas encore en ligne)
+
+- Bouton sur chaque pub vidéo de la Bibliothèque. On garde la recette de la pub (rythme, ambiance, place des textes), jamais ses images
+  ni son son. Différence avec « Copie fidèle », qui garde l'ouverture et le son du concurrent.
+- Déroulé : 1) le serveur de montage mesure les coupes (`renderer/coupes.ts`, travail `coupes`, gardé dans `veille/<id>.coupes.json`) ;
+  2) Gemini dit ce qui arrête le pouce et propose 3 scènes (`src/lib/gen/style.ts`, gardé dans `veille/<id>.<app>.<langue>.style.json`) ;
+  3) **choix d'image** (`src/lib/gen/style-scene.ts`) : 3 images, puis variantes, retouche ou 2e plan ; Veo anime la ou les 2 images choisies ;
+  4) une image par image d'origine : une vraie œuvre de la bibliothèque si l'app en a (Artura), sinon une image IA (Pinterest en secours, droits à vérifier),
+  notre démo, nos textes, une musique de la bibliothèque ; la créa part au rendu.
+- Prix : 0,10 $ la seconde de Veo (fal, sans le son), donc 0,40 à 0,80 $ par scène, affiché sur le bouton. Une scène tournée est gardée
+  (étiquettes `style-<id de la pub>` pour les vidéos, `style-img-<id>` pour les images) : rouvrir la fenêtre ou changer de langue ne repaie pas.
+- Sans démo de l'app dans les Assets (Sophia aujourd'hui), le bouton refuse avant de dépenser.
+- Mesuré sur la pub GenK du magicien : 6 images rapides entre 4,3 et 6,8 s, là où Gemini seul en voyait 2 (il regarde une image par seconde).
+- `CopiePlan.media` : l'image ou la vidéo posée dans une bande sur fond uni (au lieu du plein écran). Le serveur Railway ne le connaît
+  qu'une fois la branche sur `main`.
+- La créa est rangée dans « Photos qui défilent », origine `exemple`, marquée `props.meme_style` (affichée « Même style »).
+  Pas de type « Réaction » : il exige un clip de réaction.
+- Testé d'abord à blanc en local (base Supabase d'essai, Docker), puis **vrai essai sur Artura** avec la pub GenK, lancé avec le oui d'Adrien :
+  une scène Veo (0,60 $, prête en 46 s), 6 images (0,04 $ pièce), 2 analyses Gemini (0,11 $ et 0,06 $), soit 0,99 $ en tout. Vidéo de 11 s, même structure et mêmes places de
+  textes que l'originale. Rien n'a été écrit dans la base en ligne. Gemini et les images sont passés par OpenRouter pour l'essai ;
+  en ligne, ce sera la clé Gemini du site.
+- Corrigé grâce à l'essai : Gemini rend les textes ligne par ligne (avant, les retours à la ligne sautaient) et la taille du texte est
+  calculée depuis son cadre (avant, trop petite).
+- **Deuxième essai** (Adrien : « t'as pas compris le juice », le premier début était trop « film ») : l'analyse dit d'abord ce qui arrête le pouce (`declic`)
+  et comment l'image est faite (`fabrication`), puis propose une scène au même déclic, avec tout le reste changé. La mesure des coupes regarde aussi le tiers du
+  milieu (le changement de plan à 2,1 s dans la bande était raté) ; le début garde ses plans, pris d'un bout à l'autre de la scène Veo.
+  Taille du texte limitée à la largeur. Coût : 0,95 $ (une scène à 0,60 $, 2 analyses, 2 images test).
+- Veo invente de faux textes de caméscope, des bords sales et un écran en miroir : effacés à la main pour l'essai ; liste d'interdits (`negative_prompt`)
+  ajoutée au bouton, **pas encore testée en vrai**. L'image test (0,04 $) était plus nette que la vidéo tirée du texte seul :
+  d'où le choix d'image avant la vidéo (`fal-ai/veo3/fast/image-to-video`, même prix).
+- **Troisième essai, validé par Adrien image par image** : une statue romaine en doudoune argentée qui fume au-dessus d'une avenue de peinture, 2 plans et un flash.
+  Images 0,45 $, animation 0,80 $. Puis le même parcours testé dans l'app locale : vraie analyse et vraies images (0,33 $), Veo simulé avec les 2 plans déjà payés, montage rendu.
+- La cigarette est permise dans la scène si l'original fume (demande d'Adrien ; la pub GenK tourne sur Meta depuis 107 jours avec). TikTok peut refuser : prévoir une version sans.
+- **Les images du milieu doivent parler de l'app** (retour d'Adrien) : pour Artura, les vraies œuvres (étiquette `oeuvre`), choisies ensemble d'après le mot fort du texte
+  (« cultivent leur œil » : les regards les plus connus), cadrées sur le visage juste sous le texte (`copie.zoom`). Le visage est trouvé une fois par Gemini (0,02 $) et gardé dans `meta.detail` de l'œuvre.
+- **La démo de fin** (retour d'Adrien : « bizarre et mal coupée ») : l'écran du téléphone en entier (`copie.media.telephone`), notre texte au-dessus, et les passages dans l'ordre de l'app, sans retour en arrière.
+- Le flash entre les plans du début est mesuré par le serveur de montage (`renderer/coupes.ts`), plus deviné par Gemini.
+- Reste : passage sur `main` (accord de Max). Les musiques « À vérifier (son TikTok) » peuvent être choisies : droits à régler avant de publier.
+- Constaté : `pnpm membres` échoue en local (await au premier niveau) ; sans effet, la connexion crée déjà les comptes.
+
 ### 17 décembre 2026 : monteur Claude Code
 
 - Max veut que **Claude Code monte les pubs à la place de Gemini**, sur **son abonnement** (pas de clé API).
