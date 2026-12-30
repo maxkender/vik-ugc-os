@@ -41,7 +41,7 @@ export function trouverCoupes(fichier: string): { duree: number; debuts: number[
   return { duree, debuts: debuts.slice(0, MAX_PLANS) };
 }
 
-/** Les coupes, et une image par plan (trois pour un plan long : début, milieu, fin), en petit JPEG ; plus grandes au début, là où se joue la pub. */
+/** Les coupes, et une image par plan (trois pour un plan long : juste après la coupe, pour voir un flash, milieu, fin), en petit JPEG ; plus grandes au début, là où se joue la pub. */
 export function mesurer(fichier: string): Coupes {
   const { duree, debuts } = trouverCoupes(fichier);
   if (!duree) throw new Error("Vidéo illisible.");
@@ -51,7 +51,7 @@ export function mesurer(fichier: string): Coupes {
     const plans = debuts.map((debut, i) => {
       const fin = debuts[i + 1] ?? duree;
       const d = fin - debut;
-      const instants = (d > 1.6 ? [0.12, 0.5, 0.88] : [0.6]).map((x) => debut + d * x).slice(0, Math.max(1, reste - (debuts.length - i - 1)));
+      const instants = (d > 1.6 ? [i ? 0.02 : 0.12, 0.5, 0.88] : [0.6]).map((x) => debut + d * x).slice(0, Math.max(1, reste - (debuts.length - i - 1)));
       reste -= instants.length;
       const images = instants.map((t, k) => {
         const f = path.join(dir, `${i}-${k}.jpg`);

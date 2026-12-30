@@ -70,11 +70,12 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 - Bouton sur chaque pub vidéo de la Bibliothèque. On garde la recette de la pub (rythme, ambiance, place des textes), jamais ses images
   ni son son. Différence avec « Copie fidèle », qui garde l'ouverture et le son du concurrent.
 - Déroulé : 1) le serveur de montage mesure les coupes (`renderer/coupes.ts`, travail `coupes`, gardé dans `veille/<id>.coupes.json`) ;
-  2) Gemini décrit chaque plan et propose une scène neuve (`src/lib/gen/style.ts`, gardé dans `veille/<id>.<app>.<langue>.style.json`) ;
-  3) Veo la tourne ; **pause** : on la garde ou on la refait ; 4) une image IA par image d'origine (Pinterest en secours, droits à vérifier),
+  2) Gemini dit ce qui arrête le pouce et propose 3 scènes (`src/lib/gen/style.ts`, gardé dans `veille/<id>.<app>.<langue>.style.json`) ;
+  3) **choix d'image** (`src/lib/gen/style-scene.ts`) : 3 images, puis variantes, retouche ou 2e plan ; Veo anime la ou les 2 images choisies ;
+  4) une image IA par image d'origine (Pinterest en secours, droits à vérifier),
   notre démo, nos textes, une musique de la bibliothèque ; la créa part au rendu.
 - Prix : 0,10 $ la seconde de Veo (fal, sans le son), donc 0,40 à 0,80 $ par scène, affiché sur le bouton. Une scène tournée est gardée
-  (étiquette `style-<id de la pub>`) : rouvrir la fenêtre ou changer de langue ne repaie pas.
+  (étiquettes `style-<id de la pub>` pour les vidéos, `style-img-<id>` pour les images) : rouvrir la fenêtre ou changer de langue ne repaie pas.
 - Sans démo de l'app dans les Assets (Sophia aujourd'hui), le bouton refuse avant de dépenser.
 - Mesuré sur la pub GenK du magicien : 6 images rapides entre 4,3 et 6,8 s, là où Gemini seul en voyait 2 (il regarde une image par seconde).
 - `CopiePlan.media` : l'image ou la vidéo posée dans une bande sur fond uni (au lieu du plein écran). Le serveur Railway ne le connaît
@@ -93,7 +94,10 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   Taille du texte limitée à la largeur. Coût : 0,95 $ (une scène à 0,60 $, 2 analyses, 2 images test).
 - Veo invente de faux textes de caméscope, des bords sales et un écran en miroir : effacés à la main pour l'essai ; liste d'interdits (`negative_prompt`)
   ajoutée au bouton, **pas encore testée en vrai**. L'image test (0,04 $) était plus nette que la vidéo tirée du texte seul :
-  piste proposée, choisir d'abord une image, puis l'animer (`fal-ai/veo3/fast/image-to-video`).
+  d'où le choix d'image avant la vidéo (`fal-ai/veo3/fast/image-to-video`, même prix).
+- **Troisième essai, validé par Adrien image par image** : une statue romaine en doudoune argentée qui fume au-dessus d'une avenue de peinture, 2 plans et un flash.
+  Images 0,45 $, animation 0,80 $. Puis le même parcours testé dans l'app locale : vraie analyse et vraies images (0,33 $), Veo simulé avec les 2 plans déjà payés, montage rendu.
+- La cigarette est permise dans la scène si l'original fume (demande d'Adrien ; la pub GenK tourne sur Meta depuis 107 jours avec). TikTok peut refuser : prévoir une version sans.
 - Reste : passage sur `main` (accord de Max). Les musiques « À vérifier (son TikTok) » peuvent être choisies : droits à régler avant de publier.
 - Constaté : `pnpm membres` échoue en local (await au premier niveau) ; sans effet, la connexion crée déjà les comptes.
 

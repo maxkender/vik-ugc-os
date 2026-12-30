@@ -22,13 +22,13 @@ export async function imageModel(key: string) {
 
 export type Img = { mimeType: string; data: string };
 
-export async function one(key: string, model: string, prompt: string, refs: Img[]): Promise<Img | null> {
+export async function one(key: string, model: string, prompt: string, refs: Img[], ratio: "9:16" | "16:9" = "9:16"): Promise<Img | null> {
   const res = await fetch(`${ENDPOINT}/${model}:generateContent`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": key },
     body: JSON.stringify({
       contents: [{ role: "user", parts: [...refs.map((r) => ({ inlineData: r })), { text: prompt }] }],
-      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: "9:16" } },
+      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: ratio } },
     }),
   }).catch(() => null);
   if (!res?.ok) {
