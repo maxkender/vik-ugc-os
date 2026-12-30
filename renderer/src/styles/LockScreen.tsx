@@ -33,6 +33,8 @@ export function LockScreen({ fond, anim, frames, date, heure, mot, definition, o
   const { width, height } = useVideoConfig();
   const k = width / 1080;
   const top = height > 1500 ? 1 : 0.55; // en 1:1 et 4:5, tout remonte
+  // En 9:16, la date passe sous les 250 px du haut (zone cachée par l'interface de Reels / TikTok).
+  const dy = height > 1500 ? 60 * k : 0;
   const widgetIn = n || vignette || anim === "aucune" ? 1 : interpolate(frame, [6, 18], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   const def = definition.length > 90 ? `${definition.slice(0, 88).replace(/\s+\S*$/, "")}…` : definition;
   const ui = { fontFamily: "Inter, sans-serif", color: "#fff", textShadow: shadow } as const;
@@ -49,12 +51,12 @@ export function LockScreen({ fond, anim, frames, date, heure, mot, definition, o
         </span>
       </div>
       {/* Date et heure */}
-      <div style={{ ...ui, position: "absolute", top: 210 * k * top, width: "100%", textAlign: "center", fontSize: 44 * k, fontWeight: 600, letterSpacing: 0.2 * k }}>{date}</div>
-      <div style={{ ...ui, position: "absolute", top: 262 * k * top, width: "100%", textAlign: "center", fontSize: 250 * k, fontWeight: 700, letterSpacing: -6 * k, lineHeight: 1 }}>{heure}</div>
+      <div style={{ ...ui, position: "absolute", top: 210 * k * top + dy, width: "100%", textAlign: "center", fontSize: 44 * k, fontWeight: 600, letterSpacing: 0.2 * k }}>{date}</div>
+      <div style={{ ...ui, position: "absolute", top: 262 * k * top + dy, width: "100%", textAlign: "center", fontSize: 250 * k, fontWeight: 700, letterSpacing: -6 * k, lineHeight: 1 }}>{heure}</div>
       {/* Widget : le mot du jour */}
       <div
         style={{
-          position: "absolute", top: 560 * k * top, left: 92 * k, width: (vignette ? 760 : 600) * k, padding: `${24 * k}px ${30 * k}px`, borderRadius: 34 * k,
+          position: "absolute", top: 560 * k * top + dy, left: 92 * k, width: (vignette ? 760 : 600) * k, padding: `${24 * k}px ${30 * k}px`, borderRadius: 34 * k,
           background: "rgba(30,30,34,0.34)", backdropFilter: `blur(${30 * k}px) saturate(1.4)`, WebkitBackdropFilter: `blur(${30 * k}px) saturate(1.4)`, border: `${1.5 * k}px solid rgba(255,255,255,0.16)`,
           opacity: widgetIn, transform: `translateY(${(1 - widgetIn) * 14 * k}px)`,
         }}
