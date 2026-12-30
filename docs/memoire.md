@@ -65,7 +65,7 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
 
 ## Décisions
 
-### 30 décembre 2026 : « Refaire dans le même style » (demande d'Adrien, sur la branche, pas encore en ligne)
+### 30 décembre 2026 : « Refaire dans le même style » (demande d'Adrien, en ligne le 30/12 avec l'accord de Max)
 
 - Bouton sur chaque pub vidéo de la Bibliothèque. On garde la recette de la pub (rythme, ambiance, place des textes), jamais ses images
   ni son son. Différence avec « Copie fidèle », qui garde l'ouverture et le son du concurrent.
@@ -78,8 +78,8 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   (étiquettes `style-<id de la pub>` pour les vidéos, `style-img-<id>` pour les images) : rouvrir la fenêtre ou changer de langue ne repaie pas.
 - Sans démo de l'app dans les Assets (Sophia aujourd'hui), le bouton refuse avant de dépenser.
 - Mesuré sur la pub GenK du magicien : 6 images rapides entre 4,3 et 6,8 s, là où Gemini seul en voyait 2 (il regarde une image par seconde).
-- `CopiePlan.media` : l'image ou la vidéo posée dans une bande sur fond uni (au lieu du plein écran). Le serveur Railway ne le connaît
-  qu'une fois la branche sur `main`.
+- `CopiePlan.media` : l'image ou la vidéo posée dans une bande sur fond uni (au lieu du plein écran). Le serveur Railway le connaît
+  depuis la mise en ligne du 30/12.
 - La créa est rangée dans « Photos qui défilent », origine `exemple`, marquée `props.meme_style` (affichée « Même style »).
   Pas de type « Réaction » : il exige un clip de réaction.
 - Testé d'abord à blanc en local (base Supabase d'essai, Docker), puis **vrai essai sur Artura** avec la pub GenK, lancé avec le oui d'Adrien :
@@ -102,7 +102,7 @@ Journal daté des décisions de Max et de l'état du projet. Le plus récent en 
   (« cultivent leur œil » : les regards les plus connus), cadrées sur le visage juste sous le texte (`copie.zoom`). Le visage est trouvé une fois par Gemini (0,02 $) et gardé dans `meta.detail` de l'œuvre.
 - **La démo de fin** (retour d'Adrien : « bizarre et mal coupée ») : l'écran du téléphone en entier (`copie.media.telephone`), notre texte au-dessus, et les passages dans l'ordre de l'app, sans retour en arrière.
 - Le flash entre les plans du début est mesuré par le serveur de montage (`renderer/coupes.ts`), plus deviné par Gemini.
-- Reste : passage sur `main` (accord de Max). Les musiques « À vérifier (son TikTok) » peuvent être choisies : droits à régler avant de publier.
+- En ligne : site et serveur de montage déployés. Reste un premier essai connecté sur le vrai site. Les musiques « À vérifier (son TikTok) » peuvent être choisies : droits à régler avant de publier.
 - Constaté : `pnpm membres` échoue en local (await au premier niveau) ; sans effet, la connexion crée déjà les comptes.
 
 ### 17 décembre 2026 : monteur Claude Code
